@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 1.44.0 · 30/11/2026 · Globe · Soleil et lune dans l'espace
+
+- Le soleil et la lune sont placés autour du globe dans leur direction réelle, recalculée chaque minute : en tournant, le soleil entre par un bord, passe derrière la Terre et ressort de l'autre côté, toujours face à la limite jour/nuit. Face éclairée devant soi, il est derrière nous et n'est pas à l'écran.
+- La lune a sa phase du jour, partie éclairée tournée vers le soleil. Distances et tailles sont une convention.
+- Soleil, lune et comètes passent toujours derrière la Terre et son halo, grâce à un cache fixe posé sous le globe ; les étoiles ne se voient plus au travers du halo.
+
 ## 1.43.1 · 30/11/2026 · Globe · Étiquettes stables au lancement
 
 - Chaque arrivée de données refaisait les étiquettes du globe, qui naissaient à pleine taille puis rétrécissaient à l'échelle du globe : 5 fois au lancement de l'économiseur. Une étiquette neuve est maintenant posée d'emblée à sa place et à sa taille ; seuls ses déplacements ultérieurs glissent.

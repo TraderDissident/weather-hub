@@ -523,8 +523,15 @@ html.mapmode { background: radial-gradient(120% 90% at 50% 35%, #0d1a33 0%, #050
 /* Villes qui pulsent (réglage) : le point grossit et revient, doucement. */
 /* Comète du globe (map.js, cometPass) : derrière le globe, devant les étoiles. La tête est au bout droit de la
    traînée ; le conteneur est tourné dans le sens du trajet, la traînée glisse d'un bord du cadre à l'autre. */
-.mapbox .comets { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; overflow: hidden; pointer-events: none; }
-.mapbox .comet { position: absolute; width: 0; height: 0; }
+.mapbox .comet { position: absolute; z-index: 1; width: 0; height: 0; pointer-events: none; }
+/* Soleil et lune dans l'espace autour du globe (map.js, spaceBodies) : sous le cache du globe (.gback), lui-même sous
+   le globe. Le soleil : un cœur blanc et une lueur en dégradé, sans flou. */
+.mapbox .gsun, .mapbox .gmoon { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; }
+.mapbox .gsun { border-radius: 50%;
+  background: radial-gradient(circle closest-side, #fff 0, #fffbe6 9%, #ffe9a6 13%, rgba(255, 206, 112, .62) 16%, rgba(255, 182, 84, .24) 32%, rgba(255, 162, 62, .09) 58%, rgba(255, 160, 60, 0) 100%); }
+.mapbox .gmoon svg { display: block; width: 100%; height: 100%; }
+.mapbox canvas.gback { z-index: 1; border-radius: 0; pointer-events: none; }
+.mapbox:not(.globe) .gsun, .mapbox:not(.globe) .gmoon, .mapbox:not(.globe) .gback { display: none !important; }
 .mapbox .comet i { position: absolute; right: 0; top: -1px; height: 2px; border-radius: 1px;
   background: linear-gradient(to right, rgba(150, 190, 255, 0), rgba(190, 215, 255, .45) 60%, rgba(255, 255, 255, .95));
   -webkit-transition: -webkit-transform linear; transition: transform linear; }

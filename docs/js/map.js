@@ -537,11 +537,92 @@
       if (gd.style.display !== disp) gd.style.display = disp;
       if (p.front) place(gd, mk._x, mk._y);
     });
-    var ms = SM.app.nowMs(), sun = SM.astro.subSolar(ms), moon = SM.astro.subLunar(ms);
-    var ps = G.project(sun.lat, sun.lon), pm = G.project(moon.lat, moon.lon);
-    st.sunEl.style.display = ps.front ? '' : 'none'; place(st.sunEl, cx + ps.x, cy + ps.y);
-    st.moonEl.style.display = pm.front ? '' : 'none'; place(st.moonEl, cx + pm.x, cy + pm.y);
+    spaceBodies(cx, cy);
     globeLabels();
+  }
+
+  /* Soleil et lune dans l'espace autour du globe (Matt, 30/11 : « un vrai soleil + lune, en temps réel et orienté
+     correctement selon le mouvement de la terre »).
+     - Direction exacte : l'astre est placé d'après l'angle entre sa direction réelle (point où il est au zénith,
+       recalculé chaque minute) et l'axe du regard. Angle nul = juste derrière la Terre, au centre ; l'écart à l'écran
+       grandit avec l'angle (st.spK pixels par radian), et à 90° l'astre est hors du cadre. Quand on regarde la face
+       éclairée, le soleil est derrière nous : il n'est pas à l'écran. En tournant, il entre par un bord, passe
+       derrière la Terre, ressort de l'autre côté ; la limite jour/nuit du globe lui fait toujours face.
+     - Distances et tailles : une convention (à l'échelle, la lune serait à 30 diamètres de Terre).
+     - Lune : sa vraie phase, partie éclairée tournée vers le soleil affiché.
+     - Toujours derrière la Terre et son halo (règle des comètes) : le halo du globe est translucide, donc un cache
+       (st.gback) est posé entre les astres et le globe. C'est une copie du fond du ciel, sans les étoiles, estompée
+       de 1,06 à 1,16 rayon ; petit canevas fixe en demi-définition, dessiné une fois par taille, aucun masque CSS.
+     - Chaque image : deux transformations, rien d'autre (les calculs d'astronomie ne tournent qu'une fois par minute). */
+  var space = { mn: -1, sun: null, moon: null };
+  function moonSVG(f) {
+    // Partie éclairée vers la droite ; l'élément est ensuite tourné vers le soleil.
+    var rx = (Math.abs(1 - 2 * f) * 50).toFixed(1);
+    var d = 'M50 0A50 50 0 0 1 50 100A' + rx + ' 50 0 0 ' + (f > 0.5 ? 1 : 0) + ' 50 0z';
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="g-gmoon" cx="62%" cy="42%" r="75%">' +
+      '<stop offset="0" stop-color="#fbf8ee"/><stop offset="1" stop-color="#c6c1b2"/></radialGradient></defs>' +
+      '<circle cx="50" cy="50" r="49.5" fill="#141a28"/><path d="' + d + '" fill="url(#g-gmoon)"/></svg>';
+  }
+  function spaceXY(pt, rpx) {
+    var p = SM.globe.project(pt.lat, pt.lon), x = p.x / rpx, y = p.y / rpx, h = Math.sqrt(x * x + y * y);
+    var a = Math.acos(U.clamp(-p.z, -1, 1));
+    return h < 1e-6 ? { x: 0, y: 0 } : { x: x / h * st.spK * a, y: y / h * st.spK * a };
+  }
+  function spaceBodies(cx, cy) {
+    var gcv = U.$('.gcv', st.box);
+    if (!gcv) return;
+    if (!st.gback || st.gback.parentNode !== st.box) {
+      free(st.gback);
+      st.gsun = document.createElement('div'); st.gsun.className = 'gsun';
+      st.gmoon = document.createElement('div'); st.gmoon.className = 'gmoon';
+      st.gback = document.createElement('canvas'); st.gback.className = 'gback';
+      st.box.insertBefore(st.gsun, gcv); st.box.insertBefore(st.gmoon, gcv); st.box.insertBefore(st.gback, gcv);
+      st.spKey = ''; space.mn = -1;
+    }
+    var R = Math.max(SM.globe.radius(), 1), W = st.w, H = st.h;
+    var key = W + ',' + H + ',' + cx.toFixed(0) + ',' + cy.toFixed(0) + ',' + R.toFixed(1);
+    if (st.spKey !== key) {
+      st.spKey = key;
+      // Écart à l'écran par radian : à 90° de l'axe du regard, l'astre est au-delà du coin le plus éloigné du cadre.
+      var far = Math.sqrt(Math.pow(Math.max(cx, W - cx), 2) + Math.pow(Math.max(cy, H - cy), 2));
+      st.spK = far * 1.08 / (Math.PI / 2);
+      st.spSun = Math.round(R * 1.2); st.spMoon = Math.round(R * 0.16);
+      st.gsun.style.width = st.gsun.style.height = st.spSun + 'px';
+      st.gsun.style.margin = (-st.spSun / 2) + 'px 0 0 ' + (-st.spSun / 2) + 'px';
+      st.gmoon.style.width = st.gmoon.style.height = st.spMoon + 'px';
+      st.gmoon.style.margin = (-st.spMoon / 2) + 'px 0 0 ' + (-st.spMoon / 2) + 'px';
+      // Cache : même dégradé que le fond du ciel (drawSpace), découpé en disque à bord estompé.
+      var s = Math.ceil(R * 2.4), q = 0.5, c = st.gback, x0 = cx - s / 2, y0 = cy - s / 2;
+      c.width = c.height = Math.max(2, Math.round(s * q));
+      c.style.width = c.style.height = s + 'px';
+      c.style.left = x0.toFixed(1) + 'px'; c.style.top = y0.toFixed(1) + 'px';
+      var g = c.getContext('2d');
+      g.setTransform(q, 0, 0, q, -x0 * q, -y0 * q);
+      var bg = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.7);
+      bg.addColorStop(0, '#0a1430'); bg.addColorStop(0.6, '#03060f'); bg.addColorStop(1, '#000000');
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = bg; g.fillRect(x0, y0, s, s);
+      var cut = g.createRadialGradient(cx, cy, R * 1.06, cx, cy, R * 1.16);
+      cut.addColorStop(0, 'rgba(0,0,0,1)'); cut.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalCompositeOperation = 'destination-in';
+      g.fillStyle = cut; g.fillRect(x0, y0, s, s);
+    }
+    var mn = Math.floor(SM.app.nowMs() / 60000);
+    if (space.mn !== mn) {
+      space.mn = mn;
+      var ms = SM.app.nowMs(), ph = SM.astro.moonPhase(ms), fk = Math.round(ph.fraction * 100);
+      space.sun = SM.astro.subSolar(ms); space.moon = SM.astro.subLunar(ms);
+      if (st.gmoon._fk !== fk) { st.gmoon._fk = fk; st.gmoon.innerHTML = moonSVG(ph.fraction); }
+    }
+    var a = spaceXY(space.sun, R), b = spaceXY(space.moon, R);
+    spacePut(st.gsun, cx + a.x, cy + a.y, st.spSun / 2, '');
+    spacePut(st.gmoon, cx + b.x, cy + b.y, st.spMoon / 2 + 4, ' rotate(' + (Math.atan2(a.y - b.y, a.x - b.x) * 180 / Math.PI).toFixed(1) + 'deg)');
+  }
+  // Hors du cadre : l'élément n'est pas affiché du tout.
+  function spacePut(el, x, y, half, more) {
+    var out = x < -half || y < -half || x > st.w + half || y > st.h + half, disp = out ? 'none' : '';
+    if (el.style.display !== disp) el.style.display = disp;
+    if (!out) el.style.webkitTransform = el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)' + more;
   }
 
   /* Globe : comme la carte des trajets de Travel Hub, chaque étiquette reste collée à droite de son point et tourne
@@ -1347,22 +1428,13 @@
     tr.style.webkitTransitionDuration = tr.style.transitionDuration = dur + 'ms';
     el.appendChild(tr);
     /* Toujours derrière la Terre ET son halo (Matt, 30/11) : le halo est translucide, la comète s'y voyait au travers.
-       Un calque de la taille du cadre la porte, masqué d'un disque qui couvre le globe et son halo. Ce calque n'existe
-       que le temps du passage. */
-    var gcv = U.$('.gcv', st.box), sky = document.createElement('div');
-    sky.className = 'comets';
-    if (gcv) {
-      var g = gcv.getBoundingClientRect(), b = st.box.getBoundingClientRect(), r = SM.globe.radius();
-      var at = 'circle at ' + (g.left + g.width / 2 - b.left).toFixed(1) + 'px ' + (g.top + g.height / 2 - b.top).toFixed(1) + 'px';
-      // Halo du globe (globe.js) : nettement visible jusqu'à 1,07 rayon, éteint vers 1,17 ; le masque suit ce fondu.
-      sky.style.webkitMaskImage = sky.style.maskImage = 'radial-gradient(' + at + ', transparent ' + (r * 1.07).toFixed(1) + 'px, #000 ' + (r * 1.17).toFixed(1) + 'px)';
-    }
-    sky.appendChild(el);
-    st.box.insertBefore(sky, gcv || null);
+       Elle passe sous le cache du globe (st.gback, voir spaceBodies), comme le soleil et la lune. */
+    var gcv = U.$('.gcv', st.box), devant = st.gback && st.gback.parentNode === st.box ? st.gback : gcv;
+    st.box.insertBefore(el, devant || null);
     comet.el = el;
     void tr.offsetWidth;   // pose de l'état de départ avant la transition
     tr.style.webkitTransform = tr.style.transform = 'translate3d(' + dist.toFixed(0) + 'px,0,0)';
-    setTimeout(function () { if (sky.parentNode) sky.parentNode.removeChild(sky); if (comet.el === el) comet.el = null; }, dur + 100);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); if (comet.el === el) comet.el = null; }, dur + 100);
   }
   M.comet = function () { cometPass(true); };   // pour les essais
   cometLater();
@@ -1431,7 +1503,7 @@
   }, true);
 
   M.active = function () { return !!(st.root && document.body.contains(st.root)); };
-  M.leave = function () { SM.globe.detach(); freeLayers(); free(st.cv); st.root = null; st.infos = null; st.cv = st.ctx = null; st.w = st.h = 0; };
+  M.leave = function () { SM.globe.detach(); freeLayers(); free(st.cv); free(st.gback); st.gback = st.gsun = st.gmoon = null; st.root = null; st.infos = null; st.cv = st.ctx = null; st.w = st.h = 0; };
 
   /* Lecture / pause de la rotation du globe, comme sur la carte de Travel Hub : deux boutons en pastille en bas à
      gauche du globe, et la vitesse (0,5× à 2×) qui se déplie au survol de la souris. Choix retenus d'une fois à l'autre. */
