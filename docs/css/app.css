@@ -408,8 +408,11 @@ input.search::-webkit-input-placeholder { color: rgba(255, 255, 255, .5); }
 .prow .pn { -webkit-flex: 1; flex: 1; min-width: 0; padding: 0 .6rem; cursor: pointer; }
 .prow .pn b { font-weight: 600; font-size: 1.05rem; }
 .prow .pn small { display: block; font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mini { width: 2.4rem; height: 2.4rem; padding: 0; margin-left: .3rem; border-radius: 50%; background: rgba(255, 255, 255, .07); border: 1px solid var(--line); }
-.mini .ic { width: 1.1rem; height: 1.1rem; vertical-align: middle; }
+.mini { width: 2.4rem; height: 2.4rem; padding: 0; margin-left: .3rem; border-radius: 50%; background: rgba(255, 255, 255, .07); border: 1px solid var(--line);
+  display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+/* Icône centrée par sa boîte dans le cercle (Matt, 30/11 : étoile et corbeille pas centrées). Avant, alignée sur le
+   milieu de la ligne de texte : 0,7 point trop bas pour l'étoile, 1,2 pour la corbeille. */
+.mini .ic { display: block; width: 1.1rem; height: 1.1rem; -webkit-flex: none; flex: none; }
 .mini[disabled] { opacity: .3; }
 .mini.star { margin-left: 0; }
 .mini.star.on { color: #ffd23f; }

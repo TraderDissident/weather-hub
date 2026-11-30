@@ -113,12 +113,13 @@
     // Carte plate : une carte pliée en trois volets.
     map: '<path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2z"/><path d="M9 4.5v13M15 6.5v13"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>',
-    trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
+    trash: '<path transform="translate(0 -.25)" d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',   // cadre centré
     up: '<path d="M6 15l6-6 6 6"/>',
     down: '<path d="M6 9l6 6 6-6"/>',
     search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
-    star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+    // Étoile remontée de 0,43 : le centre du cercle qui passe par ses cinq pointes tombe au centre de l'icône.
+    star: '<path transform="translate(0 -.43)" d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
     warn: '<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     arrow: '<path d="M12 3l4.5 9.5L12 10.5l-4.5 2z" fill="currentColor"/><path d="M12 10.5V21"/>',

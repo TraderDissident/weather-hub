@@ -494,6 +494,7 @@
       if (!A.places.some(function (q) { return q.id === p.id; })) return;
       A.data[p.id] = nw;
       A.failures[p.id] = 0; A.retryAt[p.id] = 0;
+      keepPlacesSorted();   // décalage horaire réel arrivé : la ville prend sa place exacte
       // Une seule écriture dans l'iPad par rafraîchissement, une fois la qualité de l'air arrivée (ou manquée).
       var save = function () { SM.store.saveWeather(p.id, nw); };
       if (!nw.air) {
@@ -650,22 +651,49 @@
   /* Chaque vue a son ordre des lieux, réglé dans la feuille Lieux (onglets) : 'place' (les villes une à une : l'ordre
      de A.places, comme avant), 'list' (mosaïque), 'map' (carte et globe). Sans ordre enregistré, une vue suit celui
      des villes ; un lieu ajouté depuis se place à la fin. */
+  /* Mode de tri de chaque vue (Matt, 30/11) : « Manuel » (l'ordre réglé à la main, par défaut) ou « Fuseau horaire »
+     (d'ouest en est). Le fuseau horaire est un mode qui dure : chaque ville ajoutée se range d'elle-même à sa place,
+     et l'ordre suit les changements d'heure. Déplacer une ville à la main ou copier l'ordre d'une autre vue repasse la
+     vue en « Manuel ». Ville seule ('place') : A.places est tenu trié ; mosaïque et carte : trié à la lecture. */
+  A.sortMode = function (view) { try { return localStorage.getItem('sm.sort.' + view) === 'tz' ? 'tz' : 'manual'; } catch (e) { return 'manual'; } };
+  A.setSortMode = function (view, mode) {
+    try { if (mode === 'tz') localStorage.setItem('sm.sort.' + view, 'tz'); else localStorage.removeItem('sm.sort.' + view); } catch (e) { /* rien */ }
+  };
+  // Décalage horaire du moment (données météo du lieu), sinon déduit de la longitude.
+  function tzOffset(p) { var w = A.data[p.id]; return w && typeof w.offset === 'number' ? w.offset : Math.round(p.lon / 15) * 3600; }
+  A.tzSorted = function (list) { return list.slice().sort(function (a, b) { return tzOffset(a) - tzOffset(b) || a.lon - b.lon; }); };
   A.ordered = function (view) {
     var ids = view === 'place' ? null : SM.store.order(view);
-    if (!ids) return A.places;
-    var by = {}, out = [];
-    A.places.forEach(function (p) { by[p.id] = p; });
-    ids.forEach(function (id) { if (by[id]) { out.push(by[id]); delete by[id]; } });
-    A.places.forEach(function (p) { if (by[p.id]) out.push(p); });
-    return out;
+    var out = A.places;
+    if (ids) {
+      var by = {};
+      out = [];
+      A.places.forEach(function (p) { by[p.id] = p; });
+      ids.forEach(function (id) { if (by[id]) { out.push(by[id]); delete by[id]; } });
+      A.places.forEach(function (p) { if (by[p.id]) out.push(p); });
+    }
+    return view !== 'place' && A.sortMode(view) === 'tz' ? A.tzSorted(out) : out;
   };
   A.setOrder = function (view, list) {
     if (view === 'place') { A.setPlaces(list); return; }
     SM.store.saveOrder(view, list.map(function (p) { return p.id; }));
     sheetDirty = true;
   };
+  // Vue des villes en « Fuseau horaire » : la liste des lieux reste triée (ville ajoutée, décalage connu ou changé).
+  function keepPlacesSorted() {
+    if (A.sortMode('place') !== 'tz') return;
+    var s = A.tzSorted(A.places);
+    if (s.every(function (p, k) { return p === A.places[k]; })) return;
+    var cur = A.places[A.idx] && A.places[A.idx].id;
+    A.places = s;
+    SM.store.savePlaces(s);
+    s.forEach(function (p, k) { if (p.id === cur) A.idx = k; });
+    sheetDirty = true;
+  }
+  A.keepPlacesSorted = keepPlacesSorted;
 
   A.setPlaces = function (list) {
+    if (A.sortMode('place') === 'tz') list = A.tzSorted(list);
     var cur = A.places[A.idx] && A.places[A.idx].id;
     A.places = list;
     SM.store.savePlaces(list);

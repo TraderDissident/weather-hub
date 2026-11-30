@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 1.46.0 · 30/11/2026 · Lieux · Tri qui dure, icônes centrées
+
+- Tri des lieux par vue : deux modes qui restent sélectionnés, « Manuel » et « Fuseau horaire ». En « Fuseau horaire », chaque ville ajoutée se range d'elle-même à sa place ; déplacer une ville à la main, ou copier l'ordre d'une autre vue, repasse la vue en « Manuel ».
+- Étoile et corbeille de la liste des lieux exactement centrées dans leur cercle (elles étaient 0,7 et 1,2 point trop bas). Tous les autres cercles de l'app ont été mesurés : centrés.
+- Le nombre de lieux à côté du titre de la feuille Lieux suit chaque ajout ou retrait, sans rouvrir la feuille.
+
 ## 1.45.4 · 30/11/2026 · Globe · Étiquettes sans va-et-vient
 
 - Les étiquettes qui s'écartent l'une de l'autre montaient et descendaient d'un ou deux points en continu, surtout en apparaissant ou en disparaissant au bord du globe. L'écart n'est plus arrondi au point entier, le sens de l'écart et l'étiquette qui s'écarte ne basculent plus d'une image à l'autre, et le suivi continu n'est plus retardé par une transition.

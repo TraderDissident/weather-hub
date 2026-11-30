@@ -60,7 +60,8 @@
     SM.app.places.forEach(function (p) { by[p.id] = p; });
     var list = ids.map(function (id) { return by[id]; }).filter(Boolean);
     var same = list.length === cur.length && list.every(function (p, k) { return p === cur[k]; });
-    if (!same) SM.app.setOrder(tab, list);
+    // Ordre changé à la main : la vue repasse en tri « Manuel ».
+    if (!same) { SM.app.setSortMode(tab, 'manual'); SM.app.setOrder(tab, list); refreshTabs(); }
   }
   // Non passifs sur le corps de la feuille seulement (voir config.js) : ailleurs, aucun toucher n'attend la page.
   function bindTouch(el) {
@@ -93,14 +94,17 @@
     return '<div class="seg ptabs">' + [['place', tt.tabCity], ['list', tt.tabList], ['map', tt.tabMap]].map(function (o) {
       return '<button data-ptab="' + o[0] + '"' + (o[0] === tab ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
     }).join('') + '</div><p class="hint ptabhint">' + U.esc(tt.tabHint) + '</p>' +
-      // Tri rapide de la vue de l'onglet : par fuseau horaire (d'ouest en est), ou copie de l'ordre d'une autre vue.
-      '<div class="seg pquick"><button data-psort="tz">' + U.esc(tt.sortTz) + '</button>' +
-      ['place', 'list', 'map'].filter(function (v) { return v !== tab; }).map(function (v) {
+      /* Tri de la vue de l'onglet (Matt, 30/11) : un mode qui reste sélectionné, « Manuel » ou « Fuseau horaire »
+         (d'ouest en est, villes ajoutées rangées d'elles-mêmes). Puis la copie, ponctuelle, de l'ordre d'une autre
+         vue, qui laisse la vue en « Manuel ». */
+      '<div class="seg pquick">' + [['manual', tt.sortManual], ['tz', tt.sortTz]].map(function (o) {
+        return '<button data-psort="' + o[0] + '"' + (SM.app.sortMode(tab) === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="seg pquick pcopy">' + ['place', 'list', 'map'].filter(function (v) { return v !== tab; }).map(function (v) {
         return '<button data-pcopy="' + v + '">' + U.esc(tt.copyFrom.replace('%', { place: tt.tabCity, list: tt.tabList, map: tt.tabMap }[v])) + '</button>';
       }).join('') + '</div>';
   }
-  // Décalage horaire du moment (données météo du lieu), sinon déduit de la longitude.
-  function tzOffset(p) { var w = SM.app.data[p.id]; return w && typeof w.offset === 'number' ? w.offset : Math.round(p.lon / 15) * 3600; }
+  function refreshTabs() { if (body) { var b = U.$('.ptabsbox', body); if (b) b.innerHTML = tabsHTML(); } }
 
   function resultsHTML(state) {
     var tt = t();
@@ -150,7 +154,9 @@
     });
   }
 
-  function refreshList() { U.$('.plist', body).innerHTML = listHTML(); U.$('.results', body).innerHTML = resultsHTML(); }
+  // Nombre de lieux à côté du titre : tenu à jour à chaque ajout ou retrait (avant : seulement à l'ouverture, Matt 30/11).
+  function refreshCount() { var c = document.querySelector('#sheet h2 .hcount'); if (c) c.textContent = SM.app.places.length; }
+  function refreshList() { U.$('.plist', body).innerHTML = listHTML(); U.$('.results', body).innerHTML = resultsHTML(); refreshCount(); }
 
   function onClick(e) {
     var add = e.target.closest('[data-add]');
@@ -174,12 +180,22 @@
       return;
     }
     var srt = e.target.closest('[data-psort]'), cp = e.target.closest('[data-pcopy]');
-    if (srt || cp) {
-      var next = srt ? SM.app.ordered(tab).slice().sort(function (a, b) { return tzOffset(a) - tzOffset(b) || a.lon - b.lon; })
-        : SM.app.ordered(cp.getAttribute('data-pcopy')).slice();
-      SM.app.setOrder(tab, next);
-      refreshList();
-      SM.app.toast(srt ? t().sortedTz : t().copied);
+    if (srt) {
+      var mode = srt.getAttribute('data-psort');
+      if (mode === SM.app.sortMode(tab)) return;
+      // « Fuseau horaire » : l'ordre trié est aussi enregistré, il reste en place si l'on repasse en « Manuel ».
+      var sorted = mode === 'tz' ? SM.app.tzSorted(SM.app.ordered(tab)) : null;
+      SM.app.setSortMode(tab, mode);
+      if (sorted) SM.app.setOrder(tab, sorted);
+      refreshTabs(); refreshList();
+      if (sorted) SM.app.toast(t().sortedTz);
+      return;
+    }
+    if (cp) {
+      SM.app.setSortMode(tab, 'manual');
+      SM.app.setOrder(tab, SM.app.ordered(cp.getAttribute('data-pcopy')).slice());
+      refreshTabs(); refreshList();
+      SM.app.toast(t().copied);
       return;
     }
     var btn = e.target.closest('[data-act]');
