@@ -1264,7 +1264,10 @@
     /* Place pour l'horloge de macOS : en plein écran seulement, et si l'option est choisie, le haut de l'écran reste
        libre (28 % de la hauteur : le bas des chiffres de l'heure de macOS, mesuré sur la photo de Matt du 27/11 ; avant 22 %, le globe touchait presque l'heure) pour la grande heure que macOS pose sur les économiseurs d'écran (Matt, 26/11). La
        carte et le globe se logent dessous. */
-    var reserve = full && osclockOn() ? Math.round(document.getElementById('app').clientHeight * 0.28) : 0;
+    /* Seulement dans l'économiseur Web Saver (il pose window.__websaver avant la page) ou en aperçu de l'économiseur :
+       dans Comet et sur l'iPad, macOS n'affiche aucune heure, la place restait vide (Matt, 30/11). */
+    var reserve = full && osclockOn() && saverMode() ? Math.round(document.getElementById('app').clientHeight * 0.28) : 0;
+    osDemo(reserve);
     // Carte plate : mise en page comme sans réserve, puis le tout réduit sous la réserve (voir la fin de M.resize).
     st.root.style.paddingTop = '';
     var fullH = full ? st.root.clientHeight - U.$('.zones', st.root).offsetHeight - 2 : 0;
@@ -1544,6 +1547,40 @@
   function gclockPos() { var v = spinPref('sm.globeClockPos', 'br'); return /^(tl|tr|bl|br)$/.test(v) ? v : 'br'; }
   function osclockOn() { return spinPref('sm.osClock', '') === '1'; }
   M.osClockOn = function () { return osclockOn(); };
+  /* Aperçu de l'économiseur (Réglages › Général) : la page se comporte comme dans l'économiseur, et l'heure que macOS
+     y pose est simulée en haut de l'écran pour voir la place qu'elle prend. Pour cette ouverture de l'app seulement :
+     rien n'est enregistré, un rechargement l'éteint. */
+  var saverPreview = false, demo = { el: null, t: 0 };
+  function saverMode() { return !!window.__websaver || saverPreview; }
+  M.saverPreview = function () { return saverPreview; };
+  M.setSaverPreview = function (on) {
+    saverPreview = !!on;
+    if (st.root) M.resize(true);
+    else osDemo(0);
+  };
+  function osDemoFill() {
+    if (!demo.el) return;
+    var d = new Date(), w = { h: d.getHours(), mi: d.getMinutes() };
+    demo.el.innerHTML = '<span class="osd-date">' + U.esc(d.toLocaleDateString(I.lang === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })) + '</span>' +
+      '<span class="osd-time">' + I.hm(w) + '</span>';
+  }
+  function osDemo(reserve) {
+    var show = saverPreview && reserve > 0;
+    if (!show) {
+      clearInterval(demo.t); demo.t = 0;
+      if (demo.el && demo.el.parentNode) demo.el.parentNode.removeChild(demo.el);
+      demo.el = null;
+      return;
+    }
+    if (!demo.el) {
+      demo.el = document.createElement('div');
+      demo.el.className = 'osdemo';
+      document.body.appendChild(demo.el);
+      demo.t = setInterval(osDemoFill, 15000);
+    }
+    demo.el.style.height = reserve + 'px';
+    osDemoFill();
+  }
   M.setOsClock = function (on) {
     try { localStorage.setItem('sm.osClock', on ? '1' : ''); } catch (err) { /* rien */ }
     if (st.root) M.resize(true);

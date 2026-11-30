@@ -387,6 +387,12 @@ svg.wx.big { width: 5.6rem; height: 5.6rem; }
 .ssub { margin: 1.6rem 0 0; font-size: 1rem; font-weight: 600; color: #fff; }
 .ssub + .field > label { margin-top: .7rem; }
 .sheet-in.tall { height: 88%; }
+/* Heure de macOS simulée (aperçu de l'économiseur) : date en petit, heure en grand, centrées dans la place réservée. */
+.osdemo { position: fixed; top: 0; left: 0; right: 0; z-index: 15; pointer-events: none; display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+  color: rgba(255, 255, 255, .92); text-shadow: 0 2px 12px rgba(0, 0, 0, .35); }
+.osdemo .osd-date { font-size: 1.4rem; font-weight: 600; text-transform: capitalize; }
+.osdemo .osd-time { font-size: 7rem; font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 /* Aperçu des points (Réglages › Points des villes) : un coin de ciel du globe, la ville favorite avec son point et son
    étiquette, à la place qu'elle aurait sur la carte (point à gauche, étiquette à sa droite). */
 .dprevbox { position: relative; height: 6.5rem; border-radius: .9rem; overflow: hidden; border: 1px solid var(--line);

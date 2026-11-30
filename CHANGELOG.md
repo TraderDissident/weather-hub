@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 1.50.0 · 30/11/2026 · Économiseur · Place pour l'heure de macOS et aperçu
+
+- La place pour l'heure de macOS n'est plus réservée que dans l'économiseur d'écran : dans le navigateur et sur l'iPad, la carte et le globe en plein écran gardent tout l'écran, même réglage sur Oui.
+- Le réglage passe dans Réglages › Général, rubrique « Économiseur d'écran », avec un nouveau réglage « Aperçu de l'économiseur » : la carte et le globe en plein écran comme dans l'économiseur, avec l'heure de macOS simulée. Pour l'ouverture en cours seulement.
+
 ## 1.49.0 · 30/11/2026 · Réglages · Aperçu des points
 
 - Onglet Points des villes : la taille rejoint la rubrique « Aspect » (curseur « Taille plus petite » / « Taille plus grande », puis clignotement, halo, pulsation et couleur).

@@ -59,6 +59,11 @@
       field(tt.seconds, seg('seconds', [[true, tt.yes], [false, tt.no]], s.seconds)) +
       field(tt.motion, seg('motion', [['auto', tt.auto], ['reduced', tt.reduced], ['off', tt.motionOff]], s.motion)) +
       field(tt.carousel, seg('carousel', [[0, tt.off], [30, tt.every(30)], [60, tt.every(60)], [300, tt.every(300)]], s.carousel));
+    /* ----- Économiseur d'écran (rubrique de Général) : la place pour l'heure de macOS vaut pour la carte et le globe,
+       et seulement dans l'économiseur ; l'aperçu permet de la voir sans lancer l'économiseur. */
+    if (stab === 'general') html += '<h3 class="ssub">' + U.esc(tt.grpSaver) + '</h3>' +
+      field(tt.osClock, yesNo('data-osc', M.osClockOn ? M.osClockOn() : false) + '<p class="about">' + U.esc(tt.osClockHint) + '</p>') +
+      field(tt.saverPreview, yesNo('data-savprev', M.saverPreview ? M.saverPreview() : false) + '<p class="about">' + U.esc(tt.saverPreviewHint) + '</p>');
     // ----- Nuit
     if (stab === 'general') html += '<h3 class="ssub">' + U.esc(tt.grpNight) + '</h3>' + field(tt.veil, seg('veil', [['off', tt.off], ['auto', tt.auto], ['hours', tt.hours]], s.veil));
     if (stab === 'general' && s.veil === 'hours') {
@@ -86,8 +91,7 @@
       field(tt.comets, '<div class="seg">' + [['off', tt.cometsOff], ['rare', tt.cometsRare], ['normal', tt.cometsNormal], ['often', tt.cometsOften]].map(function (o) {
         return '<button data-comets="' + o[0] + '"' + (cf === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
       }).join('') + '</div><p class="about">' + U.esc(tt.cometsHint) + '</p>') +
-      field(tt.gclock, (M.gclockHTML ? M.gclockHTML() : '') + '<p class="about">' + U.esc(tt.gclockHint) + '</p>') +
-      field(tt.osClock, yesNo('data-osc', M.osClockOn ? M.osClockOn() : false) + '<p class="about">' + U.esc(tt.osClockHint) + '</p>');
+      field(tt.gclock, (M.gclockHTML ? M.gclockHTML() : '') + '<p class="about">' + U.esc(tt.gclockHint) + '</p>');
     // ----- Application
     if (stab === 'app') html +=
       field(tt.comfort, '<p class="about">' + U.esc(tt.calibrationHint) + '</p>' +
@@ -124,12 +128,13 @@
         body.scrollTop = 0;
         return;
       }
-      var tp = e.target.closest('[data-tour], [data-osc], [data-comets]');
+      var tp = e.target.closest('[data-tour], [data-osc], [data-savprev], [data-comets]');
       if (tp && SM.map) {
         // La feuille est redessinée à la même hauteur de défilement.
         var top = body.scrollTop;
         if (tp.hasAttribute('data-comets')) SM.map.setCometFreq(tp.getAttribute('data-comets'));
         else if (tp.hasAttribute('data-tour')) SM.map.setTour(tp.getAttribute('data-tour') === '1');
+        else if (tp.hasAttribute('data-savprev')) SM.map.setSaverPreview(tp.getAttribute('data-savprev') === '1');
         else SM.map.setOsClock(tp.getAttribute('data-osc') === '1');
         bindSettings(body);
         body.scrollTop = top;
