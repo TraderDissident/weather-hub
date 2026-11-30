@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.46.2 · 30/11/2026 · Lieux · Fuseau horaire regroupé par pays
+
+- Tri « Fuseau horaire » : à décalage horaire égal, les villes sont regroupées par pays (pays d'ouest en est), puis rangées d'ouest en est. Barcelone ne tombe plus entre deux villes françaises ; les pays à plusieurs fuseaux (Russie, États-Unis) restent séparés par fuseau.
+
 ## 1.46.1 · 30/11/2026 · Globe · Flèches de l'horloge seulement avec une horloge
 
 - Options de la carte : les quatre flèches de position de l'horloge du globe plein écran sont masquées quand aucune horloge n'est choisie, et réapparaissent dès qu'une ville est choisie.

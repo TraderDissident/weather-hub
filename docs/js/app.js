@@ -661,7 +661,20 @@
   };
   // Décalage horaire du moment (données météo du lieu), sinon déduit de la longitude.
   function tzOffset(p) { var w = A.data[p.id]; return w && typeof w.offset === 'number' ? w.offset : Math.round(p.lon / 15) * 3600; }
-  A.tzSorted = function (list) { return list.slice().sort(function (a, b) { return tzOffset(a) - tzOffset(b) || a.lon - b.lon; }); };
+  /* Tri « Fuseau horaire » : décalage horaire d'abord ; à décalage égal, regroupé par pays (Matt, 30/11 : Barcelone
+     tombait entre deux villes françaises), les pays d'ouest en est selon leur ville la plus à l'ouest ; dans un pays,
+     d'ouest en est. */
+  A.tzSorted = function (list) {
+    var west = {};
+    list.forEach(function (p) { var k = tzOffset(p) + '|' + (p.country || ''); if (!(k in west) || p.lon < west[k]) west[k] = p.lon; });
+    return list.slice().sort(function (a, b) {
+      var oa = tzOffset(a), ob = tzOffset(b);
+      if (oa !== ob) return oa - ob;
+      var ca = a.country || '', cb = b.country || '';
+      if (ca !== cb) return (west[oa + '|' + ca] - west[ob + '|' + cb]) || (ca < cb ? -1 : 1);
+      return a.lon - b.lon;
+    });
+  };
   A.ordered = function (view) {
     var ids = view === 'place' ? null : SM.store.order(view);
     var out = A.places;
