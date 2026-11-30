@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 1.50.5 · 30/11/2026 · Globe · Étiquettes à leur place après la carte
+
+- Au passage de la carte au globe, l'app recalculait les latitudes de la carte plate et reposait la hauteur de chaque étiquette pour la carte, même sur le globe : les étiquettes restaient loin de leurs points jusqu'à un rafraîchissement. Les deux causes sont corrigées ; vérifié sur des allers-retours carte ↔ globe, normal et plein écran (étiquettes à 12 points de leur point).
+
+## 1.50.4 · 30/11/2026 · Globe · Étiquettes déplacées à distance fixe
+
+- Une étiquette déplacée à la main sur le globe était enregistrée en proportion du rayon : elle s'éloignait de son point quand le globe grandissait (Aigre à 152 points en globe normal, 211 en plein écran). Elle est maintenant enregistrée en points et reste à la même distance, quelle que soit la taille du globe.
+- Les anciens placements à la main du globe sont effacés une fois (à la demande de Matt) : les étiquettes reviennent à droite de leur point, la répulsion automatique écarte celles qui se gênent. Ceux de la carte plate ne changent pas ; le déplacement à la main reste possible partout.
+
 ## 1.50.3 · 30/11/2026 · Carte plein écran · Règle des heures visible
 
 - Carte du monde en plein écran, boutons affichés : une ancienne remontée fixe de la carte (1.16.4, pour la centrer sur l'écran entier) cachait la règle des heures sous l'en-tête depuis que la carte remplit la hauteur. Le recentrage ne prend plus que l'espace libre au-dessus de la carte (mesuré à 1990×1135 : règle à 43 points, sous l'en-tête, avant ; à 87 points, juste dessous, après).

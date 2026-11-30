@@ -529,7 +529,8 @@
       if (mk.style.display !== disp) mk.style.display = disp;
       // Position par transformation : la carte graphique déplace le point et son étiquette, sans mise en page ni
       // repeinte à chaque image (avant : left et top, donc 30 mises en page par seconde).
-      if (!mk._g) { mk._g = true; mk.style.left = '0'; mk.style.top = '0'; }
+      // Toute position laissée par la carte plate est remise à zéro, pas seulement la première fois.
+      if (!mk._g || mk.style.left !== '0px' || mk.style.top !== '0px') { mk._g = true; mk.style.left = '0px'; mk.style.top = '0px'; }
       mk._x = cx + p.x; mk._y = cy + p.y;
       if (p.front) place(mk, mk._x, mk._y);
       /* Globe : chaque lieu, déplacé par transformation, forme un bloc à part ; le point d'un lieu passait donc
@@ -711,14 +712,14 @@
      avec lui. Aucun replacement : quand deux étiquettes se recouvrent, la seconde s'efface (son point reste). */
   function globeLabels() {
     // Toutes les étiquettes restent affichées ; chacune garde la place qu'on lui a donnée par rapport à son point
-    // (à droite par défaut), et tourne avec lui. Position retenue en proportion du rayon du globe.
+    // (à droite par défaut), et tourne avec lui. Position retenue en points (voir GKEY).
     var saved = globePos(), R = Math.max(SM.globe.radius(), 1), pts = [];
     U.$$('.mk', st.box).forEach(function (mk) {
       var lab = U.$('.mkl', mk), id = mk.getAttribute('data-place');
       if (mk.style.display === 'none') return;
       if (!lab._w || lab._pos !== 'g') { lab.style.display = ''; lab._w = lab.offsetWidth; lab._h = lab.offsetHeight; lab._pos = 'g'; }
       var held = drag && drag.p.lab === lab, m = saved[id];
-      var gk = st.gk || 1, off = held ? drag.p.off : (m ? [m[0] * R, m[1] * R] : [12 * gk, -lab._h * gk / 2]);
+      var gk = st.gk || 1, off = held ? drag.p.off : (m ? [m[0] * gk, m[1] * gk] : [12 * gk, -lab._h * gk / 2]);
       var x = mk._x, y = mk._y;
       // Étiquette tenue : son point continue de tourner, le trait le suit.
       if (held) { drag.p.x = x; drag.p.y = y; drag.p.box = [x + drag.p.off[0], y + drag.p.off[1], drag.p.w, drag.p.h]; }
@@ -983,7 +984,13 @@
   /* ---------- étiquettes placées à la main ----------
      On glisse une étiquette (doigt ou souris) ; Maj enfoncée, le trait se cale à 0°, 45°, 90°… ; reposée sur son
      point, elle repasse au placement automatique. Position gardée par lieu et par orientation, en proportion de la carte. */
-  var MKEY = 'sm.labelPos', GKEY = 'sm.labelPosGlobe';
+  /* Placements à la main des étiquettes du globe : en POINTS depuis le point de la ville (à l'échelle 1, multipliés par
+     st.gk sous l'heure de macOS), plus en proportion du rayon (Matt, 30/11). En proportion, une étiquette posée sur un
+     petit globe s'éloignait de son point quand le globe grandissait : Aigre à 152 points en globe normal, 211 en plein
+     écran. Nouvelle clé : les anciens placements (sm.labelPosGlobe, en rayons) sont effacés une fois, à la demande de
+     Matt ; la répulsion automatique écarte les étiquettes qui se gênent. */
+  var MKEY = 'sm.labelPos', GKEY = 'sm.labelPosGlobePx';
+  try { localStorage.removeItem('sm.labelPosGlobe'); } catch (e) { /* rien */ }
   function globePos() { try { return JSON.parse(localStorage.getItem(GKEY)) || {}; } catch (e) { return {}; } }
   function saveGlobe(id, v) {
     var all = globePos();
@@ -1056,8 +1063,8 @@
     var b = d.p.box, ax = U.clamp(d.p.x, b[0], b[0] + b[2]), ay = U.clamp(d.p.y, b[1], b[1] + b[3]);
     var near = Math.abs(ax - d.p.x) + Math.abs(ay - d.p.y) < 6;
     if (st.view === 'globe') {
-      var R = Math.max(SM.globe.radius(), 1);
-      saveGlobe(d.p.id, near ? null : [d.p.off[0] / R, d.p.off[1] / R]);
+      var gk0 = st.gk || 1;
+      saveGlobe(d.p.id, near ? null : [Math.round(d.p.off[0] / gk0 * 10) / 10, Math.round(d.p.off[1] / gk0 * 10) / 10]);
       globeLabels();
     } else {
       saveManual(d.p.id, near ? null : [d.p.off[0] / st.w, d.p.off[1] / labH()]);
@@ -1239,7 +1246,9 @@
   /* Les points sont placés en pourcentage de la hauteur selon la projection : quand le plein écran change le nord
      affiché, leur hauteur doit être recalculée, sinon ils restent à leur place d'avant (décalés de leur ville). */
   function placeMarkers() {
-    if (!st.box) return;
+    // Carte plate seulement : sur le globe, cette hauteur en % décalait chaque étiquette loin de son point au passage
+    // carte → globe, jusqu'à un rafraîchissement (Matt, 30/11).
+    if (!st.box || st.view === 'globe') return;
     var byId = {};
     (st.places || []).forEach(function (p) { byId[p.id] = p; });
     U.$$('.mk', st.box).forEach(function (mk) {
