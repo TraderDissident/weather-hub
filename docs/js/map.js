@@ -1355,6 +1355,14 @@
     var mw = U.$('.mapwrap', st.root);
     mw.style.webkitTransform = mw.style.transform = '';
     st.ms = 1;
+    if (full && st.view === 'map' && !reserve) {
+      /* Plein écran sans réserve : la carte se rapproche du centre de l'écran entier (l'en-tête paraît vide), de la
+         moitié de la hauteur de l'en-tête au plus, et jamais plus que l'espace libre au-dessus d'elle. */
+      var hd = U.$('header.top', document.getElementById('app')), hb = hd && document.getElementById('app').className.indexOf(' nochrome') < 0 ? hd.getBoundingClientRect() : null;
+      var rr0 = st.root.getBoundingClientRect(), wr0 = mw.getBoundingClientRect();
+      var up = hb ? Math.max(0, Math.min(hb.height / 2, wr0.top - rr0.top)) : 0;
+      if (up > 0.5) mw.style.webkitTransform = mw.style.transform = 'translate3d(0,' + (-up).toFixed(1) + 'px,0)';
+    }
     if (full && st.view === 'map' && reserve) {
       /* La réserve se compte depuis le HAUT DE L'ÉCRAN, où macOS pose son heure, pas depuis le haut de la zone de la
          carte (87 points plus bas sous l'en-tête) : la carte commençait 87 points trop bas, était trop réduite et

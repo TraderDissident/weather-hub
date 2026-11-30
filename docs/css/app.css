@@ -800,8 +800,8 @@ header.top { position: relative; }
 .mapfull [data-act=mapfull].mapctl { background: #fff; color: #0b1226; border-color: #fff; }
 .mapfull .mapview { -webkit-justify-content: center; justify-content: center; overflow: hidden; }
 .mapfull .mapwrap { padding: 0; margin: auto 0; }
-/* Centrée sur l'écran entier, pas seulement sous l'en-tête (qui n'a plus de titre et paraît vide) : remonte de la moitié de sa hauteur. */
-.mapfull .mapwrap { position: relative; top: -2.4rem; }
+/* Le recentrage sur l'écran entier (remontée de 2,4 rem, 1.16.4) est fait dans M.resize, seulement dans l'espace libre :
+   avec une carte qui remplit la hauteur, la remontée fixe cachait la règle des heures sous l'en-tête (Matt, 30/11). */
 /* Plein écran, contrôles masqués : l'en-tête sort de la mise en page, plus de décalage à compenser. */
 .mapfull.nochrome .mapwrap { top: 0; }
 /* Globe en plein écran : la boîte du globe couvre tout l'écran (taille posée par M.resize), l'en-tête et ses boutons

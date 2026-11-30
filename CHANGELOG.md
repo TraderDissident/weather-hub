@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.50.3 · 30/11/2026 · Carte plein écran · Règle des heures visible
+
+- Carte du monde en plein écran, boutons affichés : une ancienne remontée fixe de la carte (1.16.4, pour la centrer sur l'écran entier) cachait la règle des heures sous l'en-tête depuis que la carte remplit la hauteur. Le recentrage ne prend plus que l'espace libre au-dessus de la carte (mesuré à 1990×1135 : règle à 43 points, sous l'en-tête, avant ; à 87 points, juste dessous, après).
+
 ## 1.50.2 · 30/11/2026 · Aperçu de l'économiseur · Heure sous les feuilles
 
 - L'heure de macOS simulée passait par-dessus la feuille Réglages ouverte ; elle reste au-dessus de la carte et de l'en-tête, mais sous les feuilles et le voile de nuit.
