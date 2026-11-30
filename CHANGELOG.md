@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 1.44.1 · 30/11/2026 · Globe · Pôle Sud plein, lune éclairée comme la Terre
+
+- Antarctique : le tracé de la côte se refermait à 84° S au lieu de passer par le pôle, d'où un disque de mer au pôle Sud du globe (styles dessinés). Il se referme maintenant par le pôle.
+- Lune : éclairée exactement comme la Terre à l'écran, même direction et même proportion ; sa ligne d'ombre a désormais la même inclinaison que la ligne de jour du globe.
+
 ## 1.44.0 · 30/11/2026 · Globe · Soleil et lune dans l'espace
 
 - Le soleil et la lune sont placés autour du globe dans leur direction réelle, recalculée chaque minute : en tournant, le soleil entre par un bord, passe derrière la Terre et ressort de l'autre côté, toujours face à la limite jour/nuit. Face éclairée devant soi, il est derrière nous et n'est pas à l'écran.

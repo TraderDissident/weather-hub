@@ -93,7 +93,11 @@
     st.day = st.night = st.tmp = st.mask = st.tw = null;
   }
 
-  /* Dessine chaque tracé à chaque copie de la carte (−360°, 0, +360°) qui touche le cadre. */
+  /* Dessine chaque tracé à chaque copie de la carte (−360°, 0, +360°) qui touche le cadre.
+     Tracé qui fait le tour d'un pôle (la côte de l'Antarctique, de 180° O à 180° E) : il se refermait par une ligne
+     droite à 84,35° S, et tout ce qui est plus au sud restait peint en mer, d'où un disque bleu au pôle Sud du globe
+     (Matt, 30/11). Pour le remplissage (closed = true), il se referme maintenant par le pôle ; pour le trait de côte
+     (closed = 'coast'), il reste ouvert : pas de trait le long de la ligne de fermeture. */
   function trace(g, list, w, h, pr, closed) {
     var sx = w * pr / 360, sy = h * pr;
     g.beginPath();
@@ -106,11 +110,18 @@
           var X = (r[i] + off) * sx, Y = fy(r[i + 1]) * sy;
           if (i === 0) g.moveTo(X, Y); else g.lineTo(X, Y);
         }
-        if (closed) g.closePath();
+        if (!closed) continue;
+        var n = r.length;
+        if (Math.abs(r[n - 2] - r[0]) > 359) {
+          if (closed === 'coast') continue;
+          var Yp = fy(r[1] < 0 ? -90 : 90) * sy;
+          g.lineTo((r[n - 2] + off) * sx, Yp); g.lineTo((r[0] + off) * sx, Yp);
+        }
+        g.closePath();
       }
     }
   }
-  function traceLand(g, w, h, pr) { if (!rings) rings = decodeList(SM.WORLD); trace(g, rings, w, h, pr, true); }
+  function traceLand(g, w, h, pr, coast) { if (!rings) rings = decodeList(SM.WORLD); trace(g, rings, w, h, pr, coast ? 'coast' : true); }
   function traceBorders(g, w, h, pr) { if (!borders) borders = decodeList(SM.BORDERS); trace(g, borders, w, h, pr, false); }
 
   /* ---------- images NASA (domaine public), rangées dans l'app : Blue Marble le jour, lumières des villes la nuit ---------- */
@@ -231,7 +242,7 @@
     });
     var coast = night ? S.coastNight : S.coastDay, glow = night ? S.coastNightGlow : S.coastGlow;
     if (coast) out.push(function () {
-      traceLand(g, w, h, pr);
+      traceLand(g, w, h, pr, true);
       if (glow) { g.shadowColor = glow; g.shadowBlur = 7 * pr; }
       g.lineWidth = (glow ? 1.1 : 0.8) * pr; g.strokeStyle = coast; g.stroke();
       g.shadowBlur = 0;
@@ -549,7 +560,10 @@
        éclairée, le soleil est derrière nous : il n'est pas à l'écran. En tournant, il entre par un bord, passe
        derrière la Terre, ressort de l'autre côté ; la limite jour/nuit du globe lui fait toujours face.
      - Distances et tailles : une convention (à l'échelle, la lune serait à 30 diamètres de Terre).
-     - Lune : sa vraie phase, partie éclairée tournée vers le soleil affiché.
+     - Lune : éclairée exactement comme la Terre à l'écran (Matt, 30/11 : la ligne de jour du globe et celle de la lune
+       n'avaient pas la même inclinaison). Même soleil, même point de vue : le côté éclairé regarde dans la direction du
+       soleil projetée à l'écran, et la part éclairée est (1 + z) / 2, z étant la part du soleil vers l'observateur.
+       Quand la lune passe près de la Terre à l'écran, c'est presque sa phase du jour vue d'ici-bas.
      - Toujours derrière la Terre et son halo (règle des comètes) : le halo du globe est translucide, donc un cache
        (st.gback) est posé entre les astres et le globe. C'est une copie du fond du ciel, sans les étoiles, estompée
        de 1,06 à 1,16 rayon ; petit canevas fixe en demi-définition, dessiné une fois par taille, aucun masque CSS.
@@ -610,13 +624,19 @@
     var mn = Math.floor(SM.app.nowMs() / 60000);
     if (space.mn !== mn) {
       space.mn = mn;
-      var ms = SM.app.nowMs(), ph = SM.astro.moonPhase(ms), fk = Math.round(ph.fraction * 100);
+      var ms = SM.app.nowMs();
       space.sun = SM.astro.subSolar(ms); space.moon = SM.astro.subLunar(ms);
-      if (st.gmoon._fk !== fk) { st.gmoon._fk = fk; st.gmoon.innerHTML = moonSVG(ph.fraction); }
     }
     var a = spaceXY(space.sun, R), b = spaceXY(space.moon, R);
     spacePut(st.gsun, cx + a.x, cy + a.y, st.spSun / 2, '');
-    spacePut(st.gmoon, cx + b.x, cy + b.y, st.spMoon / 2 + 4, ' rotate(' + (Math.atan2(a.y - b.y, a.x - b.x) * 180 / Math.PI).toFixed(1) + 'deg)');
+    // Direction du soleil vue d'ici : la même que celle qui éclaire le globe.
+    var sp = SM.globe.project(space.sun.lat, space.sun.lon);
+    spacePut(st.gmoon, cx + b.x, cy + b.y, st.spMoon / 2 + 4, ' rotate(' + (Math.atan2(sp.y, sp.x) * 180 / Math.PI).toFixed(1) + 'deg)');
+    if (st.gmoon.style.display !== 'none') {
+      // Dessin refait seulement quand la part éclairée change d'un cinquantième, et seulement si la lune est à l'écran.
+      var fk = Math.round((1 + sp.z) / 2 * 50);
+      if (st.gmoon._fk !== fk) { st.gmoon._fk = fk; st.gmoon.innerHTML = moonSVG(fk / 50); }
+    }
   }
   // Hors du cadre : l'élément n'est pas affiché du tout.
   function spacePut(el, x, y, half, more) {
