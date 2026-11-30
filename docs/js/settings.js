@@ -58,6 +58,11 @@
       '<p class="about">' + U.esc(tt.tourHint) + '</p>');
     html += field(tt.pulse, '<div class="seg"><button data-pulse="1"' + (pulse ? ' class="on"' : '') + '>' + U.esc(tt.yes) + '</button><button data-pulse="0"' + (!pulse ? ' class="on"' : '') + '>' + U.esc(tt.no) + '</button></div>' +
       '<p class="about">' + U.esc(tt.pulseHint) + '</p>');
+    // Comètes du globe : fréquence de passage.
+    var cf = SM.map && SM.map.cometFreq ? SM.map.cometFreq() : 'normal';
+    html += field(tt.comets, '<div class="seg">' + [['off', tt.cometsOff], ['rare', tt.cometsRare], ['normal', tt.cometsNormal], ['often', tt.cometsOften]].map(function (o) {
+      return '<button data-comets="' + o[0] + '"' + (cf === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
+    }).join('') + '</div><p class="about">' + U.esc(tt.cometsHint) + '</p>');
     html +=
       field(tt.motion, seg('motion', [['auto', tt.auto], ['reduced', tt.reduced], ['off', tt.motionOff]], s.motion)) +
       field(tt.seconds, seg('seconds', [[true, tt.yes], [false, tt.no]], s.seconds)) +
@@ -85,9 +90,10 @@
     body.innerHTML = settingsHTML();
     showLatest();
     body.onclick = function (e) {
-      var tp = e.target.closest('[data-tour], [data-pulse]');
+      var tp = e.target.closest('[data-tour], [data-pulse], [data-comets]');
       if (tp && SM.map) {
-        if (tp.hasAttribute('data-tour')) SM.map.setTour(tp.getAttribute('data-tour') === '1');
+        if (tp.hasAttribute('data-comets')) SM.map.setCometFreq(tp.getAttribute('data-comets'));
+        else if (tp.hasAttribute('data-tour')) SM.map.setTour(tp.getAttribute('data-tour') === '1');
         else SM.map.setPulse(tp.getAttribute('data-pulse') === '1');
         bindSettings(body);
         return;

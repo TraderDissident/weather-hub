@@ -1291,7 +1291,20 @@
      compositeur fait tout, aucun calcul par image) et retiré aussitôt après. Jamais avec « Animations : désactivées »,
      ni page cachée. */
   var comet = { t: 0, el: null };
-  function cometLater() { clearTimeout(comet.t); comet.t = setTimeout(cometPass, 40000 + Math.random() * 140000); }
+  /* Fréquence (Réglages › Comètes, Matt 30/11) : intervalle tiré au hasard entre deux bornes, en secondes. « Normales »
+     est le rythme d'origine, 40 s à 3 min. */
+  var COMET_GAP = { rare: [120, 360], normal: [40, 180], often: [15, 60] };
+  function cometFreq() { var v = spinPref('sm.comets', 'normal'); return v === 'off' || COMET_GAP[v] ? v : 'normal'; }
+  function cometLater() {
+    clearTimeout(comet.t); comet.t = 0;
+    var g = COMET_GAP[cometFreq()];
+    if (g) comet.t = setTimeout(cometPass, (g[0] + Math.random() * (g[1] - g[0])) * 1000);
+  }
+  M.cometFreq = cometFreq;
+  M.setCometFreq = function (v) {
+    try { localStorage.setItem('sm.comets', v); } catch (e) { /* rien */ }
+    cometLater();
+  };
   function cometPath(W, H) {
     for (var n = 0; n < 40; n++) {
       // Un peu en descente (10 à 40°), vers la droite ou vers la gauche ; départ sur le bord du haut ou sur le bord
@@ -1310,7 +1323,7 @@
   function cometPass(force) {
     if (!force) cometLater();
     if (comet.el || !st.root || st.view !== 'globe' || !SM.globe.active() || document.hidden || SM.app.mapHidden) return;
-    if (SM.app.settings.motion === 'off') return;
+    if (SM.app.settings.motion === 'off' || cometFreq() === 'off') return;
     var W = st.box.clientWidth, H = st.box.clientHeight, gk = st.gk || 1;
     if (W < 200 || H < 200) return;
     var p = cometPath(W, H);

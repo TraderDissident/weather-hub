@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 1.43.0 · 30/11/2026 · Réglages · Fréquence des comètes
+
+- Nouveau réglage « Comètes (globe) » : Aucune, Rares (toutes les 2 à 6 min), Normales (40 s à 3 min, le rythme actuel) ou Fréquentes (15 s à 1 min).
+- Le choix est gardé par appareil et repris par l'économiseur Web Saver avec les autres réglages de Comet.
+
 ## 1.42.2 · 30/11/2026 · Globe · Comètes toujours derrière le halo
 
 - Une comète ne se voit plus au travers du halo du globe : elle passe derrière la Terre et tout son halo, puis ressort de l'autre côté.
