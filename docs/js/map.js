@@ -574,7 +574,9 @@
        (Imbrium, Procellarum, Serenitatis, Tranquillitatis, Crisium, Nubium, Fecunditatis), quelques cratères dont Tycho
        et ses rayons. Nord en haut, à peu près comme on la voit de l'hémisphère Nord.
      - L'ombre, refaite seulement quand la part éclairée change d'un cinquantième : la face non éclairée, presque noire
-       mais pas tout à fait (lumière cendrée, les mers s'y devinent), limite jour/nuit adoucie. Seule cette couche
+       mais pas tout à fait (lumière cendrée, les mers s'y devinent), limite jour/nuit à peine adoucie.
+     - Netteté (Matt, 30/11 : « elle paraît floue ») : flous réduits de moitié (mers 1,1, limite 0,9), plus de lueur
+       autour du disque, grain plus fin. Seule cette couche
        tourne vers le soleil, par transformation (aucun redessin par image). */
   function moonSurfaceSVG() {
     // Mers : chacune faite de plusieurs taches fondues, pour des contours irréguliers comme sur la vraie Lune.
@@ -587,14 +589,14 @@
     ];
     var h = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs>' +
       '<radialGradient id="gm-sol" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e6e2d8"/><stop offset=".72" stop-color="#d2cdc0"/><stop offset="1" stop-color="#97938a"/></radialGradient>' +
-      '<filter id="gm-flou" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter>' +
-      '<filter id="gm-fin" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".7"/></filter>' +
+      '<filter id="gm-flou" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.1"/></filter>' +
+      '<filter id="gm-fin" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".35"/></filter>' +
       // Grain de la surface : un bruit fixe, en niveaux de gris, à peine visible.
-      '<filter id="gm-grain"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="7"/>' +
+      '<filter id="gm-grain"><feTurbulence type="fractalNoise" baseFrequency=".14" numOctaves="4" seed="7"/>' +
       '<feColorMatrix values="0 0 0 0 .35  0 0 0 0 .34  0 0 0 0 .31  0 0 0 -1.6 1.05"/></filter>' +
       '<clipPath id="gm-disque"><circle cx="50" cy="50" r="49.5"/></clipPath></defs>' +
       '<g clip-path="url(#gm-disque)"><circle cx="50" cy="50" r="50" fill="url(#gm-sol)"/>' +
-      '<rect width="100" height="100" filter="url(#gm-grain)" opacity=".28"/>' +
+      '<rect width="100" height="100" filter="url(#gm-grain)" opacity=".38"/>' +
       '<g filter="url(#gm-flou)" fill="#7d796f">';
     mers.forEach(function (m) { h += '<ellipse cx="' + m[0] + '" cy="' + m[1] + '" rx="' + m[2] + '" ry="' + m[3] + '" opacity="' + m[5] + '" transform="rotate(' + m[4] + ' ' + m[0] + ' ' + m[1] + ')"/>'; });
     h += '</g><g filter="url(#gm-fin)">';
@@ -603,7 +605,7 @@
       h += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="#8c887d" opacity=".55"/>';
     });
     h += '<circle cx="42" cy="84" r="2.2" fill="#fbf9f2"/><circle cx="33" cy="42" r="1.7" fill="#f4f1e8" opacity=".85"/></g>' +
-      '<g filter="url(#gm-flou)" stroke="#f7f4ec" stroke-width="1.6" opacity=".45">';
+      '<g filter="url(#gm-fin)" stroke="#f7f4ec" stroke-width=".9" opacity=".35">';
     for (var r = 0; r < 8; r++) {
       var a = (r * 45 + 10) * Math.PI / 180, L = 10 + (r % 3) * 6;
       h += '<line x1="42" y1="84" x2="' + (42 + Math.cos(a) * L).toFixed(1) + '" y2="' + (84 + Math.sin(a) * L).toFixed(1) + '"/>';
@@ -614,8 +616,8 @@
     // Partie éclairée vers la droite (l'élément est tourné vers le soleil) ; on peint son complément dans le disque.
     var rx = (Math.abs(1 - 2 * f) * 50).toFixed(1);
     var lit = 'M50 0A50 50 0 0 1 50 100A' + rx + ' 50 0 0 ' + (f > 0.5 ? 1 : 0) + ' 50 0z';
-    return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><filter id="gm-bord" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.2"/></filter>' +
-      '<clipPath id="gm-disque2"><circle cx="50" cy="50" r="50"/></clipPath></defs>' +
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><filter id="gm-bord" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation=".9"/></filter>' +
+      '<clipPath id="gm-disque2"><circle cx="50" cy="50" r="49.5"/></clipPath></defs>' +
       '<g clip-path="url(#gm-disque2)"><path filter="url(#gm-bord)" fill-rule="evenodd" fill="rgba(3,5,11,.92)" d="M-10 -10H110V110H-10z' + lit + '"/></g></svg>';
   }
   function spaceXY(pt, rpx) {

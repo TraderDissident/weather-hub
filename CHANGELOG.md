@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.45.1 · 30/11/2026 · Globe · Lune plus nette
+
+- La lune paraissait floue : les mers et la limite jour/nuit étaient trop estompées, et une lueur entourait le disque. Flous réduits de moitié, lueur retirée, grain plus fin.
+
 ## 1.45.0 · 30/11/2026 · Globe · Lune réaliste
 
 - La lune du globe a maintenant une vraie surface : grandes mers de la face visible aux contours fondus, grain, cratères dont Tycho et ses rayons, bord légèrement assombri.
