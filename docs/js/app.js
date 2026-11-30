@@ -729,9 +729,16 @@
     U.$('h2', sh).textContent = which === 'places' ? tt.places : (which === 'settings' ? tt.settings : (which === 'calib' ? tt.calibration : tt.diagnostic));
     var body = U.$('.sheet-body', sh);
     if (which === 'places') SM.places.open(body);
-    else if (which === 'settings') SM.settings.open(body);
+    else if (which === 'settings') {
+      SM.settings.open(body);
+      /* Points, globe, horloge : leurs réglages viennent du code de la carte, chargé seulement à sa première ouverture.
+         Réglages ouverts avant (depuis une ville) : ces réglages manquaient. Le code est chargé et la feuille refaite. */
+      if (!SM.map) loadMapCode().then(function () { if (A.sheet === 'settings') SM.settings.open(body); }, function () { /* hors ligne */ });
+    }
     else if (which === 'calib') SM.calib.open(body);
     else SM.settings.openDiag(body);
+    // Réglages en onglets : feuille de hauteur fixe, qui ne change pas de taille d'un onglet à l'autre.
+    U.$('.sheet-in', sh).className = 'sheet-in' + (which === 'settings' ? ' tall' : '');
     sh.className = 'sheet open';
     A.barColor();
   };

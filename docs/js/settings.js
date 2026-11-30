@@ -32,41 +32,49 @@
       '<div class="tpfoot"><button type="button" data-tpnow="1">' + U.esc(tt.tpNow) + '</button></div></div>';
   }
 
-  /* Réglages rangés par sujet (Matt, 30/11 : « c'est juste mal rangé, revois tous les réglages ») : cinq rubriques
-     titrées. Tout ce qui se règle une fois est ici ; le panneau d'options de la carte ne garde que le style de carte
-     et les cartes du bas, qu'on change en regardant la carte.
+  /* Réglages rangés par sujet, un onglet par sujet (Matt, 30/11 : « transforme les réglages en onglets aussi, pas en
+     rubriques d'un même long réglage ; si pas assez de place, onglets scrollables »). Tout ce qui se règle une fois
+     est ici ; le panneau d'options de la carte ne garde que le style de carte et les cartes du bas.
        Général · Nuit · Points des villes (taille, clignotement, halo, pulsation, couleur) · Globe (rotation, tour du
-       monde, comètes, horloge plein écran et sa position, place pour l'heure de macOS) · Application. */
-  function group(title) { return '<h3 class="sgroup">' + U.esc(title) + '</h3>'; }
+       monde, comètes, horloge plein écran et sa position, place pour l'heure de macOS) · Application.
+     L'onglet choisi est gardé tant que l'app reste ouverte. */
+  var STABS = ['general', 'night', 'dots', 'globe', 'app'], stab = 'general';
+  function tabsBar() {
+    var tt = t(), names = { general: tt.grpGeneral, night: tt.grpNight, dots: tt.grpDots, globe: tt.grpGlobe, app: tt.grpApp };
+    return '<div class="tabs stabs" role="tablist">' + STABS.map(function (k) {
+      return '<button role="tab" data-stab="' + k + '"' + (k === stab ? ' class="on" aria-selected="true"' : '') + '>' + U.esc(names[k]) + '</button>';
+    }).join('') + '</div>';
+  }
   function yesNo(attr, on) {
     var tt = t();
     return '<div class="seg"><button ' + attr + '="1"' + (on ? ' class="on"' : '') + '>' + U.esc(tt.yes) + '</button><button ' + attr + '="0"' + (!on ? ' class="on"' : '') + '>' + U.esc(tt.no) + '</button></div>';
   }
   function settingsHTML() {
     var tt = t(), s = SM.app.settings, M = SM.map || {};
+    var html = tabsBar();
     // ----- Général
-    var html = group(tt.grpGeneral) +
+    if (stab === 'general') html +=
       field(tt.language, seg('lang', [['en', 'English'], ['fr', 'Français'], ['auto', tt.auto]], s.lang)) +
       field(tt.seconds, seg('seconds', [[true, tt.yes], [false, tt.no]], s.seconds)) +
       field(tt.motion, seg('motion', [['auto', tt.auto], ['reduced', tt.reduced], ['off', tt.motionOff]], s.motion)) +
       field(tt.carousel, seg('carousel', [[0, tt.off], [30, tt.every(30)], [60, tt.every(60)], [300, tt.every(300)]], s.carousel));
     // ----- Nuit
-    html += group(tt.grpNight) + field(tt.veil, seg('veil', [['off', tt.off], ['auto', tt.auto], ['hours', tt.hours]], s.veil));
-    if (s.veil === 'hours') {
+    if (stab === 'night') html += field(tt.veil, seg('veil', [['off', tt.off], ['auto', tt.auto], ['hours', tt.hours]], s.veil));
+    if (stab === 'night' && s.veil === 'hours') {
       html += '<div class="twocol">' + field(tt.from, timeField('veilFrom', s.veilFrom)) + field(tt.to, timeField('veilTo', s.veilTo)) + '</div>';
     }
     // Opacité du voile noir posé sur l'écran la nuit : à gauche l'écran reste plus clair, à droite il s'assombrit.
-    if (s.veil !== 'off') html += field(tt.level, '<input type="range" class="vrange" data-key="veilLevel" min="0.2" max="0.85" step="0.05" value="' + s.veilLevel + '">' +
+    if (stab === 'night' && s.veil !== 'off') html += field(tt.level, '<input type="range" class="vrange" data-key="veilLevel" min="0.2" max="0.85" step="0.05" value="' + s.veilLevel + '">' +
       '<div class="vends"><span>' + U.esc(tt.lighter) + '</span><span>' + U.esc(tt.darker) + '</span></div>');
     // ----- Points des villes, sur la carte et le globe. Taille propre à cet appareil (voir dotSize() dans map.js).
     var dk = M.dotScale ? M.dotScale() : 1;
-    html += group(tt.grpDots) +
+    if (stab === 'dots') html += '<p class="about stabhint">' + U.esc(tt.dotsWhere) + '</p>' +
       field(tt.dotSize, '<input type="range" class="vrange" data-dot="1" min="0.4" max="3" step="0.1" value="' + dk + '">' +
         '<div class="vends"><span>' + U.esc(tt.smaller) + '</span><span>' + U.esc(tt.bigger) + '</span></div>') +
       field(tt.dotLook, (M.dotsHTML ? M.dotsHTML() : '') + '<p class="about">' + U.esc(tt.pulseHint) + '</p>');
     // ----- Globe
     var vs = M.spinSpeed ? M.spinSpeed() : 1, cf = M.cometFreq ? M.cometFreq() : 'normal';
-    html += group(tt.grpGlobe) +
+    if (stab === 'globe') html +=
       // Même réglage que les boutons 0,5× à 2× du globe.
       field(tt.spinSpeed, '<input type="range" class="vrange" data-spin="1" min="0.25" max="3" step="0.25" value="' + vs + '">' +
         '<div class="vends"><span>' + U.esc(tt.slower) + '</span><span>' + U.esc(tt.faster) + '</span></div>') +
@@ -77,7 +85,7 @@
       field(tt.gclock, (M.gclockHTML ? M.gclockHTML() : '') + '<p class="about">' + U.esc(tt.gclockHint) + '</p>') +
       field(tt.osClock, yesNo('data-osc', M.osClockOn ? M.osClockOn() : false) + '<p class="about">' + U.esc(tt.osClockHint) + '</p>');
     // ----- Application
-    html += group(tt.grpApp) +
+    if (stab === 'app') html +=
       field(tt.comfort, '<p class="about">' + U.esc(tt.calibrationHint) + '</p>' +
         '<div class="btnrow"><button class="btn" data-open="calib">' + tt.calibration + '</button></div>') +
       field(tt.backup, '<p class="about">' + U.esc(tt.backupHint) + '</p>' +
@@ -100,7 +108,18 @@
   function bindSettings(body) {
     body.innerHTML = settingsHTML();
     showLatest();
+    // Onglet actif toujours visible dans la barre, même quand elle défile de côté.
+    var bar = U.$('.stabs', body), on = bar && U.$('.on', bar);
+    if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2);
     body.onclick = function (e) {
+      var sb = e.target.closest('[data-stab]');
+      if (sb) {
+        if (sb.getAttribute('data-stab') === stab) return;
+        stab = sb.getAttribute('data-stab');
+        bindSettings(body);
+        body.scrollTop = 0;
+        return;
+      }
       var tp = e.target.closest('[data-tour], [data-osc], [data-comets]');
       if (tp && SM.map) {
         // La feuille est redessinée à la même hauteur de défilement.

@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 1.48.0 · 30/11/2026 · Réglages et Lieux · Onglets
+
+- Réglages : un onglet par sujet (Général, Nuit, Points des villes, Globe, Application) au lieu d'une longue page ; la barre d'onglets reste en haut et défile de côté si la place manque. L'onglet choisi est gardé tant que l'app reste ouverte. La feuille garde la même hauteur d'un onglet à l'autre.
+- Lieux : Villes, Mosaïque et Carte et globe prennent l'apparence d'onglets soulignés, distincts des choix « Manuel » et « Fuseau horaire ».
+- Correctif : Réglages ouverts depuis une ville avant toute visite de la carte, l'horloge du globe et l'aspect des points manquaient ; ils sont maintenant toujours présents.
+
 ## 1.47.0 · 30/11/2026 · Réglages · Rangés par sujet
 
 - Réglages regroupés en cinq rubriques titrées : Général, Nuit, Points des villes, Globe, Application.

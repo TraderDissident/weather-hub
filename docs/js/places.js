@@ -91,8 +91,8 @@
   // Trois onglets : l'ordre des lieux se règle vue par vue. Étoile, corbeille et ajout valent pour toutes les vues.
   function tabsHTML() {
     var tt = t();
-    return '<div class="seg ptabs">' + [['place', tt.tabCity], ['list', tt.tabList], ['map', tt.tabMap]].map(function (o) {
-      return '<button data-ptab="' + o[0] + '"' + (o[0] === tab ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
+    return '<div class="tabs ptabs" role="tablist">' + [['place', tt.tabCity], ['list', tt.tabList], ['map', tt.tabMap]].map(function (o) {
+      return '<button role="tab" data-ptab="' + o[0] + '"' + (o[0] === tab ? ' class="on" aria-selected="true"' : '') + '>' + U.esc(o[1]) + '</button>';
     }).join('') + '</div><p class="hint ptabhint">' + U.esc(tt.tabHint) + '</p>' +
       /* Tri de la vue de l'onglet (Matt, 30/11) : un mode qui reste sélectionné, « Manuel » ou « Fuseau horaire »
          (d'ouest en est, villes ajoutées rangées d'elles-mêmes). Puis la copie, ponctuelle, de l'ordre d'une autre
