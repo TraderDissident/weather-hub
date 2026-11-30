@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 1.52.0 · 30/11/2026 · Globe · Aurores et Station spatiale
+
+- Aurores boréales et australes côté nuit, autour des pôles magnétiques : leur taille et leur éclat suivent l'activité solaire du moment (indice Kp de la NOAA, lu toutes les 30 minutes). Discrètes par temps calme, elles descendent vers les latitudes moyennes lors des tempêtes.
+- La Station spatiale internationale à sa position réelle (api.wheretheiss.at, toutes les 5 secondes, prolongée image par image), cachée quand elle passe derrière la Terre.
+- Réglages › Globe : Aurores, Station spatiale. Les requêtes ne partent que lorsque le globe est affiché et n'envoient aucune donnée personnelle.
+
 ## 1.51.0 · 30/11/2026 · Globe · Ciel réel
 
 - Les vraies étoiles (2 061, jusqu'à la magnitude 5,2) remplacent le semis au hasard derrière le globe : à leur place, à leur éclat et à leur couleur, elles tournent avec le globe exactement comme le soleil et la lune (Sirius, Bételgeuse et Véga vérifiées au pixel près). Les plus brillantes scintillent doucement.

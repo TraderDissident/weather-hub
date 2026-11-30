@@ -703,6 +703,64 @@
       if (st.gmoon._fk !== fk) { st.gmoon._fk = fk; st.gmshade.innerHTML = moonShadeSVG(fk / 50); }
     }
     skyDraw(cx, cy, a, b);
+    issPlace(cx, cy);
+    auroraEnsure();
+  }
+
+  /* Aurores (Réglages › Globe › Aurores) : l'indice Kp planétaire de la NOAA (services.swpc.noaa.gov, mis à jour toutes
+     les 3 heures), lu au plus toutes les 30 minutes, seulement quand le globe est affiché. Rien n'est envoyé. */
+  var aurora = { kp: null, at: 0, busy: false };
+  function auroraOn() { return spinPref('sm.aurora', '1') === '1'; }
+  function auroraEnsure() {
+    if (!auroraOn()) return;
+    if (aurora.busy || Date.now() - aurora.at < 30 * 60000 || !navigator.onLine) return;
+    aurora.busy = true; aurora.at = Date.now();
+    fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (rows) {
+      var last = rows && rows.length ? rows[rows.length - 1] : null, kp = last ? parseFloat(last.Kp) : NaN;
+      if (!isNaN(kp)) { aurora.kp = kp; SM.diag.info('aurora Kp ' + kp); if (SM.globe.active()) SM.globe.setAurora(kp, auroraOn()); }
+    }).catch(function (e) { SM.diag.warn('aurora: ' + e.message); aurora.at = Date.now() - 25 * 60000; })
+      .then(function () { aurora.busy = false; });
+  }
+
+  /* Station spatiale internationale (Réglages › Globe) : sa position, lue sur api.wheretheiss.at toutes les 5 secondes
+     tant que le globe est affiché, puis prolongée image par image d'après les deux dernières lectures (elle file à
+     7,7 km/s). Un point et « ISS », à 420 km d'altitude : cachée quand elle passe derrière la Terre. */
+  var iss = { el: null, a: null, b: null, at: 0, busy: false };
+  function issOn() { return spinPref('sm.iss', '1') === '1'; }
+  function issFetch() {
+    if (iss.busy || Date.now() - iss.at < 5000 || !navigator.onLine || document.hidden) return;
+    iss.busy = true; iss.at = Date.now();
+    fetch('https://api.wheretheiss.at/v1/satellites/25544', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      if (typeof d.latitude !== 'number') return;
+      iss.a = iss.b; iss.b = { lat: d.latitude, lon: d.longitude, alt: d.altitude || 420, t: (d.timestamp || Date.now() / 1000) * 1000 };
+    }).catch(function (e) { SM.diag.warn('iss: ' + e.message); iss.at = Date.now() + 25000; })
+      .then(function () { iss.busy = false; });
+  }
+  function issPlace(cx, cy) {
+    if (!issOn()) { if (iss.el) iss.el.style.display = 'none'; return; }
+    issFetch();
+    if (!iss.b) return;
+    if (!iss.el || iss.el.parentNode !== st.box) {
+      iss.el = document.createElement('div'); iss.el.className = 'giss';
+      iss.el.innerHTML = '<i></i><span>ISS</span>';
+      st.box.appendChild(iss.el);
+    }
+    var p = iss.b, now = Date.now();
+    if (iss.a && iss.b.t > iss.a.t) {
+      var f = Math.min((now - iss.b.t) / (iss.b.t - iss.a.t), 3), dl = ((iss.b.lon - iss.a.lon + 540) % 360) - 180;
+      p = { lat: iss.b.lat + (iss.b.lat - iss.a.lat) * f, lon: ((iss.b.lon + dl * f + 540) % 360) - 180, alt: iss.b.alt };
+    }
+    var q = SM.globe.project(p.lat, p.lon), k = 1 + p.alt / 6371, R = SM.globe.radius();
+    var x = q.x * k, y = q.y * k, hidden = q.z < 0 && Math.sqrt(x * x + y * y) < R;
+    var disp = hidden ? 'none' : '';
+    if (iss.el.style.display !== disp) iss.el.style.display = disp;
+    if (!hidden) iss.el.style.webkitTransform = iss.el.style.transform = 'translate3d(' + (cx + x).toFixed(1) + 'px,' + (cy + y).toFixed(1) + 'px,0)';
   }
 
   /* Ciel réel (starsky.js) : un canevas WebGL entre le cache du globe et le globe. Les étoiles passent devant le soleil
@@ -1377,6 +1435,7 @@
       }
       var motion = SM.app.settings.motion;
       applySpin();
+      SM.globe.setAurora(aurora.kp || 0, auroraOn() && aurora.kp !== null);
       if (tourOn()) tourStart();
       SM.globe.resize(st.gsize || Math.min(W, H) * 1.0);
       var gcv = U.$('.gcv', st.box);
@@ -1599,11 +1658,14 @@
   function osclockOn() { return spinPref('sm.osClock', '') === '1'; }
   M.realSkyOn = realSky;
   M.milkyWayOn = milkyWay;
+  M.auroraOn = function () { return auroraOn(); };
+  M.issOn = function () { return issOn(); };
   M.constLinesOn = function () { return spinPref('sm.constLines', '') === '1'; };
   M.setSkyPref = function (key, on) {
     try { localStorage.setItem(key, on ? '1' : '0'); } catch (e) { /* rien */ }
     if (!st.root || st.view !== 'globe') return;
     if (key === 'sm.realSky') { drawSpace(); st.spKey = ''; }
+    if (key === 'sm.aurora') { aurora.at = 0; SM.globe.setAurora(aurora.kp || 0, on && aurora.kp !== null); }
     placeOnGlobe(true);
   };
   M.osClockOn = function () { return osclockOn(); };

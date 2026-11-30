@@ -577,6 +577,11 @@ html.mapmode { background: radial-gradient(120% 90% at 50% 35%, #0d1a33 0%, #050
 /* Ciel réel (starsky.js) : sous le globe, au-dessus du cache ; coins arrondis comme la boîte, sauf en plein écran. */
 .mapbox canvas.gsky, .mapbox canvas.gskymw { z-index: 1; pointer-events: none; }
 .mapbox.gfull canvas.gsky, .mapbox.gfull canvas.gskymw { border-radius: 0; }
+/* Station spatiale : un point blanc qui luit, « ISS » à sa droite ; au-dessus du globe, sous les étiquettes. */
+.mapbox .giss { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; }
+.mapbox .giss i { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 2px rgba(190, 220, 255, .8); }
+.mapbox .giss span { position: absolute; left: 7px; top: -.5rem; font-size: .62rem; font-weight: 700; letter-spacing: .06em; color: rgba(255, 255, 255, .85); text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.mapbox:not(.globe) .giss { display: none !important; }
 .mapbox:not(.globe) .gsun, .mapbox:not(.globe) .gmoon, .mapbox:not(.globe) .gback { display: none !important; }
 .mapbox .comet i { position: absolute; right: 0; top: -1px; height: 2px; border-radius: 1px;
   background: linear-gradient(to right, rgba(150, 190, 255, 0), rgba(190, 215, 255, .45) 60%, rgba(255, 255, 255, .95));

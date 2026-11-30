@@ -9,6 +9,7 @@
     'uniform sampler2D uDay; uniform sampler2D uNight;',
     'uniform mat3 uRot; uniform vec3 uSun; uniform float uR;',
     'uniform vec4 uTw; uniform float uSoft; uniform vec4 uTerm; uniform vec3 uAtm;',
+    'uniform vec2 uAur; uniform vec3 uMag;',
     'void main() {',
     '  vec2 q = v / uR; float r2 = dot(q, q);',
     '  if (r2 > 1.0) {',
@@ -27,6 +28,12 @@
     '  float tw = max(0.0, 1.0 - abs(alt + 2.0) / 6.5);',
     '  col = mix(col, uTw.rgb, tw * tw * uTw.a);',
     '  if (uTerm.a > 0.0) { col = mix(col, uTerm.rgb, (1.0 - smoothstep(0.3, 0.8, abs(alt))) * uTerm.a); }',
+    '  if (uAur.y > 0.5) {',
+    '    float ml = degrees(asin(min(abs(dot(w, uMag)), 1.0)));',
+    '    float c = 70.0 - 1.7 * uAur.x, s = 3.0 + 0.6 * uAur.x;',
+    '    float g = exp(-(ml - c) * (ml - c) / (s * s)) * (0.1 + 0.1 * uAur.x) * min(max((-alt - 4.0) / 8.0, 0.0), 1.0);',
+    '    col += vec3(0.25, 1.0, 0.55) * g + vec3(0.85, 0.2, 0.4) * g * 0.35 * smoothstep(c, c + s * 1.5, ml);',
+    '  }',
     '  float rim = pow(1.0 - z, 2.5);',
     '  col = col * (0.8 + 0.2 * z) + uAtm * rim * (0.2 + 0.6 * df);',
     '  gl_FragColor = vec4(col, 1.0);',
@@ -36,6 +43,9 @@
   var G = { lon: 0, lat: 20, spin: 2, dragging: false, pausedUntil: 0 };
   var cv = null, gl = null, prog = null, loc = {}, tex = {}, size = 0, R = 0.86, raf = 0, last = 0, onFrame = null;
   var params = { soft: 1, tw: [1, 0.55, 0.3, 0.36], term: [1, 1, 1, 0], atm: [0.35, 0.6, 1] };
+  // Aurores : indice Kp et marche/arrêt ; pôle nord géomagnétique (modèle IGRF, 2025) : 80,8° N, 72,7° O.
+  var aur = { kp: 0, on: 0 }, MAG = (function () { var a = 80.8 * RAD, b = -72.7 * RAD; return [Math.cos(a) * Math.sin(b), Math.sin(a), Math.cos(a) * Math.cos(b)]; })();
+  G.setAurora = function (kp, on) { aur.kp = kp || 0; aur.on = on ? 1 : 0; G.draw(); };
   var sun = [0, 0, 1], F9 = new Float32Array(9), res = 1, fpsT = 0, fpsN = 0, fpsPrev = 0;
 
   G.supported = function () {
@@ -80,7 +90,7 @@
     var p = gl.getAttribLocation(prog, 'p');
     gl.enableVertexAttribArray(p);
     gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-    ['uDay', 'uNight', 'uRot', 'uSun', 'uR', 'uTw', 'uSoft', 'uTerm', 'uAtm'].forEach(function (n) { loc[n] = gl.getUniformLocation(prog, n); });
+    ['uDay', 'uNight', 'uRot', 'uSun', 'uR', 'uTw', 'uSoft', 'uTerm', 'uAtm', 'uAur', 'uMag'].forEach(function (n) { loc[n] = gl.getUniformLocation(prog, n); });
     gl.uniform1i(loc.uDay, 0); gl.uniform1i(loc.uNight, 1);
     tex.day = gl.createTexture(); tex.night = gl.createTexture();
     box.appendChild(cv);
@@ -159,6 +169,8 @@
     gl.uniform1f(loc.uSoft, params.soft);
     gl.uniform4f(loc.uTerm, params.term[0], params.term[1], params.term[2], params.term[3]);
     gl.uniform3f(loc.uAtm, params.atm[0], params.atm[1], params.atm[2]);
+    gl.uniform2f(loc.uAur, aur.kp, aur.on);
+    gl.uniform3f(loc.uMag, MAG[0], MAG[1], MAG[2]);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
