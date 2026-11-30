@@ -1284,6 +1284,41 @@
   }
   M.tourCity = function () { return tour.t ? tour.id : ''; };
 
+  /* Comètes du globe (Matt, 30/11 : « de temps en temps, assez rarement, entre 40 s et 3 min, pas abusif ») : une
+     traînée fine traverse le ciel derrière le globe en 1,4 à 2,2 s, puis disparaît. Un seul élément à la fois,
+     déplacé par une transition CSS (le compositeur fait tout, aucun calcul par image) et retiré aussitôt après.
+     Jamais avec « Animations : désactivées », ni page cachée. */
+  var comet = { t: 0, el: null };
+  function cometLater() { clearTimeout(comet.t); comet.t = setTimeout(cometPass, 40000 + Math.random() * 140000); }
+  function cometPass(force) {
+    if (!force) cometLater();
+    if (comet.el || !st.root || st.view !== 'globe' || !SM.globe.active() || document.hidden || SM.app.mapHidden) return;
+    if (SM.app.settings.motion === 'off') return;
+    var W = st.box.clientWidth, H = st.box.clientHeight, gk = st.gk || 1;
+    if (W < 200 || H < 200) return;
+    // Trajet : un peu en descente (15 à 35°), de gauche à droite ou l'inverse, dans les deux tiers du haut.
+    var dir = Math.random() < 0.5 ? 1 : -1, ang = (15 + Math.random() * 20) * dir;
+    var len = Math.round((110 + Math.random() * 90) * gk), dist = W * (0.35 + Math.random() * 0.25);
+    var x = dir > 0 ? W * (0.05 + Math.random() * 0.45) : W * (0.5 + Math.random() * 0.45);
+    var y = H * (0.05 + Math.random() * 0.55), dur = 1400 + Math.random() * 800;
+    var el = document.createElement('div'), tr = document.createElement('i');
+    el.className = 'comet';
+    el.style.left = x.toFixed(0) + 'px'; el.style.top = y.toFixed(0) + 'px';
+    el.style.webkitTransform = el.style.transform = 'rotate(' + (dir > 0 ? ang : 180 + ang).toFixed(1) + 'deg)';
+    tr.style.width = len + 'px';
+    tr.style.webkitAnimationDuration = tr.style.animationDuration = dur + 'ms';
+    tr.style.webkitTransitionDuration = tr.style.transitionDuration = dur + 'ms';
+    el.appendChild(tr);
+    var gcv = U.$('.gcv', st.box);
+    st.box.insertBefore(el, gcv || null);
+    comet.el = el;
+    void tr.offsetWidth;   // pose de l'état de départ avant la transition
+    tr.style.webkitTransform = tr.style.transform = 'translate3d(' + dist.toFixed(0) + 'px,0,0)';
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); if (comet.el === el) comet.el = null; }, dur + 100);
+  }
+  M.comet = function () { cometPass(true); };   // pour les essais
+  cometLater();
+
   function gclockPlace() { var tc = tour.t && tour.id; if (tc) return tc; var v = spinPref('sm.globeClock', ''); return v && st.places && st.places.some(function (p) { return p.id === v; }) ? v : ''; }
   function gclockPos() { var v = spinPref('sm.globeClockPos', 'br'); return /^(tl|tr|bl|br)$/.test(v) ? v : 'br'; }
   function osclockOn() { return spinPref('sm.osClock', '') === '1'; }

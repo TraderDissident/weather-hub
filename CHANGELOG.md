@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 1.42.0 · 30/11/2026 · Globe · Comètes
+
+- En vue globe, une comète traverse le ciel derrière le globe de temps en temps : au hasard toutes les 40 s à 3 min, en 1,4 à 2,2 s.
+- Aucune avec « Animations : désactivées » ; une seule à la fois, animée par le compositeur, sans calcul par image.
+
 ## 1.41.2 · 27/11/2026 · Globe · Plus d'air sous l'heure de macOS
 
 - Place pour l'heure de macOS : 28 % de la hauteur au lieu de 22 %, soit le bas des chiffres de l'heure (mesuré sur une photo de l'écran). Le globe se centre dessous : même écart entre l'heure et le haut du globe qu'entre le bas du globe et le bord de l'écran. La carte plate suit la même réserve.

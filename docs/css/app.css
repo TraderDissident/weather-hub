@@ -521,6 +521,17 @@ html.mapmode { background: radial-gradient(120% 90% at 50% 35%, #0d1a33 0%, #050
 .mkd { position: absolute; width: var(--dot, 12px); height: var(--dot, 12px); margin: calc(var(--dot, 12px) / -2) 0 0 calc(var(--dot, 12px) / -2); border-radius: 50%; box-shadow: 0 0 .5rem rgba(0, 0, 0, .5); }
 .noblink .mkp { display: none; }
 /* Villes qui pulsent (réglage) : le point grossit et revient, doucement. */
+/* Comète du globe (map.js, cometPass) : derrière le globe, devant les étoiles. La tête est au bout droit de la
+   traînée ; le conteneur est tourné dans le sens du trajet, la traînée glisse et s'allume puis s'éteint. */
+.mapbox .comet { position: absolute; z-index: 1; width: 0; height: 0; pointer-events: none; }
+.mapbox .comet i { position: absolute; right: 0; top: -1px; height: 2px; border-radius: 1px; opacity: 0;
+  background: linear-gradient(to right, rgba(150, 190, 255, 0), rgba(190, 215, 255, .45) 60%, rgba(255, 255, 255, .95));
+  -webkit-transition: -webkit-transform linear; transition: transform linear;
+  -webkit-animation: cometFade linear forwards; animation: cometFade linear forwards; }
+.mapbox .comet i::after { content: ""; position: absolute; right: -2px; top: -1px; width: 4px; height: 4px; border-radius: 2px;
+  background: #fff; box-shadow: 0 0 6px 2px rgba(200, 225, 255, .75); }
+@-webkit-keyframes cometFade { 0% { opacity: 0; } 15% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cometFade { 0% { opacity: 0; } 15% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; } }
 .pulse .mk.act .mkd, .pulse .mkg.act .mkd { -webkit-animation: pulseDot 1.4s ease-in-out infinite alternate; animation: pulseDot 1.4s ease-in-out infinite alternate; }
 @-webkit-keyframes pulseDot { from { -webkit-transform: scale(1); } to { -webkit-transform: scale(1.55); } }
 @keyframes pulseDot { from { transform: scale(1); } to { transform: scale(1.55); } }
