@@ -383,7 +383,8 @@ svg.wx.big { width: 5.6rem; height: 5.6rem; }
 /* Phrase d'aide juste sous une barre d'onglets : même écart que le premier réglage (Matt, 30/11 : texte collé au filet). */
 .tabs + .about, .tabs + .hint { margin-top: 1rem; }
 /* Rubrique à l'intérieur d'un onglet (Nuit dans Général) : petit titre séparé par un filet. */
-.ssub { margin: 1.6rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 1rem; font-weight: 600; color: #fff; }
+/* Sans filet (Matt, 30/11 : « la ligne au-dessus de la rubrique Nuit sert à rien ») : l'espace suffit. */
+.ssub { margin: 1.6rem 0 0; font-size: 1rem; font-weight: 600; color: #fff; }
 .ssub + .field > label { margin-top: .7rem; }
 .sheet-in.tall { height: 88%; }
 .sheet-in.tall .sheet-body { -webkit-flex: 1; flex: 1; }

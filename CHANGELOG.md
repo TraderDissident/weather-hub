@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.48.2 · 30/11/2026 · Réglages · Rubrique Nuit sans filet
+
+- Le filet au-dessus de la rubrique Nuit, dans l'onglet Général, est retiré ; l'espace la sépare déjà des réglages précédents.
+
 ## 1.48.1 · 30/11/2026 · Réglages · Nuit dans Général, plus d'air
 
 - La Nuit devient une rubrique de l'onglet Général, sous un petit titre ; quatre onglets : Général, Points des villes, Globe, Application.
