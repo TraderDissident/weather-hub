@@ -617,17 +617,25 @@
         if (o.bx + o.dx < f.bx + f.dx + f.w && f.bx + f.dx < o.bx + o.dx + o.w && o.by + o.dy < f.by + f.dy + f.h && f.by + f.dy < o.by + o.dy + o.h) o.trop = true;
       }
     });
+    /* Étiquette neuve (chaque arrivée de données refait toutes les étiquettes, M.refresh) : posée d'emblée à sa place
+       et à sa taille, sans transition. Sinon elle naissait à pleine taille puis rétrécissait à l'échelle du globe en
+       0,25 s, à chaque vague de données : 5 fois au lancement de l'économiseur, mesuré le 30/11 (Matt : « les labels
+       zooment, dézooment 5-6 fois avant de se stabiliser »). Seuls les déplacements d'une étiquette déjà posée glissent. */
+    var neuves = [];
     it.forEach(function (o) {
       if (o.held) return;
-      var trop = o.trop;
+      var trop = o.trop, lab = o.p.lab;
+      if (!lab._pose) { lab._pose = true; lab.style.webkitTransition = lab.style.transition = 'none'; neuves.push(lab); }
       var gk = st.gk || 1, tr = (o.dx || o.dy ? 'translate3d(' + o.dx.toFixed(0) + 'px,' + o.dy.toFixed(0) + 'px,0)' : '') + (gk !== 1 ? ' scale(' + gk.toFixed(3) + ')' : '');
-      if (o.p.lab.style.transform !== tr) o.p.lab.style.webkitTransform = o.p.lab.style.transform = tr;
+      if (lab.style.transform !== tr) lab.style.webkitTransform = lab.style.transform = tr;
       var op = trop ? '0' : '';
-      if (o.p.lab.style.opacity !== op) o.p.lab.style.opacity = op;
+      if (lab.style.opacity !== op) lab.style.opacity = op;
       o.p.off = [o.p.off[0] + o.dx, o.p.off[1] + o.dy, 0, 0];
       o.p.box = [o.bx + o.dx, o.by + o.dy, o.w, o.h];
       if (trop) o.p.box = null;   // estompée : pas de trait
     });
+    // Une seule lecture de style pour toutes les neuves, puis la transition leur est rendue pour la suite.
+    if (neuves.length) { void st.box.offsetWidth; neuves.forEach(function (l) { l.style.webkitTransition = l.style.transition = ''; }); }
   }
 
   /* Étiquettes : placées autour de leur point (à droite, à gauche, au-dessus, au-dessous, puis de plus en plus loin

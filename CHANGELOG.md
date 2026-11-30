@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.43.1 · 30/11/2026 · Globe · Étiquettes stables au lancement
+
+- Chaque arrivée de données refaisait les étiquettes du globe, qui naissaient à pleine taille puis rétrécissaient à l'échelle du globe : 5 fois au lancement de l'économiseur. Une étiquette neuve est maintenant posée d'emblée à sa place et à sa taille ; seuls ses déplacements ultérieurs glissent.
+
 ## 1.43.0 · 30/11/2026 · Réglages · Fréquence des comètes
 
 - Nouveau réglage « Comètes (globe) » : Aucune, Rares (toutes les 2 à 6 min), Normales (40 s à 3 min, le rythme actuel) ou Fréquentes (15 s à 1 min).
