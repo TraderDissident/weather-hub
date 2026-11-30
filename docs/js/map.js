@@ -1580,7 +1580,10 @@
     if (!demo.el) {
       demo.el = document.createElement('div');
       demo.el.className = 'osdemo';
-      document.body.appendChild(demo.el);
+      // Dans #app, juste avant le voile : au-dessus de la carte et de l'en-tête (comme la vraie heure de macOS), sous le voile et les feuilles (Matt, 30/11 :
+      // l'heure passait par-dessus la feuille Réglages).
+      var ui = document.getElementById('ui'), veil = document.getElementById('veil');
+      if (veil && veil.parentNode) veil.parentNode.insertBefore(demo.el, veil); else (ui || document.body).appendChild(demo.el);
       demo.t = setInterval(osDemoFill, 15000);
     }
     demo.el.style.height = reserve + 'px';

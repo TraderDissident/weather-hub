@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.50.2 · 30/11/2026 · Aperçu de l'économiseur · Heure sous les feuilles
+
+- L'heure de macOS simulée passait par-dessus la feuille Réglages ouverte ; elle reste au-dessus de la carte et de l'en-tête, mais sous les feuilles et le voile de nuit.
+
 ## 1.50.1 · 30/11/2026 · Économiseur · Carte sous l'heure de macOS
 
 - Carte du monde en plein écran dans l'économiseur : la place de l'heure de macOS était comptée depuis le haut de la zone de la carte au lieu du haut de l'écran. La carte commençait 87 points trop bas, était trop réduite et restait collée en bas. Elle est maintenant aussi grande que possible sous l'heure, avec 16 points de marge au-dessus et au-dessous (mesuré à 1512×982 : échelle 0,69 → 0,76).
