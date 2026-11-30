@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 1.42.1 · 30/11/2026 · Globe · Comètes d'un bord à l'autre
+
+- Chaque comète entre par un bord du cadre et sort par un autre ; si elle passe derrière le globe, elle ressort de l'autre côté et continue jusqu'au bord.
+- Elle ne naît plus et ne s'éteint plus au milieu du ciel.
+
 ## 1.42.0 · 30/11/2026 · Globe · Comètes
 
 - En vue globe, une comète traverse le ciel derrière le globe de temps en temps : au hasard toutes les 40 s à 3 min, en 1,4 à 2,2 s.

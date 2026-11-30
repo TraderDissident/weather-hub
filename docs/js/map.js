@@ -1285,28 +1285,44 @@
   M.tourCity = function () { return tour.t ? tour.id : ''; };
 
   /* Comètes du globe (Matt, 30/11 : « de temps en temps, assez rarement, entre 40 s et 3 min, pas abusif ») : une
-     traînée fine traverse le ciel derrière le globe en 1,4 à 2,2 s, puis disparaît. Un seul élément à la fois,
-     déplacé par une transition CSS (le compositeur fait tout, aucun calcul par image) et retiré aussitôt après.
-     Jamais avec « Animations : désactivées », ni page cachée. */
+     traînée fine entre par un bord du cadre et sort par un autre, d'un seul trait (Matt, 30/11 : « elles doivent
+     systématiquement passer d'un bord à l'autre ») : si elle passe derrière le globe, elle ressort de l'autre côté
+     et continue jusqu'au bord. Un seul élément à la fois, déplacé par une transition CSS (le
+     compositeur fait tout, aucun calcul par image) et retiré aussitôt après. Jamais avec « Animations : désactivées »,
+     ni page cachée. */
   var comet = { t: 0, el: null };
   function cometLater() { clearTimeout(comet.t); comet.t = setTimeout(cometPass, 40000 + Math.random() * 140000); }
+  function cometPath(W, H) {
+    for (var n = 0; n < 40; n++) {
+      // Un peu en descente (10 à 40°), vers la droite ou vers la gauche ; départ sur le bord du haut ou sur le bord
+      // d'où elle vient, au hasard selon leur longueur.
+      var dir = Math.random() < 0.5 ? 1 : -1, a = (10 + Math.random() * 30) * Math.PI / 180;
+      var dx = dir * Math.cos(a), dy = Math.sin(a), x, y;
+      if (Math.random() * (W + H * 0.8) < W) { x = Math.random() * W; y = 0; } else { x = dir > 0 ? 0 : W; y = Math.random() * H * 0.8; }
+      // Sortie : le premier bord atteint (bas, gauche ou droite).
+      var t = Math.min((H - y) / dy, dx > 0 ? (W - x) / dx : -x / dx);
+      // Trajet trop court (un coin à peine traversé) : on en tire un autre.
+      if (t < Math.min(W, H) * 0.3) continue;
+      return { x: x, y: y, dx: dx, dy: dy, t: t };
+    }
+    return null;
+  }
   function cometPass(force) {
     if (!force) cometLater();
     if (comet.el || !st.root || st.view !== 'globe' || !SM.globe.active() || document.hidden || SM.app.mapHidden) return;
     if (SM.app.settings.motion === 'off') return;
     var W = st.box.clientWidth, H = st.box.clientHeight, gk = st.gk || 1;
     if (W < 200 || H < 200) return;
-    // Trajet : un peu en descente (15 à 35°), de gauche à droite ou l'inverse, dans les deux tiers du haut.
-    var dir = Math.random() < 0.5 ? 1 : -1, ang = (15 + Math.random() * 20) * dir;
-    var len = Math.round((110 + Math.random() * 90) * gk), dist = W * (0.35 + Math.random() * 0.25);
-    var x = dir > 0 ? W * (0.05 + Math.random() * 0.45) : W * (0.5 + Math.random() * 0.45);
-    var y = H * (0.05 + Math.random() * 0.55), dur = 1400 + Math.random() * 800;
+    var p = cometPath(W, H);
+    if (!p) return;
+    // La tête part juste hors du cadre et va jusqu'à ce que toute la traînée en soit ressortie.
+    var len = Math.round((110 + Math.random() * 90) * gk), dist = p.t + len + 12;
+    var dur = U.clamp(dist / Math.max(W, H) * 2000, 1200, 2600);
     var el = document.createElement('div'), tr = document.createElement('i');
     el.className = 'comet';
-    el.style.left = x.toFixed(0) + 'px'; el.style.top = y.toFixed(0) + 'px';
-    el.style.webkitTransform = el.style.transform = 'rotate(' + (dir > 0 ? ang : 180 + ang).toFixed(1) + 'deg)';
+    el.style.left = (p.x - p.dx * 6).toFixed(0) + 'px'; el.style.top = (p.y - p.dy * 6).toFixed(0) + 'px';
+    el.style.webkitTransform = el.style.transform = 'rotate(' + (Math.atan2(p.dy, p.dx) * 180 / Math.PI).toFixed(1) + 'deg)';
     tr.style.width = len + 'px';
-    tr.style.webkitAnimationDuration = tr.style.animationDuration = dur + 'ms';
     tr.style.webkitTransitionDuration = tr.style.transitionDuration = dur + 'ms';
     el.appendChild(tr);
     var gcv = U.$('.gcv', st.box);
