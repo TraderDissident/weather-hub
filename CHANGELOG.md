@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.44.3 · 30/11/2026 · Globe · Soleil sans coupure derrière la Terre
+
+- Le cache qui fait passer soleil, lune et comètes derrière la Terre s'effaçait sur une bande étroite et coupait net la lueur du soleil. Il s'efface maintenant en douceur, du bout du halo visible jusqu'à un tiers de rayon plus loin ; il reprend les étoiles du fond, et reste donc invisible.
+
 ## 1.44.2 · 30/11/2026 · Carte et globe · Panneau au-dessus des boutons
 
 - En vue carte ou globe, les boutons de l'en-tête passaient par-dessus le panneau des réglages ouvert, et n'étaient pas assombris par le voile de nuit. L'en-tête reste au-dessus de la carte, mais passe sous le panneau, le voile et les messages.

@@ -605,8 +605,11 @@
       st.gsun.style.margin = (-st.spSun / 2) + 'px 0 0 ' + (-st.spSun / 2) + 'px';
       st.gmoon.style.width = st.gmoon.style.height = st.spMoon + 'px';
       st.gmoon.style.margin = (-st.spMoon / 2) + 'px 0 0 ' + (-st.spMoon / 2) + 'px';
-      // Cache : même dégradé que le fond du ciel (drawSpace), découpé en disque à bord estompé.
-      var s = Math.ceil(R * 2.4), q = 0.5, c = st.gback, x0 = cx - s / 2, y0 = cy - s / 2;
+      /* Cache : copie exacte du fond (dégradé et étoiles de drawSpace, mêmes positions), découpée en disque. Plein
+         jusqu'au bout du halo visible (1,06 rayon), puis il s'efface en douceur jusqu'à 1,32 rayon : le soleil
+         disparaît derrière la Terre progressivement. Avant, l'effacement tenait sur 0,1 rayon et coupait net la lueur
+         du soleil (Matt, 30/11). Les étoiles étant copiées, l'anneau ne se voit pas. Un pixel par point CSS. */
+      var s = Math.ceil(R * 2.7), q = 1, c = st.gback, x0 = cx - s / 2, y0 = cy - s / 2, pr = st.pr || 1;
       c.width = c.height = Math.max(2, Math.round(s * q));
       c.style.width = c.style.height = s + 'px';
       c.style.left = x0.toFixed(1) + 'px'; c.style.top = y0.toFixed(1) + 'px';
@@ -616,8 +619,16 @@
       bg.addColorStop(0, '#0a1430'); bg.addColorStop(0.6, '#03060f'); bg.addColorStop(1, '#000000');
       g.globalCompositeOperation = 'source-over';
       g.fillStyle = bg; g.fillRect(x0, y0, s, s);
-      var cut = g.createRadialGradient(cx, cy, R * 1.06, cx, cy, R * 1.16);
-      cut.addColorStop(0, 'rgba(0,0,0,1)'); cut.addColorStop(1, 'rgba(0,0,0,0)');
+      var rnd = U.seeded('espace'), cw = st.cv.width, ch = st.cv.height;
+      for (var i = 0; i < 380; i++) {
+        var al = (0.12 + rnd() * 0.7).toFixed(2), sx = rnd() * cw / pr, sy = rnd() * ch / pr, sr = 0.25 + rnd() * rnd() * 1.4;
+        if (sx < x0 - 3 || sx > x0 + s + 3 || sy < y0 - 3 || sy > y0 + s + 3) continue;
+        g.fillStyle = 'rgba(225,232,255,' + al + ')';
+        g.beginPath(); g.arc(sx, sy, sr, 0, 6.283); g.fill();
+      }
+      var cut = g.createRadialGradient(cx, cy, R * 1.06, cx, cy, R * 1.32);
+      // Effacement adouci (courbe en S) : ni bord net à l'intérieur, ni à l'extérieur.
+      [[0, 1], [0.15, 0.94], [0.3, 0.8], [0.5, 0.5], [0.7, 0.2], [0.85, 0.06], [1, 0]].forEach(function (k) { cut.addColorStop(k[0], 'rgba(0,0,0,' + k[1] + ')'); });
       g.globalCompositeOperation = 'destination-in';
       g.fillStyle = cut; g.fillRect(x0, y0, s, s);
     }
