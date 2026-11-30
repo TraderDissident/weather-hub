@@ -32,41 +32,52 @@
       '<div class="tpfoot"><button type="button" data-tpnow="1">' + U.esc(tt.tpNow) + '</button></div></div>';
   }
 
+  /* Réglages rangés par sujet (Matt, 30/11 : « c'est juste mal rangé, revois tous les réglages ») : cinq rubriques
+     titrées. Tout ce qui se règle une fois est ici ; le panneau d'options de la carte ne garde que le style de carte
+     et les cartes du bas, qu'on change en regardant la carte.
+       Général · Nuit · Points des villes (taille, clignotement, halo, pulsation, couleur) · Globe (rotation, tour du
+       monde, comètes, horloge plein écran et sa position, place pour l'heure de macOS) · Application. */
+  function group(title) { return '<h3 class="sgroup">' + U.esc(title) + '</h3>'; }
+  function yesNo(attr, on) {
+    var tt = t();
+    return '<div class="seg"><button ' + attr + '="1"' + (on ? ' class="on"' : '') + '>' + U.esc(tt.yes) + '</button><button ' + attr + '="0"' + (!on ? ' class="on"' : '') + '>' + U.esc(tt.no) + '</button></div>';
+  }
   function settingsHTML() {
-    var tt = t(), s = SM.app.settings;
-    var html =
-      field(tt.carousel, seg('carousel', [[0, tt.off], [30, tt.every(30)], [60, tt.every(60)], [300, tt.every(300)]], s.carousel)) +
-      field(tt.veil, seg('veil', [['off', tt.off], ['auto', tt.auto], ['hours', tt.hours]], s.veil));
+    var tt = t(), s = SM.app.settings, M = SM.map || {};
+    // ----- Général
+    var html = group(tt.grpGeneral) +
+      field(tt.language, seg('lang', [['en', 'English'], ['fr', 'Français'], ['auto', tt.auto]], s.lang)) +
+      field(tt.seconds, seg('seconds', [[true, tt.yes], [false, tt.no]], s.seconds)) +
+      field(tt.motion, seg('motion', [['auto', tt.auto], ['reduced', tt.reduced], ['off', tt.motionOff]], s.motion)) +
+      field(tt.carousel, seg('carousel', [[0, tt.off], [30, tt.every(30)], [60, tt.every(60)], [300, tt.every(300)]], s.carousel));
+    // ----- Nuit
+    html += group(tt.grpNight) + field(tt.veil, seg('veil', [['off', tt.off], ['auto', tt.auto], ['hours', tt.hours]], s.veil));
     if (s.veil === 'hours') {
       html += '<div class="twocol">' + field(tt.from, timeField('veilFrom', s.veilFrom)) + field(tt.to, timeField('veilTo', s.veilTo)) + '</div>';
     }
     // Opacité du voile noir posé sur l'écran la nuit : à gauche l'écran reste plus clair, à droite il s'assombrit.
     if (s.veil !== 'off') html += field(tt.level, '<input type="range" class="vrange" data-key="veilLevel" min="0.2" max="0.85" step="0.05" value="' + s.veilLevel + '">' +
       '<div class="vends"><span>' + U.esc(tt.lighter) + '</span><span>' + U.esc(tt.darker) + '</span></div>');
-    // Taille des points des lieux sur la carte et le globe : propre à cet appareil (voir dotSize() dans map.js).
-    var dk = SM.map && SM.map.dotScale ? SM.map.dotScale() : 1;
-    html += field(tt.dotSize, '<input type="range" class="vrange" data-dot="1" min="0.4" max="3" step="0.1" value="' + dk + '">' +
-      '<div class="vends"><span>' + U.esc(tt.smaller) + '</span><span>' + U.esc(tt.bigger) + '</span></div>' +
-      (SM.map && SM.map.dotsHTML ? SM.map.dotsHTML() : ''));
-    // Vitesse de rotation du globe (même réglage que les boutons 0,5× à 2× du globe).
-    var vs = SM.map && SM.map.spinSpeed ? SM.map.spinSpeed() : 1;
-    html += field(tt.spinSpeed, '<input type="range" class="vrange" data-spin="1" min="0.25" max="3" step="0.25" value="' + vs + '">' +
-      '<div class="vends"><span>' + U.esc(tt.slower) + '</span><span>' + U.esc(tt.faster) + '</span></div>');
-    // Réglages activables : tour du monde (globe) et villes qui pulsent.
-    var tour = SM.map && SM.map.tourOn ? SM.map.tourOn() : false, pulse = SM.map && SM.map.pulseOn ? SM.map.pulseOn() : false;
-    html += field(tt.tour, '<div class="seg"><button data-tour="1"' + (tour ? ' class="on"' : '') + '>' + U.esc(tt.yes) + '</button><button data-tour="0"' + (!tour ? ' class="on"' : '') + '>' + U.esc(tt.no) + '</button></div>' +
-      '<p class="about">' + U.esc(tt.tourHint) + '</p>');
-    html += field(tt.pulse, '<div class="seg"><button data-pulse="1"' + (pulse ? ' class="on"' : '') + '>' + U.esc(tt.yes) + '</button><button data-pulse="0"' + (!pulse ? ' class="on"' : '') + '>' + U.esc(tt.no) + '</button></div>' +
-      '<p class="about">' + U.esc(tt.pulseHint) + '</p>');
-    // Comètes du globe : fréquence de passage.
-    var cf = SM.map && SM.map.cometFreq ? SM.map.cometFreq() : 'normal';
-    html += field(tt.comets, '<div class="seg">' + [['off', tt.cometsOff], ['rare', tt.cometsRare], ['normal', tt.cometsNormal], ['often', tt.cometsOften]].map(function (o) {
-      return '<button data-comets="' + o[0] + '"' + (cf === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
-    }).join('') + '</div><p class="about">' + U.esc(tt.cometsHint) + '</p>');
-    html +=
-      field(tt.motion, seg('motion', [['auto', tt.auto], ['reduced', tt.reduced], ['off', tt.motionOff]], s.motion)) +
-      field(tt.seconds, seg('seconds', [[true, tt.yes], [false, tt.no]], s.seconds)) +
-      field(tt.language, seg('lang', [['en', 'English'], ['fr', 'Français'], ['auto', tt.auto]], s.lang)) +
+    // ----- Points des villes, sur la carte et le globe. Taille propre à cet appareil (voir dotSize() dans map.js).
+    var dk = M.dotScale ? M.dotScale() : 1;
+    html += group(tt.grpDots) +
+      field(tt.dotSize, '<input type="range" class="vrange" data-dot="1" min="0.4" max="3" step="0.1" value="' + dk + '">' +
+        '<div class="vends"><span>' + U.esc(tt.smaller) + '</span><span>' + U.esc(tt.bigger) + '</span></div>') +
+      field(tt.dotLook, (M.dotsHTML ? M.dotsHTML() : '') + '<p class="about">' + U.esc(tt.pulseHint) + '</p>');
+    // ----- Globe
+    var vs = M.spinSpeed ? M.spinSpeed() : 1, cf = M.cometFreq ? M.cometFreq() : 'normal';
+    html += group(tt.grpGlobe) +
+      // Même réglage que les boutons 0,5× à 2× du globe.
+      field(tt.spinSpeed, '<input type="range" class="vrange" data-spin="1" min="0.25" max="3" step="0.25" value="' + vs + '">' +
+        '<div class="vends"><span>' + U.esc(tt.slower) + '</span><span>' + U.esc(tt.faster) + '</span></div>') +
+      field(tt.tour, yesNo('data-tour', M.tourOn ? M.tourOn() : false) + '<p class="about">' + U.esc(tt.tourHint) + '</p>') +
+      field(tt.comets, '<div class="seg">' + [['off', tt.cometsOff], ['rare', tt.cometsRare], ['normal', tt.cometsNormal], ['often', tt.cometsOften]].map(function (o) {
+        return '<button data-comets="' + o[0] + '"' + (cf === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
+      }).join('') + '</div><p class="about">' + U.esc(tt.cometsHint) + '</p>') +
+      field(tt.gclock, (M.gclockHTML ? M.gclockHTML() : '') + '<p class="about">' + U.esc(tt.gclockHint) + '</p>') +
+      field(tt.osClock, yesNo('data-osc', M.osClockOn ? M.osClockOn() : false) + '<p class="about">' + U.esc(tt.osClockHint) + '</p>');
+    // ----- Application
+    html += group(tt.grpApp) +
       field(tt.comfort, '<p class="about">' + U.esc(tt.calibrationHint) + '</p>' +
         '<div class="btnrow"><button class="btn" data-open="calib">' + tt.calibration + '</button></div>') +
       field(tt.backup, '<p class="about">' + U.esc(tt.backupHint) + '</p>' +
@@ -90,12 +101,15 @@
     body.innerHTML = settingsHTML();
     showLatest();
     body.onclick = function (e) {
-      var tp = e.target.closest('[data-tour], [data-pulse], [data-comets]');
+      var tp = e.target.closest('[data-tour], [data-osc], [data-comets]');
       if (tp && SM.map) {
+        // La feuille est redessinée à la même hauteur de défilement.
+        var top = body.scrollTop;
         if (tp.hasAttribute('data-comets')) SM.map.setCometFreq(tp.getAttribute('data-comets'));
         else if (tp.hasAttribute('data-tour')) SM.map.setTour(tp.getAttribute('data-tour') === '1');
-        else SM.map.setPulse(tp.getAttribute('data-pulse') === '1');
+        else SM.map.setOsClock(tp.getAttribute('data-osc') === '1');
         bindSettings(body);
+        body.scrollTop = top;
         return;
       }
       var b = e.target.closest('.seg button');
@@ -150,7 +164,7 @@
       var save = function () { SM.app.setSetting(key, parseFloat(r.value)); };
       r.oninput = save; r.onchange = save;
     });
-    U.$$('select', body).forEach(function (sel) {
+    U.$$('select[data-key]', body).forEach(function (sel) {
       sel.onchange = function () { SM.app.setSetting(sel.getAttribute('data-key'), parse(sel.getAttribute('data-key'), sel.value)); };
     });
   }

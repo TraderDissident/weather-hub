@@ -1123,7 +1123,7 @@
       '<div class="mbottom"><div class="mbar"><div class="seg mstyle">' + STYLE_ORDER.map(function (k) {
         return '<button data-style="' + k + '"' + (k === st.style ? ' class="on"' : '') + '>' + tt.mapStyles[k] + '</button>';
       }).join('') + '</div>' + '<div class="seg mswitch"><button data-cards="clocks"' + (st.cards === 'clocks' ? ' class="on"' : '') + '>' + tt.clocks + '</button>' +
-        '<button data-cards="weather"' + (st.cards === 'weather' ? ' class="on"' : '') + '>' + tt.weatherCards + '</button></div>' + gclockHTML() + osclockHTML() + '</div>' +
+        '<button data-cards="weather"' + (st.cards === 'weather' ? ' class="on"' : '') + '>' + tt.weatherCards + '</button></div></div>' +
         '<div class="mcards"></div></div></div>';
     st.root = U.$('.mapview', container);
     if (!dotBlink()) st.root.className += ' noblink';
@@ -1539,34 +1539,28 @@
   M.comet = function () { cometPass(true); };   // pour les essais
   cometLater();
 
-  function gclockPlace() { var tc = tour.t && tour.id; if (tc) return tc; var v = spinPref('sm.globeClock', ''); return v && st.places && st.places.some(function (p) { return p.id === v; }) ? v : ''; }
+  function gclockPlace() { var tc = tour.t && tour.id; if (tc) return tc; var v = spinPref('sm.globeClock', ''); return v && SM.app.places.some(function (p) { return p.id === v; }) ? v : ''; }
   function gclockPos() { var v = spinPref('sm.globeClockPos', 'br'); return /^(tl|tr|bl|br)$/.test(v) ? v : 'br'; }
   function osclockOn() { return spinPref('sm.osClock', '') === '1'; }
-  function osclockHTML() {
-    var on = osclockOn();
-    return '<div class="seg mosclock"><button data-osclock="' + (on ? '0' : '1') + '"' + (on ? ' class="on"' : '') + '>' + U.esc(I.t().osClock) + '</button></div>';
-  }
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-osclock]');
-    if (!b) return;
-    var on = b.getAttribute('data-osclock') === '1';
+  M.osClockOn = function () { return osclockOn(); };
+  M.setOsClock = function (on) {
     try { localStorage.setItem('sm.osClock', on ? '1' : ''); } catch (err) { /* rien */ }
-    U.$$('[data-osclock]').forEach(function (x) { x.setAttribute('data-osclock', on ? '0' : '1'); x.className = on ? 'on' : ''; });
     if (st.root) M.resize(true);
-    e.stopPropagation();
-  }, true);
+  };
   function gclockHTML() {
-    var tt = I.t(), cur = gclockPlace(), pos = gclockPos();
-    var opts = '<option value="">' + U.esc(tt.gclockNone) + '</option>' + (st.places || []).map(function (p) {
+    var tt = I.t(), cur = spinPref('sm.globeClock', ''), pos = gclockPos();
+    if (!SM.app.places.some(function (p) { return p.id === cur; })) cur = '';
+    var opts = '<option value="">' + U.esc(tt.gclockNone) + '</option>' + SM.app.ordered('map').map(function (p) {
       return '<option value="' + U.esc(p.id) + '"' + (p.id === cur ? ' selected' : '') + '>' + U.esc(I.place(p).name) + '</option>';
     }).join('');
     var arrows = { tl: '↖', tr: '↗', bl: '↙', br: '↘' };
-    return '<div class="seg mgclock"><span class="mglab">' + U.esc(tt.gclock) + '</span><select class="gcsel" aria-label="' + U.esc(tt.gclock) + '">' + opts + '</select>' +
+    return '<div class="seg mgclock"><select class="gcsel" aria-label="' + U.esc(tt.gclock) + '">' + opts + '</select>' +
       ['tl', 'tr', 'bl', 'br'].map(function (k) {
         // Flèches de position masquées quand aucune horloge n'est choisie (Matt, 30/11).
         return '<button data-gcpos="' + k + '"' + (k === pos ? ' class="on"' : '') + (cur ? '' : ' style="display:none"') + ' aria-label="' + U.esc(tt.gclockPos[k]) + '">' + arrows[k] + '</button>';
       }).join('') + '</div>';
   }
+  M.gclockHTML = gclockHTML;
   function gclockFill() {
     var box = st.box && U.$('.gclock', st.box);
     if (!box) return;
@@ -1649,6 +1643,7 @@
     var tt = I.t(), cur = dotColor(), on = dotBlink(), halo = dotHalo();
     return '<div class="seg mdots"><button data-dblink="' + (on ? '0' : '1') + '"' + (on ? ' class="on"' : '') + '>' + tt.dotBlink + '</button>' +
       '<button data-dhalo="' + (halo ? '0' : '1') + '"' + (halo ? ' class="on"' : '') + '>' + tt.dotHalo + '</button>' +
+      '<button data-dpulse="' + (pulseOn() ? '0' : '1') + '"' + (pulseOn() ? ' class="on"' : '') + '>' + tt.dotPulse + '</button>' +
       '<span class="dsw">' + DOT_COLORS.map(function (c) {
         // « border-box » : le dégradé couvre aussi la bordure. Sinon il se répète sous elle, et la pastille montre un carré dans un cercle.
         var bg = c === 'temp' ? 'linear-gradient(135deg,#4dd2ff,#5cf28c 35%,#ffd23f 65%,#ff4d6d) border-box' : c;
@@ -1656,8 +1651,16 @@
       }).join('') + '</span></div>';
   }
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-dcolor], [data-dblink], [data-dhalo]');
-    if (!b || !st.root) return;
+    var b = e.target.closest && e.target.closest('[data-dcolor], [data-dblink], [data-dhalo], [data-dpulse]');
+    // Sans carte à l'écran aussi (Réglages ouverts depuis une ville) : avant, ces boutons ne faisaient alors rien.
+    if (!b) return;
+    if (b.hasAttribute('data-dpulse')) {
+      var pl = b.getAttribute('data-dpulse') === '1';
+      M.setPulse(pl);
+      U.$$('[data-dpulse]').forEach(function (x) { x.setAttribute('data-dpulse', pl ? '0' : '1'); x.className = pl ? 'on' : ''; });
+      e.stopPropagation();
+      return;
+    }
     try {
       if (b.hasAttribute('data-dcolor')) localStorage.setItem('sm.dotColor', b.getAttribute('data-dcolor'));
       else if (b.hasAttribute('data-dhalo')) localStorage.setItem('sm.dotHalo', b.getAttribute('data-dhalo'));

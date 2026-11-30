@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 1.47.0 · 30/11/2026 · Réglages · Rangés par sujet
+
+- Réglages regroupés en cinq rubriques titrées : Général, Nuit, Points des villes, Globe, Application.
+- Points des villes : la pulsation est sur la même ligne que le clignotement, le halo et la couleur.
+- Globe : l'horloge en plein écran, sa position et la place pour l'heure de macOS quittent le panneau d'options de la carte et rejoignent la vitesse de rotation, le tour du monde et les comètes. Le panneau de la carte ne garde que le style de carte et les cartes du bas.
+- Correctif : ouverts depuis une ville ou la mosaïque, les boutons Clignotement, Halo et couleur des points ne faisaient rien ; ils fonctionnent partout.
+
 ## 1.46.2 · 30/11/2026 · Lieux · Fuseau horaire regroupé par pays
 
 - Tri « Fuseau horaire » : à décalage horaire égal, les villes sont regroupées par pays (pays d'ouest en est), puis rangées d'ouest en est. Barcelone ne tombe plus entre deux villes françaises ; les pays à plusieurs fuseaux (Russie, États-Unis) restent séparés par fuseau.
