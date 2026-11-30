@@ -387,6 +387,13 @@ svg.wx.big { width: 5.6rem; height: 5.6rem; }
 .ssub { margin: 1.6rem 0 0; font-size: 1rem; font-weight: 600; color: #fff; }
 .ssub + .field > label { margin-top: .7rem; }
 .sheet-in.tall { height: 88%; }
+/* Aperçu des points (Réglages › Points des villes) : un coin de ciel du globe, la ville favorite avec son point et son
+   étiquette, à la place qu'elle aurait sur la carte (point à gauche, étiquette à sa droite). */
+.dprevbox { position: relative; height: 6.5rem; border-radius: .9rem; overflow: hidden; border: 1px solid var(--line);
+  background: radial-gradient(120% 140% at 30% 40%, #0a1430 0%, #03060f 70%, #000 100%); }
+.dprev .mk { left: 3.2rem !important; top: 50% !important; cursor: default; }
+.dprev .mkl { cursor: default; }
+.field .mdots { margin-top: 1.1rem; }
 .sheet-in.tall .sheet-body { -webkit-flex: 1; flex: 1; }
 .field > label { display: block; margin: 1.1rem 0 .5rem; font-size: .75rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .seg { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }

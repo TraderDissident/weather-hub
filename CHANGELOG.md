@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 1.49.0 · 30/11/2026 · Réglages · Aperçu des points
+
+- Onglet Points des villes : la taille rejoint la rubrique « Aspect » (curseur « Taille plus petite » / « Taille plus grande », puis clignotement, halo, pulsation et couleur).
+- Nouvelle rubrique « Aperçu » : le vrai point de la ville favorite avec son étiquette, dessiné comme sur la carte et mis à jour à chaque réglage.
+
 ## 1.48.3 · 30/11/2026 · Réglages · Onglet Points sans phrase d'aide
 
 - Onglet Points des villes : la phrase d'aide en tête est retirée ; « Taille » commence à la même hauteur que le premier réglage des autres onglets.

@@ -70,10 +70,12 @@
     // ----- Points des villes, sur la carte et le globe. Taille propre à cet appareil (voir dotSize() dans map.js).
     var dk = M.dotScale ? M.dotScale() : 1;
     // Pas de phrase d'aide en tête (Matt, 30/11) : le premier réglage commence à la même hauteur que dans les autres onglets.
+    // Taille, clignotement, halo, pulsation et couleur dans une seule rubrique « Aspect » (Matt, 30/11), puis l'aperçu réel.
     if (stab === 'dots') html +=
-      field(tt.dotSize, '<input type="range" class="vrange" data-dot="1" min="0.4" max="3" step="0.1" value="' + dk + '">' +
-        '<div class="vends"><span>' + U.esc(tt.smaller) + '</span><span>' + U.esc(tt.bigger) + '</span></div>') +
-      field(tt.dotLook, (M.dotsHTML ? M.dotsHTML() : '') + '<p class="about">' + U.esc(tt.pulseHint) + '</p>');
+      field(tt.dotLook, '<input type="range" class="vrange" data-dot="1" min="0.4" max="3" step="0.1" value="' + dk + '">' +
+        '<div class="vends"><span>' + U.esc(tt.sizeSmaller) + '</span><span>' + U.esc(tt.sizeBigger) + '</span></div>' +
+        (M.dotsHTML ? M.dotsHTML() : '') + '<p class="about">' + U.esc(tt.pulseHint) + '</p>') +
+      field(tt.dotPreview, '<div class="dprevbox">' + (M.dotPreviewHTML ? M.dotPreviewHTML() : '') + '</div>');
     // ----- Globe
     var vs = M.spinSpeed ? M.spinSpeed() : 1, cf = M.cometFreq ? M.cometFreq() : 'normal';
     if (stab === 'globe') html +=

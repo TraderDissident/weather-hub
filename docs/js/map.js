@@ -1425,6 +1425,7 @@
   M.setPulse = function (on) {
     try { localStorage.setItem('sm.dotPulse', on ? '1' : ''); } catch (e) { /* rien */ }
     if (st.root) st.root.className = st.root.className.replace(' pulse', '') + (on ? ' pulse' : '');
+    refreshDotPreview();
   };
   M.setTour = function (on) {
     try { localStorage.setItem('sm.globeTour', on ? '1' : ''); } catch (e) { /* rien */ }
@@ -1674,6 +1675,7 @@
     U.$$('[data-dcolor]').forEach(function (x) { x.className = x.getAttribute('data-dcolor') === cur ? 'on' : ''; });
     // Couleur des points : les marqueurs sont redessinés avec la nouvelle couleur.
     if (b.hasAttribute('data-dcolor') && st.root) M.refresh();
+    refreshDotPreview();
     e.stopPropagation();
   }, true);
 
@@ -1705,7 +1707,30 @@
   M.setDotScale = function (k) {
     try { localStorage.setItem('sm.dotScale', String(U.clamp(k, DOT_MIN, DOT_MAX))); } catch (e) { /* rien */ }
     dotSize();
+    refreshDotPreview();
   };
+
+  /* Aperçu des points dans les Réglages (Matt, 30/11) : le vrai point de la ville favorite (lieu de démarrage), avec sa
+     vraie étiquette, dessiné par le même code que la carte (markerHTML) et avec les mêmes réglages : taille, couleur,
+     clignotement, halo de nuit, pulsation. Refait à chaque changement de l'un d'eux. Taille de base : celle d'un
+     point sur l'iPad (12 points), multipliée par le réglage. */
+  function dotPreviewHTML() {
+    var places = SM.app.places, fav = SM.store.startPlace(), p = null;
+    places.forEach(function (q) { if (q.id === fav) p = q; });
+    p = p || places[0];
+    if (!p) return '';
+    var ms = SM.app.nowMs(), ci = cityInfo(p, ms), k = dotScale();
+    var cls = 'dprev' + (dotBlink() ? '' : ' noblink') + (dotHalo() ? '' : ' nohalo') + (pulseOn() ? ' pulse' : '');
+    var html = markerHTML(ci, 0).replace('<small class="mktime"></small>', '<small class="mktime">' + I.hm(ci.wl) + '</small>');
+    return '<div class="' + cls + '" style="--dot:' + Math.max(3, Math.round(12 * k)) + 'px;--dotk:' + k + '">' + html + '</div>';
+  }
+  function refreshDotPreview() {
+    var box = U.$$('.dprevbox');
+    if (!box.length) return;
+    var h = dotPreviewHTML();
+    box.forEach(function (b) { b.innerHTML = h; });
+  }
+  M.dotPreviewHTML = dotPreviewHTML;
 
   /* Page de la carte et du globe, plein écran ou non : un appui sur un endroit vide (carte, en-tête entre les boutons,
      marges ; ni lieu, ni étiquette, ni bouton, ni carte de ville) masque tous les contrôles, l'appui suivant les remontre. Un glissement (rotation du globe) ne compte pas. Quitter la carte
