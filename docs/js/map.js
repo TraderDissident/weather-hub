@@ -1356,8 +1356,13 @@
     mw.style.webkitTransform = mw.style.transform = '';
     st.ms = 1;
     if (full && st.view === 'map' && reserve) {
-      var rr = st.root.getBoundingClientRect(), wr = mw.getBoundingClientRect(), dispo = rr.height - reserve;
-      var s = Math.min(1, dispo / Math.max(1, wr.height)), ty = rr.top + reserve + (dispo - s * wr.height) / 2 - wr.top;
+      /* La réserve se compte depuis le HAUT DE L'ÉCRAN, où macOS pose son heure, pas depuis le haut de la zone de la
+         carte (87 points plus bas sous l'en-tête) : la carte commençait 87 points trop bas, était trop réduite et
+         restait collée en bas (Matt, 30/11). Elle est maintenant aussi grande que possible entre la réserve et le bas
+         de l'écran, avec la même marge au-dessus et au-dessous. */
+      var rr = st.root.getBoundingClientRect(), wr = mw.getBoundingClientRect(), pad = 16;
+      var dispo = rr.bottom - reserve - 2 * pad;
+      var s = Math.min(1, dispo / Math.max(1, wr.height)), ty = reserve + pad + (dispo - s * wr.height) / 2 - wr.top;
       mw.style.webkitTransformOrigin = mw.style.transformOrigin = '50% 0';
       mw.style.webkitTransform = mw.style.transform = 'translate3d(0,' + ty.toFixed(1) + 'px,0) scale(' + s.toFixed(4) + ')';
       st.ms = s;

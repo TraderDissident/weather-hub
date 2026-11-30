@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.50.1 · 30/11/2026 · Économiseur · Carte sous l'heure de macOS
+
+- Carte du monde en plein écran dans l'économiseur : la place de l'heure de macOS était comptée depuis le haut de la zone de la carte au lieu du haut de l'écran. La carte commençait 87 points trop bas, était trop réduite et restait collée en bas. Elle est maintenant aussi grande que possible sous l'heure, avec 16 points de marge au-dessus et au-dessous (mesuré à 1512×982 : échelle 0,69 → 0,76).
+
 ## 1.50.0 · 30/11/2026 · Économiseur · Place pour l'heure de macOS et aperçu
 
 - La place pour l'heure de macOS n'est plus réservée que dans l'économiseur d'écran : dans le navigateur et sur l'iPad, la carte et le globe en plein écran gardent tout l'écran, même réglage sur Oui.
