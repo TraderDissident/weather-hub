@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 1.48.1 · 30/11/2026 · Réglages · Nuit dans Général, plus d'air
+
+- La Nuit devient une rubrique de l'onglet Général, sous un petit titre ; quatre onglets : Général, Points des villes, Globe, Application.
+- Trois fois plus d'espace entre deux réglages (18 → 54 points), et la phrase d'aide placée sous une barre d'onglets n'est plus collée à son filet.
+
 ## 1.48.0 · 30/11/2026 · Réglages et Lieux · Onglets
 
 - Réglages : un onglet par sujet (Général, Nuit, Points des villes, Globe, Application) au lieu d'une longue page ; la barre d'onglets reste en haut et défile de côté si la place manque. L'onglet choisi est gardé tant que l'app reste ouverte. La feuille garde la même hauteur d'un onglet à l'autre.

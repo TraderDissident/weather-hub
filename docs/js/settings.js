@@ -38,7 +38,8 @@
        Général · Nuit · Points des villes (taille, clignotement, halo, pulsation, couleur) · Globe (rotation, tour du
        monde, comètes, horloge plein écran et sa position, place pour l'heure de macOS) · Application.
      L'onglet choisi est gardé tant que l'app reste ouverte. */
-  var STABS = ['general', 'night', 'dots', 'globe', 'app'], stab = 'general';
+  // La nuit est une rubrique de l'onglet Général (Matt, 30/11), sous un petit titre.
+  var STABS = ['general', 'dots', 'globe', 'app'], stab = 'general';
   function tabsBar() {
     var tt = t(), names = { general: tt.grpGeneral, night: tt.grpNight, dots: tt.grpDots, globe: tt.grpGlobe, app: tt.grpApp };
     return '<div class="tabs stabs" role="tablist">' + STABS.map(function (k) {
@@ -59,12 +60,12 @@
       field(tt.motion, seg('motion', [['auto', tt.auto], ['reduced', tt.reduced], ['off', tt.motionOff]], s.motion)) +
       field(tt.carousel, seg('carousel', [[0, tt.off], [30, tt.every(30)], [60, tt.every(60)], [300, tt.every(300)]], s.carousel));
     // ----- Nuit
-    if (stab === 'night') html += field(tt.veil, seg('veil', [['off', tt.off], ['auto', tt.auto], ['hours', tt.hours]], s.veil));
-    if (stab === 'night' && s.veil === 'hours') {
+    if (stab === 'general') html += '<h3 class="ssub">' + U.esc(tt.grpNight) + '</h3>' + field(tt.veil, seg('veil', [['off', tt.off], ['auto', tt.auto], ['hours', tt.hours]], s.veil));
+    if (stab === 'general' && s.veil === 'hours') {
       html += '<div class="twocol">' + field(tt.from, timeField('veilFrom', s.veilFrom)) + field(tt.to, timeField('veilTo', s.veilTo)) + '</div>';
     }
     // Opacité du voile noir posé sur l'écran la nuit : à gauche l'écran reste plus clair, à droite il s'assombrit.
-    if (stab === 'night' && s.veil !== 'off') html += field(tt.level, '<input type="range" class="vrange" data-key="veilLevel" min="0.2" max="0.85" step="0.05" value="' + s.veilLevel + '">' +
+    if (stab === 'general' && s.veil !== 'off') html += field(tt.level, '<input type="range" class="vrange" data-key="veilLevel" min="0.2" max="0.85" step="0.05" value="' + s.veilLevel + '">' +
       '<div class="vends"><span>' + U.esc(tt.lighter) + '</span><span>' + U.esc(tt.darker) + '</span></div>');
     // ----- Points des villes, sur la carte et le globe. Taille propre à cet appareil (voir dotSize() dans map.js).
     var dk = M.dotScale ? M.dotScale() : 1;

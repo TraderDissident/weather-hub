@@ -376,7 +376,15 @@ svg.wx.big { width: 5.6rem; height: 5.6rem; }
 .tabs button.on { color: #fff; border-bottom-color: #fff; }
 /* Réglages : la barre d'onglets reste en haut de la feuille quand on fait défiler un onglet long. */
 .stabs { position: -webkit-sticky; position: sticky; top: -.4rem; z-index: 3; margin: -.4rem -1.3rem 0; padding: .2rem 1.3rem 0; background: rgb(16, 24, 44); }
+/* Réglages : trois fois plus d'air entre deux réglages (Matt, 30/11 : 18 points mesurés, 54 voulus). */
+.stabs ~ .field > label, .stabs ~ .twocol .field > label { margin-top: 3.35rem; }
+.stabs ~ .ssub { margin-top: 3.35rem; }
 .stabs + .field > label { margin-top: 1rem; }
+/* Phrase d'aide juste sous une barre d'onglets : même écart que le premier réglage (Matt, 30/11 : texte collé au filet). */
+.tabs + .about, .tabs + .hint { margin-top: 1rem; }
+/* Rubrique à l'intérieur d'un onglet (Nuit dans Général) : petit titre séparé par un filet. */
+.ssub { margin: 1.6rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 1rem; font-weight: 600; color: #fff; }
+.ssub + .field > label { margin-top: .7rem; }
 .sheet-in.tall { height: 88%; }
 .sheet-in.tall .sheet-body { -webkit-flex: 1; flex: 1; }
 .field > label { display: block; margin: 1.1rem 0 .5rem; font-size: .75rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
@@ -414,7 +422,7 @@ input.search::-webkit-input-placeholder { color: rgba(255, 255, 255, .5); }
 .hint { color: var(--muted); font-size: .88rem; margin: .6rem 0; }
 /* Onglets de la feuille Lieux : une vue, un ordre. */
 .ptabs { margin-top: 1rem; }
-.ptabs + .ptabhint { margin-top: .7rem; }
+.ptabs + .ptabhint { margin-top: 1rem; }
 .ptabhint { margin: .1rem 0 0; }
 .pquick { margin-top: .6rem; }
 .pquick button { font-size: .85rem; padding: .38rem .8rem; }
