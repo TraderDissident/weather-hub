@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.44.2 · 30/11/2026 · Carte et globe · Panneau au-dessus des boutons
+
+- En vue carte ou globe, les boutons de l'en-tête passaient par-dessus le panneau des réglages ouvert, et n'étaient pas assombris par le voile de nuit. L'en-tête reste au-dessus de la carte, mais passe sous le panneau, le voile et les messages.
+
 ## 1.44.1 · 30/11/2026 · Globe · Pôle Sud plein, lune éclairée comme la Terre
 
 - Antarctique : le tracé de la côte se refermait à 84° S au lieu de passer par le pôle, d'où un disque de mer au pôle Sud du globe (styles dessinés). Il se referme maintenant par le pôle.

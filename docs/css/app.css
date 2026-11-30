@@ -751,7 +751,7 @@ header.top { position: relative; }
 
 /* Carte en plein écran : plus d'en-tête ni de cartes de villes ; la carte entière, à la taille de l'écran, centrée. */
 .mapexit { display: none; }
-.mapmode.mapfull .mapexit { display: -webkit-flex; display: flex; position: absolute; z-index: 36; top: 2.2rem; right: 1rem; background: rgba(8, 14, 30, .75); }
+.mapmode.mapfull .mapexit { display: -webkit-flex; display: flex; position: absolute; z-index: 10; top: 2.2rem; right: 1rem; background: rgba(8, 14, 30, .75); }
 .mapfull .mbottom { display: none; }
 .mapmode.mapfull .mapexit { display: none; }
 .mapfull [data-act=mapfull].mapctl { background: #fff; color: #0b1226; border-color: #fff; }
@@ -766,7 +766,6 @@ header.top { position: relative; }
 .mapbox.gfull { position: fixed; top: 0; left: 0; z-index: 0; border-radius: 0; box-shadow: none; }
 /* Globe plein écran : pas de liseré autour de l'écran (Matt, 26/11). */
 .mapbox.gfull::after { box-shadow: none; border-radius: 0; }
-.mapfull header.top { z-index: 40; }
 /* Contrôles masqués par un appui sur un endroit vide de la carte ou du globe (voir map.js) ; l'appui suivant les remontre. */
 /* Ville et mosaïque : seuls les boutons disparaissent, le nom du lieu ou le titre restent. Carte : tout l'en-tête. */
 .nochrome .hside, .nochrome.mapmode header.top, .nochrome .gctl, .nochrome .mapcredit, .nochrome #hbar { visibility: hidden; }
@@ -776,8 +775,10 @@ header.top { position: relative; }
    aussi : la marge du haut part du bord de la fenêtre, comme celles des côtés. Sur l'iPad (écran d'accueil), elle part
    de sous la barre d'état. */
 .land.mapmode.nochrome.nobar #ui, .mapfull.nochrome.nobar #ui { padding-top: 0; }
-/* L'en-tête et son menu d'options passent au-dessus de la carte et de son liseré (z-index 6 dans .mapbox::after). */
-.mapmode header.top { z-index: 40; }
+/* L'en-tête et son menu d'options passent au-dessus de la carte et de son liseré (z-index 6 dans .mapbox::after), et
+   restent SOUS le panneau des réglages (20), le voile de nuit (30) et les messages (40). À 40, les boutons passaient
+   par-dessus le panneau ouvert et n'étaient pas assombris la nuit (Matt, 30/11). */
+.mapmode header.top { z-index: 10; }
 /* Paysage hors plein écran : marges posées par M.resize (une seule valeur partout) ; plus de centrage automatique. */
 .land.mapmode:not(.mapfull) .mapview { overflow: hidden; }
 .land.mapmode:not(.mapfull) .mapwrap { margin-top: 0; }
