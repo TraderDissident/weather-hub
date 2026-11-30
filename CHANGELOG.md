@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.48.3 · 30/11/2026 · Réglages · Onglet Points sans phrase d'aide
+
+- Onglet Points des villes : la phrase d'aide en tête est retirée ; « Taille » commence à la même hauteur que le premier réglage des autres onglets.
+
 ## 1.48.2 · 30/11/2026 · Réglages · Rubrique Nuit sans filet
 
 - Le filet au-dessus de la rubrique Nuit, dans l'onglet Général, est retiré ; l'espace la sépare déjà des réglages précédents.
