@@ -569,13 +569,54 @@
        de 1,06 à 1,16 rayon ; petit canevas fixe en demi-définition, dessiné une fois par taille, aucun masque CSS.
      - Chaque image : deux transformations, rien d'autre (les calculs d'astronomie ne tournent qu'une fois par minute). */
   var space = { mn: -1, sun: null, moon: null };
-  function moonSVG(f) {
-    // Partie éclairée vers la droite ; l'élément est ensuite tourné vers le soleil.
+  /* Lune « réelle » (Matt, 30/11 : « un peu moche, plus réel qu'un simple cercle ») : deux couches.
+     - La surface, dessinée une seule fois : disque gris clair assombri vers le bord, les grandes mers de la face visible
+       (Imbrium, Procellarum, Serenitatis, Tranquillitatis, Crisium, Nubium, Fecunditatis), quelques cratères dont Tycho
+       et ses rayons. Nord en haut, à peu près comme on la voit de l'hémisphère Nord.
+     - L'ombre, refaite seulement quand la part éclairée change d'un cinquantième : la face non éclairée, presque noire
+       mais pas tout à fait (lumière cendrée, les mers s'y devinent), limite jour/nuit adoucie. Seule cette couche
+       tourne vers le soleil, par transformation (aucun redessin par image). */
+  function moonSurfaceSVG() {
+    // Mers : chacune faite de plusieurs taches fondues, pour des contours irréguliers comme sur la vraie Lune.
+    var mers = [
+      [30, 29, 13, 10, -20, .62], [38, 24, 7, 6, 0, .5], [24, 36, 8, 7, 0, .45],              // Imbrium
+      [18, 47, 9, 16, 12, .5], [24, 60, 8, 9, 0, .42], [14, 38, 5, 7, 0, .38],              // Procellarum
+      [55, 31, 8, 7, 0, .6], [64, 45, 10, 8, 15, .58], [57, 50, 6, 5, 0, .45],               // Serenitatis, Tranquillitatis
+      [80, 33, 5.5, 4.5, 0, .62], [76, 56, 5, 8, -20, .45], [70, 62, 4, 4, 0, .35],          // Crisium, Fecunditatis, Nectaris
+      [37, 65, 8, 6, 10, .45], [44, 52, 5, 4, 0, .4], [31, 56, 4, 5, 0, .35]                 // Nubium, Insularum
+    ];
+    var h = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs>' +
+      '<radialGradient id="gm-sol" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e6e2d8"/><stop offset=".72" stop-color="#d2cdc0"/><stop offset="1" stop-color="#97938a"/></radialGradient>' +
+      '<filter id="gm-flou" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter>' +
+      '<filter id="gm-fin" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".7"/></filter>' +
+      // Grain de la surface : un bruit fixe, en niveaux de gris, à peine visible.
+      '<filter id="gm-grain"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="7"/>' +
+      '<feColorMatrix values="0 0 0 0 .35  0 0 0 0 .34  0 0 0 0 .31  0 0 0 -1.6 1.05"/></filter>' +
+      '<clipPath id="gm-disque"><circle cx="50" cy="50" r="49.5"/></clipPath></defs>' +
+      '<g clip-path="url(#gm-disque)"><circle cx="50" cy="50" r="50" fill="url(#gm-sol)"/>' +
+      '<rect width="100" height="100" filter="url(#gm-grain)" opacity=".28"/>' +
+      '<g filter="url(#gm-flou)" fill="#7d796f">';
+    mers.forEach(function (m) { h += '<ellipse cx="' + m[0] + '" cy="' + m[1] + '" rx="' + m[2] + '" ry="' + m[3] + '" opacity="' + m[5] + '" transform="rotate(' + m[4] + ' ' + m[0] + ' ' + m[1] + ')"/>'; });
+    h += '</g><g filter="url(#gm-fin)">';
+    // Cratères : petites taches sombres fondues ; Tycho et Copernic, plus clairs, avec des rayons très discrets.
+    [[70, 20, 1.6], [50, 13, 1.4], [16, 33, 1.6], [84, 70, 1.3], [62, 74, 1.7], [24, 77, 1.9], [57, 64, 1.2]].forEach(function (c) {
+      h += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="#8c887d" opacity=".55"/>';
+    });
+    h += '<circle cx="42" cy="84" r="2.2" fill="#fbf9f2"/><circle cx="33" cy="42" r="1.7" fill="#f4f1e8" opacity=".85"/></g>' +
+      '<g filter="url(#gm-flou)" stroke="#f7f4ec" stroke-width="1.6" opacity=".45">';
+    for (var r = 0; r < 8; r++) {
+      var a = (r * 45 + 10) * Math.PI / 180, L = 10 + (r % 3) * 6;
+      h += '<line x1="42" y1="84" x2="' + (42 + Math.cos(a) * L).toFixed(1) + '" y2="' + (84 + Math.sin(a) * L).toFixed(1) + '"/>';
+    }
+    return h + '</g></g></svg>';
+  }
+  function moonShadeSVG(f) {
+    // Partie éclairée vers la droite (l'élément est tourné vers le soleil) ; on peint son complément dans le disque.
     var rx = (Math.abs(1 - 2 * f) * 50).toFixed(1);
-    var d = 'M50 0A50 50 0 0 1 50 100A' + rx + ' 50 0 0 ' + (f > 0.5 ? 1 : 0) + ' 50 0z';
-    return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="g-gmoon" cx="62%" cy="42%" r="75%">' +
-      '<stop offset="0" stop-color="#fbf8ee"/><stop offset="1" stop-color="#c6c1b2"/></radialGradient></defs>' +
-      '<circle cx="50" cy="50" r="49.5" fill="#141a28"/><path d="' + d + '" fill="url(#g-gmoon)"/></svg>';
+    var lit = 'M50 0A50 50 0 0 1 50 100A' + rx + ' 50 0 0 ' + (f > 0.5 ? 1 : 0) + ' 50 0z';
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><filter id="gm-bord" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.2"/></filter>' +
+      '<clipPath id="gm-disque2"><circle cx="50" cy="50" r="50"/></clipPath></defs>' +
+      '<g clip-path="url(#gm-disque2)"><path filter="url(#gm-bord)" fill-rule="evenodd" fill="rgba(3,5,11,.92)" d="M-10 -10H110V110H-10z' + lit + '"/></g></svg>';
   }
   function spaceXY(pt, rpx) {
     var p = SM.globe.project(pt.lat, pt.lon), x = p.x / rpx, y = p.y / rpx, h = Math.sqrt(x * x + y * y);
@@ -589,6 +630,8 @@
       free(st.gback);
       st.gsun = document.createElement('div'); st.gsun.className = 'gsun';
       st.gmoon = document.createElement('div'); st.gmoon.className = 'gmoon';
+      st.gmoon.innerHTML = '<div class="gmsurf">' + moonSurfaceSVG() + '</div><div class="gmshade"></div>';
+      st.gmshade = st.gmoon.lastChild;
       st.gback = document.createElement('canvas'); st.gback.className = 'gback';
       st.box.insertBefore(st.gsun, gcv); st.box.insertBefore(st.gmoon, gcv); st.box.insertBefore(st.gback, gcv);
       st.spKey = ''; space.mn = -1;
@@ -642,11 +685,13 @@
     spacePut(st.gsun, cx + a.x, cy + a.y, st.spSun / 2, '');
     // Direction du soleil vue d'ici : la même que celle qui éclaire le globe.
     var sp = SM.globe.project(space.sun.lat, space.sun.lon);
-    spacePut(st.gmoon, cx + b.x, cy + b.y, st.spMoon / 2 + 4, ' rotate(' + (Math.atan2(sp.y, sp.x) * 180 / Math.PI).toFixed(1) + 'deg)');
+    spacePut(st.gmoon, cx + b.x, cy + b.y, st.spMoon / 2 + 4, '');
     if (st.gmoon.style.display !== 'none') {
+      var rot = 'rotate(' + (Math.atan2(sp.y, sp.x) * 180 / Math.PI).toFixed(1) + 'deg)';
+      if (st.gmshade.style.transform !== rot) st.gmshade.style.webkitTransform = st.gmshade.style.transform = rot;
       // Dessin refait seulement quand la part éclairée change d'un cinquantième, et seulement si la lune est à l'écran.
       var fk = Math.round((1 + sp.z) / 2 * 50);
-      if (st.gmoon._fk !== fk) { st.gmoon._fk = fk; st.gmoon.innerHTML = moonSVG(fk / 50); }
+      if (st.gmoon._fk !== fk) { st.gmoon._fk = fk; st.gmshade.innerHTML = moonShadeSVG(fk / 50); }
     }
   }
   // Hors du cadre : l'élément n'est pas affiché du tout.
@@ -1534,7 +1579,7 @@
   }, true);
 
   M.active = function () { return !!(st.root && document.body.contains(st.root)); };
-  M.leave = function () { SM.globe.detach(); freeLayers(); free(st.cv); free(st.gback); st.gback = st.gsun = st.gmoon = null; st.root = null; st.infos = null; st.cv = st.ctx = null; st.w = st.h = 0; };
+  M.leave = function () { SM.globe.detach(); freeLayers(); free(st.cv); free(st.gback); st.gback = st.gsun = st.gmoon = st.gmshade = null; st.root = null; st.infos = null; st.cv = st.ctx = null; st.w = st.h = 0; };
 
   /* Lecture / pause de la rotation du globe, comme sur la carte de Travel Hub : deux boutons en pastille en bas à
      gauche du globe, et la vitesse (0,5× à 2×) qui se déplie au survol de la souris. Choix retenus d'une fois à l'autre. */

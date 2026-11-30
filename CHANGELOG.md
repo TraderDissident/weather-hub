@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 1.45.0 · 30/11/2026 · Globe · Lune réaliste
+
+- La lune du globe a maintenant une vraie surface : grandes mers de la face visible aux contours fondus, grain, cratères dont Tycho et ses rayons, bord légèrement assombri.
+- Face non éclairée presque noire, où les mers se devinent (lumière cendrée) ; limite jour/nuit adoucie. La surface est dessinée une seule fois, seule l'ombre tourne avec le soleil.
+
 ## 1.44.3 · 30/11/2026 · Globe · Soleil sans coupure derrière la Terre
 
 - Le cache qui fait passer soleil, lune et comètes derrière la Terre s'effaçait sur une bande étroite et coupait net la lueur du soleil. Il s'efface maintenant en douceur, du bout du halo visible jusqu'à un tiers de rayon plus loin ; il reprend les étoiles du fond, et reste donc invisible.
