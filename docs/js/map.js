@@ -1509,9 +1509,10 @@
     tr.style.width = len + 'px';
     tr.style.webkitTransitionDuration = tr.style.transitionDuration = dur + 'ms';
     el.appendChild(tr);
-    /* Toujours derrière la Terre ET son halo (Matt, 30/11) : le halo est translucide, la comète s'y voyait au travers.
-       Elle passe sous le cache du globe (st.gback, voir spaceBodies), comme le soleil et la lune. */
-    var gcv = U.$('.gcv', st.box), devant = st.gback && st.gback.parentNode === st.box ? st.gback : gcv;
+    /* Toujours derrière TOUS les astres (Matt, 30/11) : la Terre, son halo (translucide, d'où le cache st.gback, voir
+       spaceBodies), le soleil et la lune. Soleil, lune, cache et globe sont au même niveau (z-index 1) et se
+       superposent dans l'ordre du document : la comète est donc insérée avant le premier d'entre eux, le soleil. */
+    var gcv = U.$('.gcv', st.box), devant = [st.gsun, st.gmoon, st.gback, gcv].filter(function (n) { return n && n.parentNode === st.box; })[0];
     st.box.insertBefore(el, devant || null);
     comet.el = el;
     void tr.offsetWidth;   // pose de l'état de départ avant la transition

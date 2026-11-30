@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.45.3 · 30/11/2026 · Globe · Comètes derrière le soleil et la lune
+
+- Les comètes passaient devant le soleil et la lune ; elles passent maintenant derrière tous les astres : soleil, lune, Terre et son halo.
+
 ## 1.45.2 · 30/11/2026 · Globe · Lune sans liseré côté ombre
 
 - Un filet clair entourait le bord de la face sombre de la lune : la surface et l'ombre s'arrêtaient au même rayon. L'ombre déborde maintenant très légèrement du disque, du côté sombre seulement.
