@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 1.45.4 · 30/11/2026 · Globe · Étiquettes sans va-et-vient
+
+- Les étiquettes qui s'écartent l'une de l'autre montaient et descendaient d'un ou deux points en continu, surtout en apparaissant ou en disparaissant au bord du globe. L'écart n'est plus arrondi au point entier, le sens de l'écart et l'étiquette qui s'écarte ne basculent plus d'une image à l'autre, et le suivi continu n'est plus retardé par une transition.
+- Mesuré sur deux parcours de 20 s : 86 puis 85 allers-retours avant, 14 puis 16 après (Anchorage 43 → 4, Marrakech 13 → 2, Barcelone 9 → 2).
+
 ## 1.45.3 · 30/11/2026 · Globe · Comètes derrière le soleil et la lune
 
 - Les comètes passaient devant le soleil et la lune ; elles passent maintenant derrière tous les astres : soleil, lune, Terre et son halo.

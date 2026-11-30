@@ -748,8 +748,11 @@
     var cx = st.w / 2, cy = st.h / 2 + (st.gy || 0), n = pts.length, i, j, k;
     var it = pts.map(function (p) {
       var held = drag && drag.p === p;
+      /* Stabilité (Matt, 30/11 : « elles montent, descendent… 50 fois ») : une étiquette déjà écartée à l'image
+         précédente garde ce rôle tant que l'écart de distance au centre ne dépasse pas 10 points ; sinon, deux villes
+         à la même distance échangeaient le rôle d'une image à l'autre. */
       return { p: p, held: held, bx: p.box[0], by: p.box[1], w: p.box[2], h: p.box[3], dx: 0, dy: 0,
-        rang: held ? -1 : Math.hypot(p.x - cx, p.y - cy) };
+        rang: held ? -1 : Math.hypot(p.x - cx, p.y - cy) + (p.lab && p.lab._moved ? 10 : 0) };
     });
     for (k = 0; k < 6; k++) {
       for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) {
@@ -761,7 +764,12 @@
         var m = a.rang > b.rang ? a : b, f = m === a ? b : a;
         if (m.held) { m = f; f = m === a ? b : a; }
         if (m.held) continue;
-        if (oy <= ox) m.dy += (m.by + m.dy + m.h / 2 >= f.by + f.dy + f.h / 2 ? 1 : -1) * oy;
+        // Sens de l'écart : le plus court, mais celui de l'image précédente est gardé tant que l'autre n'est pas plus
+        // court d'au moins 6 points (sinon bascule verticale/horizontale à chaque image quand les deux se valent).
+        var ax = oy <= ox ? 'y' : 'x', prev = m.p.lab && m.p.lab._ax;
+        if (prev && prev !== ax && Math.abs(ox - oy) < 6) ax = prev;
+        if (m.p.lab) m.p.lab._ax = ax;
+        if (ax === 'y') m.dy += (m.by + m.dy + m.h / 2 >= f.by + f.dy + f.h / 2 ? 1 : -1) * oy;
         else m.dx += (m.bx + m.dx + m.w / 2 >= f.bx + f.dx + f.w / 2 ? 1 : -1) * ox;
       }
     }
@@ -789,8 +797,17 @@
       if (o.held) return;
       var trop = o.trop, lab = o.p.lab;
       if (!lab._pose) { lab._pose = true; lab.style.webkitTransition = lab.style.transition = 'none'; neuves.push(lab); }
-      var gk = st.gk || 1, tr = (o.dx || o.dy ? 'translate3d(' + o.dx.toFixed(0) + 'px,' + o.dy.toFixed(0) + 'px,0)' : '') + (gk !== 1 ? ' scale(' + gk.toFixed(3) + ')' : '');
-      if (lab.style.transform !== tr) lab.style.webkitTransform = lab.style.transform = tr;
+      /* Écart au centième de point, plus arrondi au point entier : l'étiquette suivait son point en continu puis
+         sautait d'un point en arrière à chaque changement d'arrondi (va-et-vient d'un ou deux points, Matt 30/11).
+         Petit déplacement d'une image à l'autre (suivi continu) : posé directement, sans transition qui traîne.
+         Grand déplacement (une gêne qui apparaît ou disparaît) : glissé en un quart de seconde, comme avant. */
+      var gk = st.gk || 1, tr = (o.dx || o.dy ? 'translate3d(' + o.dx.toFixed(2) + 'px,' + o.dy.toFixed(2) + 'px,0)' : '') + (gk !== 1 ? ' scale(' + gk.toFixed(3) + ')' : '');
+      if (lab.style.transform !== tr) {
+        var saut = Math.abs(o.dx - (lab._dx || 0)) + Math.abs(o.dy - (lab._dy || 0)) > 3, trn = saut ? '' : 'opacity .25s';   // l'estompage garde sa transition
+        if (lab._pose && lab.style.transition !== trn && neuves.indexOf(lab) < 0) lab.style.webkitTransition = lab.style.transition = trn;
+        lab.style.webkitTransform = lab.style.transform = tr;
+      }
+      lab._dx = o.dx; lab._dy = o.dy; lab._moved = !!(o.dx || o.dy);
       var op = trop ? '0' : '';
       if (lab.style.opacity !== op) lab.style.opacity = op;
       o.p.off = [o.p.off[0] + o.dx, o.p.off[1] + o.dy, 0, 0];
