@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.45.2 · 30/11/2026 · Globe · Lune sans liseré côté ombre
+
+- Un filet clair entourait le bord de la face sombre de la lune : la surface et l'ombre s'arrêtaient au même rayon. L'ombre déborde maintenant très légèrement du disque, du côté sombre seulement.
+
 ## 1.45.1 · 30/11/2026 · Globe · Lune plus nette
 
 - La lune paraissait floue : les mers et la limite jour/nuit étaient trop estompées, et une lueur entourait le disque. Flous réduits de moitié, lueur retirée, grain plus fin.

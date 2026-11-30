@@ -613,11 +613,15 @@
     return h + '</g></g></svg>';
   }
   function moonShadeSVG(f) {
-    // Partie éclairée vers la droite (l'élément est tourné vers le soleil) ; on peint son complément dans le disque.
-    var rx = (Math.abs(1 - 2 * f) * 50).toFixed(1);
-    var lit = 'M50 0A50 50 0 0 1 50 100A' + rx + ' 50 0 0 ' + (f > 0.5 ? 1 : 0) + ' 50 0z';
-    return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><filter id="gm-bord" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation=".9"/></filter>' +
-      '<clipPath id="gm-disque2"><circle cx="50" cy="50" r="49.5"/></clipPath></defs>' +
+    /* Partie éclairée vers la droite (l'élément est tourné vers le soleil) ; on peint son complément.
+       Bord du disque (Matt, 30/11 : « une bordure légère côté ombre ») : la surface et l'ombre s'arrêtaient au même
+       rayon ; l'adoucissement des deux bords laissait passer un filet clair. L'ombre déborde donc d'un point au-delà
+       du disque (rayon 51), et la forme éclairée est tracée sur un rayon de 52 pour que ce débord ne touche jamais le
+       côté éclairé. Au-delà du disque, l'ombre a la couleur du ciel : rien ne se voit. */
+    var rx = (Math.abs(1 - 2 * f) * 52).toFixed(1);
+    var lit = 'M50 -2A52 52 0 0 1 50 102A' + rx + ' 52 0 0 ' + (f > 0.5 ? 1 : 0) + ' 50 -2z';
+    return '<svg viewBox="0 0 100 100" overflow="visible" aria-hidden="true"><defs><filter id="gm-bord" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation=".9"/></filter>' +
+      '<clipPath id="gm-disque2"><circle cx="50" cy="50" r="51"/></clipPath></defs>' +
       '<g clip-path="url(#gm-disque2)"><path filter="url(#gm-bord)" fill-rule="evenodd" fill="rgba(3,5,11,.92)" d="M-10 -10H110V110H-10z' + lit + '"/></g></svg>';
   }
   function spaceXY(pt, rpx) {
