@@ -326,6 +326,7 @@
     bg.addColorStop(0, '#0a1430'); bg.addColorStop(0.6, '#03060f'); bg.addColorStop(1, '#000000');
     c.globalCompositeOperation = 'source-over';
     c.fillStyle = bg; c.fillRect(0, 0, cw, ch);
+    if (realSky()) return;   // ciel réel (starsky.js) : les vraies étoiles remplacent le semis au hasard
     var rnd = U.seeded('espace');
     for (var i = 0; i < 380; i++) {
       c.fillStyle = 'rgba(225,232,255,' + (0.12 + rnd() * 0.7).toFixed(2) + ')';
@@ -644,9 +645,10 @@
       st.spKey = ''; space.mn = -1;
     }
     var R = Math.max(SM.globe.radius(), 1), W = st.w, H = st.h;
-    var key = W + ',' + H + ',' + cx.toFixed(0) + ',' + cy.toFixed(0) + ',' + R.toFixed(1);
+    var key = W + ',' + H + ',' + cx.toFixed(0) + ',' + cy.toFixed(0) + ',' + R.toFixed(1) + (realSky() ? 'r' : '');
     if (st.spKey !== key) {
       st.spKey = key;
+      if (SM.starsky && SM.starsky.active()) SM.starsky.resize(W, H);
       // Écart à l'écran par radian : à 90° de l'axe du regard, l'astre est au-delà du coin le plus éloigné du cadre.
       var far = Math.sqrt(Math.pow(Math.max(cx, W - cx), 2) + Math.pow(Math.max(cy, H - cy), 2));
       st.spK = far * 1.08 / (Math.PI / 2);
@@ -670,7 +672,7 @@
       g.globalCompositeOperation = 'source-over';
       g.fillStyle = bg; g.fillRect(x0, y0, s, s);
       var rnd = U.seeded('espace'), cw = st.cv.width, ch = st.cv.height;
-      for (var i = 0; i < 380; i++) {
+      for (var i = 0; i < (realSky() ? 0 : 380); i++) {
         var al = (0.12 + rnd() * 0.7).toFixed(2), sx = rnd() * cw / pr, sy = rnd() * ch / pr, sr = 0.25 + rnd() * rnd() * 1.4;
         if (sx < x0 - 3 || sx > x0 + s + 3 || sy < y0 - 3 || sy > y0 + s + 3) continue;
         g.fillStyle = 'rgba(225,232,255,' + al + ')';
@@ -700,6 +702,32 @@
       var fk = Math.round((1 + sp.z) / 2 * 50);
       if (st.gmoon._fk !== fk) { st.gmoon._fk = fk; st.gmshade.innerHTML = moonShadeSVG(fk / 50); }
     }
+    skyDraw(cx, cy, a, b);
+  }
+
+  /* Ciel réel (starsky.js) : un canevas WebGL entre le cache du globe et le globe. Les étoiles passent devant le soleil
+     et la lune dans l'ordre des calques, mais le ciel efface les étoiles autour du soleil et derrière le disque de la
+     lune (uniformes uSun, uMoon). Réglages : Réglages › Globe › Ciel réel, Voie lactée. */
+  function realSky() { return spinPref('sm.realSky', '1') === '1' && !!SM.starsky; }
+  function milkyWay() { return spinPref('sm.milkyWay', '1') === '1'; }
+  function skyDraw(cx, cy, a, b) {
+    var K = SM.starsky, gcv = U.$('.gcv', st.box);
+    if (!K) return;
+    if (!realSky()) { if (K.active()) K.detach(); return; }
+    if (!K.active()) {
+      if (!K.attach(st.box, gcv)) return;
+      K.resize(st.w, st.h);
+    }
+    // Toujours juste sous le globe, au-dessus du cache (qui peut être recréé après lui) : Voie lactée, puis étoiles.
+    var kcs = K.canvases();
+    if (kcs.length === 2 && (kcs[1].nextSibling !== gcv || kcs[0].nextSibling !== kcs[1])) { st.box.insertBefore(kcs[0], gcv); st.box.insertBefore(kcs[1], gcv); }
+    var moonOn = st.gmoon && st.gmoon.style.display !== 'none', sunOn = st.gsun && st.gsun.style.display !== 'none';
+    K.draw({
+      m: SM.globe.viewMatrix(), gmst: SM.astro.gmst(SM.app.nowMs()), cx: cx, cy: cy, k: st.spK,
+      moon: moonOn ? [cx + b.x, cy + b.y, st.spMoon / 2] : null,
+      sun: sunOn ? [cx + a.x, cy + a.y, st.spSun / 2] : null,
+      mw: milkyWay(), lines: spinPref('sm.constLines', '') === '1', still: SM.app.settings.motion === 'off'
+    });
   }
   // Hors du cadre : l'élément n'est pas affiché du tout.
   function spacePut(el, x, y, half, more) {
@@ -1121,6 +1149,7 @@
     st.places = places;
     // Nouveau cadre : l'ancien globe y serait resté accroché.
     SM.globe.detach();
+    if (SM.starsky) SM.starsky.detach();
     container.innerHTML =
       '<div class="mapview"><p class="mrotate">' + U.esc(tt.rotateForMap) + '</p><div class="mapwrap">' +
         '<div class="zones">' + rulerHTML() + '</div>' +
@@ -1229,7 +1258,7 @@
     st.view = view;
     try { localStorage.setItem('sm.mapView', view); } catch (e) { /* rien */ }
     if (SM.app.viewButtons) SM.app.viewButtons();
-    if (view === 'map') { SM.globe.detach(); U.$$('.mk', st.box).forEach(function (mk) { mk.style.display = ''; }); st.sunEl.style.display = st.moonEl.style.display = ''; }
+    if (view === 'map') { SM.globe.detach(); if (SM.starsky) SM.starsky.detach(); U.$$('.mk', st.box).forEach(function (mk) { mk.style.display = ''; }); st.sunEl.style.display = st.moonEl.style.display = ''; }
     M.refresh();
     M.resize(true);
   };
@@ -1568,6 +1597,15 @@
   function gclockPlace() { var tc = tour.t && tour.id; if (tc) return tc; var v = spinPref('sm.globeClock', ''); return v && SM.app.places.some(function (p) { return p.id === v; }) ? v : ''; }
   function gclockPos() { var v = spinPref('sm.globeClockPos', 'br'); return /^(tl|tr|bl|br)$/.test(v) ? v : 'br'; }
   function osclockOn() { return spinPref('sm.osClock', '') === '1'; }
+  M.realSkyOn = realSky;
+  M.milkyWayOn = milkyWay;
+  M.constLinesOn = function () { return spinPref('sm.constLines', '') === '1'; };
+  M.setSkyPref = function (key, on) {
+    try { localStorage.setItem(key, on ? '1' : '0'); } catch (e) { /* rien */ }
+    if (!st.root || st.view !== 'globe') return;
+    if (key === 'sm.realSky') { drawSpace(); st.spKey = ''; }
+    placeOnGlobe(true);
+  };
   M.osClockOn = function () { return osclockOn(); };
   /* Aperçu de l'économiseur (Réglages › Général) : la page se comporte comme dans l'économiseur, et l'heure que macOS
      y pose est simulée en haut de l'écran pour voir la place qu'elle prend. Pour cette ouverture de l'app seulement :
@@ -1663,7 +1701,7 @@
   }, true);
 
   M.active = function () { return !!(st.root && document.body.contains(st.root)); };
-  M.leave = function () { SM.globe.detach(); freeLayers(); free(st.cv); free(st.gback); st.gback = st.gsun = st.gmoon = st.gmshade = null; st.root = null; st.infos = null; st.cv = st.ctx = null; st.w = st.h = 0; };
+  M.leave = function () { SM.globe.detach(); if (SM.starsky) SM.starsky.detach(); freeLayers(); free(st.cv); free(st.gback); st.gback = st.gsun = st.gmoon = st.gmshade = null; st.root = null; st.infos = null; st.cv = st.ctx = null; st.w = st.h = 0; };
 
   /* Lecture / pause de la rotation du globe, comme sur la carte de Travel Hub : deux boutons en pastille en bas à
      gauche du globe, et la vitesse (0,5× à 2×) qui se déplie au survol de la souris. Choix retenus d'une fois à l'autre. */

@@ -91,14 +91,17 @@
       field(tt.comets, '<div class="seg">' + [['off', tt.cometsOff], ['rare', tt.cometsRare], ['normal', tt.cometsNormal], ['often', tt.cometsOften]].map(function (o) {
         return '<button data-comets="' + o[0] + '"' + (cf === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
       }).join('') + '</div><p class="about">' + U.esc(tt.cometsHint) + '</p>') +
-      field(tt.gclock, (M.gclockHTML ? M.gclockHTML() : '') + '<p class="about">' + U.esc(tt.gclockHint) + '</p>');
+      field(tt.gclock, (M.gclockHTML ? M.gclockHTML() : '') + '<p class="about">' + U.esc(tt.gclockHint) + '</p>') +
+      field(tt.realSky, yesNo('data-realsky', M.realSkyOn ? M.realSkyOn() : true) + '<p class="about">' + U.esc(tt.realSkyHint) + '</p>') +
+      field(tt.milkyWay, yesNo('data-mway', M.milkyWayOn ? M.milkyWayOn() : true)) +
+      field(tt.constLines, yesNo('data-clines', M.constLinesOn ? M.constLinesOn() : false) + '<p class="about">' + U.esc(tt.constLinesHint) + '</p>');
     // ----- Application
     if (stab === 'app') html +=
       field(tt.comfort, '<p class="about">' + U.esc(tt.calibrationHint) + '</p>' +
         '<div class="btnrow"><button class="btn" data-open="calib">' + tt.calibration + '</button></div>') +
       field(tt.backup, '<p class="about">' + U.esc(tt.backupHint) + '</p>' +
         '<div class="btnrow"><button class="btn" data-bk="export">' + tt.exportData + '</button><button class="btn" data-bk="import">' + tt.importData + '</button></div>') +
-      field(tt.about, '<p class="about">' + tt.version + ' ' + SM.VERSION + '<br>' + U.esc(tt.source) + '<br>' + U.esc(tt.mapCredit) + '</p>' +
+      field(tt.about, '<p class="about">' + tt.version + ' ' + SM.VERSION + '<br>' + U.esc(tt.source) + '<br>' + U.esc(tt.mapCredit) + '<br>' + U.esc(tt.skyCredit) + '</p>' +
         '<p class="about" id="latestVer">' + U.esc(tt.checking) + '</p>' +
         // Actif seulement si une autre version est en ligne (showLatest) : grisé pendant la vérification, hors ligne, à jour.
         '<div class="btnrow"><button class="btn" data-update="1" disabled>' + tt.forceUpdate + '</button>' +
@@ -128,12 +131,15 @@
         body.scrollTop = 0;
         return;
       }
-      var tp = e.target.closest('[data-tour], [data-osc], [data-savprev], [data-comets]');
+      var tp = e.target.closest('[data-tour], [data-osc], [data-savprev], [data-comets], [data-realsky], [data-mway], [data-clines]');
       if (tp && SM.map) {
         // La feuille est redessinée à la même hauteur de défilement.
         var top = body.scrollTop;
         if (tp.hasAttribute('data-comets')) SM.map.setCometFreq(tp.getAttribute('data-comets'));
         else if (tp.hasAttribute('data-tour')) SM.map.setTour(tp.getAttribute('data-tour') === '1');
+        else if (tp.hasAttribute('data-realsky')) SM.map.setSkyPref('sm.realSky', tp.getAttribute('data-realsky') === '1');
+        else if (tp.hasAttribute('data-clines')) SM.map.setSkyPref('sm.constLines', tp.getAttribute('data-clines') === '1');
+        else if (tp.hasAttribute('data-mway')) SM.map.setSkyPref('sm.milkyWay', tp.getAttribute('data-mway') === '1');
         else if (tp.hasAttribute('data-savprev')) SM.map.setSaverPreview(tp.getAttribute('data-savprev') === '1');
         else SM.map.setOsClock(tp.getAttribute('data-osc') === '1');
         bindSettings(body);

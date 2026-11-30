@@ -178,6 +178,13 @@
     return { x: x * rpx, y: -y * rpx, front: z > 0.08, z: z };
   };
   G.radius = function () { return size / 2 * R; };
+  // Matrice monde → vue du moment, dans la disposition passée au shader (ciel réel, starsky.js).
+  var VM = new Float32Array(9);
+  G.viewMatrix = function () {
+    var m = rot();
+    VM[0] = m[0][0]; VM[1] = m[1][0]; VM[2] = m[2][0]; VM[3] = m[0][1]; VM[4] = m[1][1]; VM[5] = m[2][1]; VM[6] = m[0][2]; VM[7] = m[1][2]; VM[8] = m[2][2];
+    return VM;
+  };
 
   /* Rotation lente et continue, à 30 images par seconde au plus ; arrêtée pendant le geste et peu après. */
   G.run = function () {

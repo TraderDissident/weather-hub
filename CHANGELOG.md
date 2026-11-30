@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 1.51.0 · 30/11/2026 · Globe · Ciel réel
+
+- Les vraies étoiles (2 061, jusqu'à la magnitude 5,2) remplacent le semis au hasard derrière le globe : à leur place, à leur éclat et à leur couleur, elles tournent avec le globe exactement comme le soleil et la lune (Sirius, Bételgeuse et Véga vérifiées au pixel près). Les plus brillantes scintillent doucement.
+- La Voie lactée, en voile léger, à sa vraie place ; et en option, les lignes des constellations.
+- Réglages › Globe : Ciel réel, Voie lactée, Constellations. Tout est dessiné par la carte graphique, sans redessin par le processeur ; la Voie lactée en basse définition pour ménager l'iPad. Données : d3-celestial (Olaf Frohn, licence BSD).
+
 ## 1.50.5 · 30/11/2026 · Globe · Étiquettes à leur place après la carte
 
 - Au passage de la carte au globe, l'app recalculait les latitudes de la carte plate et reposait la hauteur de chaque étiquette pour la carte, même sur le globe : les étiquettes restaient loin de leurs points jusqu'à un rafraîchissement. Les deux causes sont corrigées ; vérifié sur des allers-retours carte ↔ globe, normal et plein écran (étiquettes à 12 points de leur point).

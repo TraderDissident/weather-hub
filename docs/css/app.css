@@ -574,6 +574,9 @@ html.mapmode { background: radial-gradient(120% 90% at 50% 35%, #0d1a33 0%, #050
 .mapbox .gmsurf, .mapbox .gmshade { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .mapbox .gmsurf { border-radius: 50%; }
 .mapbox canvas.gback { z-index: 1; border-radius: 0; pointer-events: none; }
+/* Ciel réel (starsky.js) : sous le globe, au-dessus du cache ; coins arrondis comme la boîte, sauf en plein écran. */
+.mapbox canvas.gsky, .mapbox canvas.gskymw { z-index: 1; pointer-events: none; }
+.mapbox.gfull canvas.gsky, .mapbox.gfull canvas.gskymw { border-radius: 0; }
 .mapbox:not(.globe) .gsun, .mapbox:not(.globe) .gmoon, .mapbox:not(.globe) .gback { display: none !important; }
 .mapbox .comet i { position: absolute; right: 0; top: -1px; height: 2px; border-radius: 1px;
   background: linear-gradient(to right, rgba(150, 190, 255, 0), rgba(190, 215, 255, .45) 60%, rgba(255, 255, 255, .95));

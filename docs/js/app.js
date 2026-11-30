@@ -150,7 +150,7 @@
   function loadMapCode() {
     if (SM.map) return Promise.resolve();
     if (mapLoading) return mapLoading;
-    mapLoading = ['world', 'borders', 'globe', 'map'].reduce(function (pr, name) {
+    mapLoading = ['world', 'borders', 'globe', 'skydata', 'starsky', 'map'].reduce(function (pr, name) {
       return pr.then(function () {
         return new Promise(function (resolve, reject) {
           var s = document.createElement('script');

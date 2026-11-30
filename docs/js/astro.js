@@ -61,6 +61,8 @@
     lon = ((lon + 540) % 360 + 360) % 360 - 180;
     return { lat: c.dec / rad, lon: lon };
   }
+  // Temps sidéral de Greenwich, en radians : longitude d'une étoile = ascension droite − ce temps (ciel réel du globe).
+  A.gmst = function (ms) { return sidereal(days(ms), 0); };
   A.subSolar = function (ms) { var d = days(ms); return subPoint(sunCoords(d), d); };
   A.subLunar = function (ms) { var d = days(ms); return subPoint(moonCoords(d), d); };
 
