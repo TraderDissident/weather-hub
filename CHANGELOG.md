@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.46.1 · 30/11/2026 · Globe · Flèches de l'horloge seulement avec une horloge
+
+- Options de la carte : les quatre flèches de position de l'horloge du globe plein écran sont masquées quand aucune horloge n'est choisie, et réapparaissent dès qu'une ville est choisie.
+
 ## 1.46.0 · 30/11/2026 · Lieux · Tri qui dure, icônes centrées
 
 - Tri des lieux par vue : deux modes qui restent sélectionnés, « Manuel » et « Fuseau horaire ». En « Fuseau horaire », chaque ville ajoutée se range d'elle-même à sa place ; déplacer une ville à la main, ou copier l'ordre d'une autre vue, repasse la vue en « Manuel ».

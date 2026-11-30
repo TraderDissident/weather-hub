@@ -1563,7 +1563,8 @@
     var arrows = { tl: '↖', tr: '↗', bl: '↙', br: '↘' };
     return '<div class="seg mgclock"><span class="mglab">' + U.esc(tt.gclock) + '</span><select class="gcsel" aria-label="' + U.esc(tt.gclock) + '">' + opts + '</select>' +
       ['tl', 'tr', 'bl', 'br'].map(function (k) {
-        return '<button data-gcpos="' + k + '"' + (k === pos ? ' class="on"' : '') + ' aria-label="' + U.esc(tt.gclockPos[k]) + '">' + arrows[k] + '</button>';
+        // Flèches de position masquées quand aucune horloge n'est choisie (Matt, 30/11).
+        return '<button data-gcpos="' + k + '"' + (k === pos ? ' class="on"' : '') + (cur ? '' : ' style="display:none"') + ' aria-label="' + U.esc(tt.gclockPos[k]) + '">' + arrows[k] + '</button>';
       }).join('') + '</div>';
   }
   function gclockFill() {
@@ -1591,6 +1592,8 @@
   document.addEventListener('change', function (e) {
     if (!e.target.classList || !e.target.classList.contains('gcsel')) return;
     try { localStorage.setItem('sm.globeClock', e.target.value); } catch (err) { /* rien */ }
+    var show = e.target.value ? '' : 'none';
+    U.$$('[data-gcpos]').forEach(function (x) { x.style.display = show; });
     gclockFill(); M.tick(true);
   });
   document.addEventListener('click', function (e) {
