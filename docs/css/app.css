@@ -523,7 +523,8 @@ html.mapmode { background: radial-gradient(120% 90% at 50% 35%, #0d1a33 0%, #050
 /* Villes qui pulsent (réglage) : le point grossit et revient, doucement. */
 /* Comète du globe (map.js, cometPass) : derrière le globe, devant les étoiles. La tête est au bout droit de la
    traînée ; le conteneur est tourné dans le sens du trajet, la traînée glisse d'un bord du cadre à l'autre. */
-.mapbox .comet { position: absolute; z-index: 1; width: 0; height: 0; pointer-events: none; }
+.mapbox .comets { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; overflow: hidden; pointer-events: none; }
+.mapbox .comet { position: absolute; width: 0; height: 0; }
 .mapbox .comet i { position: absolute; right: 0; top: -1px; height: 2px; border-radius: 1px;
   background: linear-gradient(to right, rgba(150, 190, 255, 0), rgba(190, 215, 255, .45) 60%, rgba(255, 255, 255, .95));
   -webkit-transition: -webkit-transform linear; transition: transform linear; }

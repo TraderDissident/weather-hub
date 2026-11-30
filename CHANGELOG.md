@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.42.2 · 30/11/2026 · Globe · Comètes toujours derrière le halo
+
+- Une comète ne se voit plus au travers du halo du globe : elle passe derrière la Terre et tout son halo, puis ressort de l'autre côté.
+
 ## 1.42.1 · 30/11/2026 · Globe · Comètes d'un bord à l'autre
 
 - Chaque comète entre par un bord du cadre et sort par un autre ; si elle passe derrière le globe, elle ressort de l'autre côté et continue jusqu'au bord.

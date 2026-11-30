@@ -1325,12 +1325,23 @@
     tr.style.width = len + 'px';
     tr.style.webkitTransitionDuration = tr.style.transitionDuration = dur + 'ms';
     el.appendChild(tr);
-    var gcv = U.$('.gcv', st.box);
-    st.box.insertBefore(el, gcv || null);
+    /* Toujours derrière la Terre ET son halo (Matt, 30/11) : le halo est translucide, la comète s'y voyait au travers.
+       Un calque de la taille du cadre la porte, masqué d'un disque qui couvre le globe et son halo. Ce calque n'existe
+       que le temps du passage. */
+    var gcv = U.$('.gcv', st.box), sky = document.createElement('div');
+    sky.className = 'comets';
+    if (gcv) {
+      var g = gcv.getBoundingClientRect(), b = st.box.getBoundingClientRect(), r = SM.globe.radius();
+      var at = 'circle at ' + (g.left + g.width / 2 - b.left).toFixed(1) + 'px ' + (g.top + g.height / 2 - b.top).toFixed(1) + 'px';
+      // Halo du globe (globe.js) : nettement visible jusqu'à 1,07 rayon, éteint vers 1,17 ; le masque suit ce fondu.
+      sky.style.webkitMaskImage = sky.style.maskImage = 'radial-gradient(' + at + ', transparent ' + (r * 1.07).toFixed(1) + 'px, #000 ' + (r * 1.17).toFixed(1) + 'px)';
+    }
+    sky.appendChild(el);
+    st.box.insertBefore(sky, gcv || null);
     comet.el = el;
     void tr.offsetWidth;   // pose de l'état de départ avant la transition
     tr.style.webkitTransform = tr.style.transform = 'translate3d(' + dist.toFixed(0) + 'px,0,0)';
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); if (comet.el === el) comet.el = null; }, dur + 100);
+    setTimeout(function () { if (sky.parentNode) sky.parentNode.removeChild(sky); if (comet.el === el) comet.el = null; }, dur + 100);
   }
   M.comet = function () { cometPass(true); };   // pour les essais
   cometLater();
