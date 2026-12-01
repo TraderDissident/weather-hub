@@ -1,5 +1,5 @@
 /* Ciel réel derrière le globe (Matt, 30/11) : les vraies étoiles (2 061, jusqu'à la magnitude 5,2) et la Voie lactée
-   (nuage de 2 271 points), à leur vraie place, qui tournent avec le regard exactement comme le soleil et la lune.
+   (nuage de 1 756 points), à leur vraie place, qui tournent avec le regard exactement comme le soleil et la lune.
    Données : d3-celestial (Olaf Frohn, licence BSD), réduites par tools/ciel (SM.SKYDATA, js/skydata.js).
    - Projection : celle du soleil et de la lune (spaceBodies dans map.js) : l'angle entre l'astre et l'axe du regard,
      vu derrière la Terre, devient une distance au centre du globe (uK points par radian).

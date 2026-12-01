@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.58.5 · 01/12/2026 · Voie lactée : plus de cercle autour du pôle Sud
+
+- Une erreur de calcul dans la construction de la Voie lactée (contours qui passent de 180° à -180°) remplissait toute une couronne autour du pôle Sud céleste, à toutes les heures : un cercle presque parfait sous le globe. Le nuage est recalculé sur la sphère (1 756 points au lieu de 2 271) : la Voie lactée suit maintenant son vrai tracé.
+
 ## 1.58.4 · 01/12/2026 · Étiquettes du globe en fondu
 
 - En tournant, les étiquettes, leur point et leur trait ne surgissent ni ne disparaissent plus d'un coup : ils s'estompent en approchant du bord du globe (pleins à 8° au-dessus du bord, invisibles au bord même) et réapparaissent en fondu de l'autre côté.

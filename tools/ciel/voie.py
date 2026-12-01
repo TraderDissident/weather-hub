@@ -7,14 +7,22 @@ src = sys.argv[1]
 STEP = 2.0
 
 def inside(x, y, ring):
+    """Rayon le long du méridien, du point vers le pôle Nord céleste, compté sur la sphère : chaque côté est pris par
+    le plus court chemin en longitude. Le test plan d'avant ignorait le passage de 180° à -180° ; les contours qui
+    font le tour du ciel (bords de la bande) remplissaient alors toute une couronne autour du pôle Sud céleste, à
+    toutes les ascensions droites (Matt, 01/12 : « un cercle presque parfait en dessous du globe »). Le pôle Nord est
+    hors de la Voie lactée, il sert de dehors."""
     c = False
     n = len(ring)
     for i in range(n):
         x1, y1 = ring[i]
         x2, y2 = ring[(i + 1) % n]
-        if (y1 > y) != (y2 > y):
-            xi = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
-            if x < xi:
+        # Longitudes relatives au méridien testé ; demi-ouvert (a <= 0 < b) pour qu'un sommet posé pile sur le
+        # méridien ne compte qu'une fois, et pas du tout s'il n'est qu'un aller-retour.
+        a = (x1 - x + 540) % 360 - 180
+        b = a + (x2 - x1 + 540) % 360 - 180
+        if (a <= 0 < b) or (b <= 0 < a):
+            if y1 + (y2 - y1) * (-a / (b - a)) > y:
                 c = not c
     return c
 
