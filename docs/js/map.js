@@ -521,8 +521,15 @@
       var ci = st.infos && st.infos[i];
       if (!ci) return;
       var p = G.project(ci.p.lat, ci.p.lon);
+      /* Fondu au bord (Matt, 01/12 : les étiquettes apparaissaient et disparaissaient d'un coup en tournant). Le lieu,
+         son point et son trait s'estompent en approchant du bord du globe : invisibles au bord même (z = 0,01),
+         pleins à 8° au-dessus (z = 0,15). Lié à la position, donc doux à toute vitesse de rotation, dans les deux sens. */
+      var fa = Math.max(0, Math.min(1, (p.z - 0.01) / 0.14)), op = fa >= 1 ? '' : fa.toFixed(2);
+      p.front = fa > 0;
+      mk._fa = fa;
       var disp = p.front ? '' : 'none';
       if (mk.style.display !== disp) mk.style.display = disp;
+      if (mk.style.opacity !== op) mk.style.opacity = op;
       // Position par transformation : la carte graphique déplace le point et son étiquette, sans mise en page ni
       // repeinte à chaque image (avant : left et top, donc 30 mises en page par seconde).
       // Toute position laissée par la carte plate est remise à zéro, pas seulement la première fois.
@@ -543,6 +550,7 @@
         gd._g = true;
       }
       if (gd.style.display !== disp) gd.style.display = disp;
+      if (gd.style.opacity !== op) gd.style.opacity = op;
       if (p.front) place(gd, mk._x, mk._y);
     });
     spaceBodies(cx, cy);
@@ -962,7 +970,8 @@
         if (lab.style.top !== t) lab.style.top = t;
         if (lab.style.display) lab.style.display = '';
       }
-      pts.push(held ? drag.p : { id: id, lab: lab, x: x, y: y, w: lab._w * gk, h: lab._h * gk, off: [off[0], off[1], 0, 0], box: [x + off[0], y + off[1], lab._w * gk, lab._h * gk], globe: true });
+      if (held) drag.p.fa = mk._fa;
+      pts.push(held ? drag.p : { id: id, fa: mk._fa, lab: lab, x: x, y: y, w: lab._w * gk, h: lab._h * gk, off: [off[0], off[1], 0, 0], box: [x + off[0], y + off[1], lab._w * gk, lab._h * gk], globe: true });
     });
     globeSpread(pts);
     st.labels = pts;
@@ -1208,7 +1217,8 @@
       if (!p.box) return;
       var ax = U.clamp(p.x, p.box[0], p.box[0] + p.box[2]), ay = U.clamp(p.y, p.box[1], p.box[1] + p.box[3]);
       if (Math.abs(ax - p.x) + Math.abs(ay - p.y) > 20) {
-        lines += '<line x1="' + p.x.toFixed(1) + '" y1="' + p.y.toFixed(1) + '" x2="' + ax.toFixed(1) + '" y2="' + ay.toFixed(1) + '"/>';
+        lines += '<line x1="' + p.x.toFixed(1) + '" y1="' + p.y.toFixed(1) + '" x2="' + ax.toFixed(1) + '" y2="' + ay.toFixed(1) + '"' +
+          (p.fa !== undefined && p.fa < 1 ? ' opacity="' + p.fa.toFixed(2) + '"' : '') + '/>';
       }
     });
     U.$('.mklines', st.box).innerHTML = lines;
@@ -1463,7 +1473,7 @@
     st.view = view;
     try { localStorage.setItem('sm.mapView', view); } catch (e) { /* rien */ }
     if (SM.app.viewButtons) SM.app.viewButtons();
-    if (view === 'map') { SM.globe.detach(); if (SM.starsky) SM.starsky.detach(); U.$$('.mk', st.box).forEach(function (mk) { mk.style.display = ''; }); st.sunEl.style.display = st.moonEl.style.display = ''; }
+    if (view === 'map') { SM.globe.detach(); if (SM.starsky) SM.starsky.detach(); U.$$('.mk', st.box).forEach(function (mk) { mk.style.display = ''; mk.style.opacity = ''; }); st.sunEl.style.display = st.moonEl.style.display = ''; }
     M.refresh();
     M.resize(true);
   };

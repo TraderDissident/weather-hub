@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.58.4 · 01/12/2026 · Étiquettes du globe en fondu
+
+- En tournant, les étiquettes, leur point et leur trait ne surgissent ni ne disparaissent plus d'un coup : ils s'estompent en approchant du bord du globe (pleins à 8° au-dessus du bord, invisibles au bord même) et réapparaissent en fondu de l'autre côté.
+
 ## 1.58.3 · 01/12/2026 · Rentrée atmosphérique plus réaliste
 
 - Le bolide ne file plus le long du bord de la Terre pour ressortir de l'atmosphère. Il arrive de l'espace juste au-delà du bord, s'embrase en entrant dans l'atmosphère, plonge en biais vers la Terre (sa distance au centre ne fait que diminuer), ralentit, rapetisse en se consumant et s'éteint au-dessus du globe.
