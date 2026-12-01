@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.57.0 · 01/12/2026 · Onglet Agréments visuels, vrai Hubble, constellations au choix
+
+- Réglages : onglet « Agréments visuels » en cinq rubriques (Ciel étoilé, Soleil et Lune, Comètes et météores, Objets volants, Satellites réels) ; comètes, étoiles filantes et rentrées partagent une fréquence ; télescope Hubble à sa vraie position (éléments CelesTrak, calcul local) avec point ou icône, étiquette, taille, trajets passé et à venir ; constellations : Toutes, Aucune, Aléatoire (8, renouvelées de 5 min à 24 h) ou au choix dans la liste.
+
 ## 1.56.1 · 01/12/2026 · Réglages · Image de chaque agrément du ciel
 
 - Réglages › Globe › Agréments visuels : chaque réglage montre l'élément qu'il règle à côté de son nom (étoiles, scintillement, Voie lactée, constellations, aurores, comètes, éclipses, objets volants, Station et ses trajets).

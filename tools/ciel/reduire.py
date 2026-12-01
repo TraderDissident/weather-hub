@@ -51,9 +51,10 @@ for f in json.load(open(src + '/mw.json'))['features']:
                 flat += [round(ra_of(lon) * 10), round(lat * 10)]
             mw.append([level, flat])
 
-lines = []
+lines, line_ids = [], []   # line_ids : sigle de la constellation de chaque ligne (choix des constellations)
 for f in json.load(open(src + '/constellations.lines.json'))['features']:
     for line in f['geometry']['coordinates']:
+        line_ids.append(f['id'])
         flat = []
         for lon, lat in line:
             flat += [round(ra_of(lon) * 10), round(lat * 10)]
@@ -61,7 +62,7 @@ for f in json.load(open(src + '/constellations.lines.json'))['features']:
 
 # Voie lactée : nuage de points calculé par voie.py (un point tous les 2°, valeur = nombre de niveaux 1 à 5).
 mw = json.load(open(sys.argv[3]))
-data = {'stars': stars, 'mw': mw, 'lines': lines}
+data = {'stars': stars, 'mw': mw, 'lines': lines, 'lineIds': line_ids}
 js = ('/* Ciel réel du globe : données réduites de d3-celestial, (c) 2015 Olaf Frohn, licence BSD 3 clauses\n'
       '   (https://github.com/ofrohn/d3-celestial). Étoiles jusqu\'à la magnitude %.1f, Voie lactée en nuage de points,\n'
       '   lignes des constellations. Fichier engendré par Weather Hub, ne pas modifier à la main. */\n'

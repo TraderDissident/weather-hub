@@ -126,15 +126,32 @@
       var lv = D.mw[i + 2];
       mw.push(D.mw[i] / 10 * RAD, D.mw[i + 1] / 10 * RAD, 0.72, 0.8, 1.0, 0.03 + 0.024 * lv, -7.5 * RAD, 0);
     }
-    D.lines.forEach(function (l) {
+    upload(layers.mw, 'mw', mw);
+    upload(layers.st, 'stars', st);
+    buildLines();
+  }
+  // Lignes des constellations choisies seulement (S.setConstellations) ; toutes si aucun choix n'a été posé.
+  var lineSel = null;
+  function buildLines() {
+    var D = SM.SKYDATA, ln = [], L = layers.st;
+    if (!L) return;
+    D.lines.forEach(function (l, n) {
+      if (lineSel && !lineSel[D.lineIds[n]]) return;
       for (var k = 0; k + 3 < l.length; k += 2) {
         ln.push(l[k] / 10 * RAD, l[k + 1] / 10 * RAD, 0.62, 0.76, 1.0, 0.32, 1, 0);
         ln.push(l[k + 2] / 10 * RAD, l[k + 3] / 10 * RAD, 0.62, 0.76, 1.0, 0.32, 1, 0);
       }
     });
-    upload(layers.mw, 'mw', mw);
-    upload(layers.st, 'stars', st); upload(layers.st, 'lines', ln);
+    if (L.buf.lines) L.gl.deleteBuffer(L.buf.lines);
+    upload(L, 'lines', ln);
   }
+  S.setConstellations = function (list) {
+    lineSel = {};
+    list.forEach(function (k) { lineSel[k] = true; });
+    buildLines();
+  };
+  // Noms des 88 constellations (français, nom latin pour l'anglais), par sigle de l'UAI.
+  S.NAMES = {And: ['Andromède', 'Andromeda'], Ant: ['Machine pneumatique', 'Antlia'], Aps: ['Oiseau de paradis', 'Apus'], Aqr: ['Verseau', 'Aquarius'], Aql: ['Aigle', 'Aquila'], Ara: ['Autel', 'Ara'], Ari: ['Bélier', 'Aries'], Aur: ['Cocher', 'Auriga'], Boo: ['Bouvier', 'Boötes'], Cae: ['Burin', 'Caelum'], Cam: ['Girafe', 'Camelopardalis'], Cnc: ['Cancer', 'Cancer'], CVn: ['Chiens de chasse', 'Canes Venatici'], CMa: ['Grand Chien', 'Canis Major'], CMi: ['Petit Chien', 'Canis Minor'], Cap: ['Capricorne', 'Capricornus'], Car: ['Carène', 'Carina'], Cas: ['Cassiopée', 'Cassiopeia'], Cen: ['Centaure', 'Centaurus'], Cep: ['Céphée', 'Cepheus'], Cet: ['Baleine', 'Cetus'], Cha: ['Caméléon', 'Chamaeleon'], Cir: ['Compas', 'Circinus'], Col: ['Colombe', 'Columba'], Com: ['Chevelure de Bérénice', 'Coma Berenices'], CrA: ['Couronne australe', 'Corona Australis'], CrB: ['Couronne boréale', 'Corona Borealis'], Crv: ['Corbeau', 'Corvus'], Crt: ['Coupe', 'Crater'], Cru: ['Croix du Sud', 'Crux'], Cyg: ['Cygne', 'Cygnus'], Del: ['Dauphin', 'Delphinus'], Dor: ['Dorade', 'Dorado'], Dra: ['Dragon', 'Draco'], Equ: ['Petit Cheval', 'Equuleus'], Eri: ['Éridan', 'Eridanus'], For: ['Fourneau', 'Fornax'], Gem: ['Gémeaux', 'Gemini'], Gru: ['Grue', 'Grus'], Her: ['Hercule', 'Hercules'], Hor: ['Horloge', 'Horologium'], Hya: ['Hydre', 'Hydra'], Hyi: ['Hydre mâle', 'Hydrus'], Ind: ['Indien', 'Indus'], Lac: ['Lézard', 'Lacerta'], Leo: ['Lion', 'Leo'], LMi: ['Petit Lion', 'Leo Minor'], Lep: ['Lièvre', 'Lepus'], Lib: ['Balance', 'Libra'], Lup: ['Loup', 'Lupus'], Lyn: ['Lynx', 'Lynx'], Lyr: ['Lyre', 'Lyra'], Men: ['Table', 'Mensa'], Mic: ['Microscope', 'Microscopium'], Mon: ['Licorne', 'Monoceros'], Mus: ['Mouche', 'Musca'], Nor: ['Règle', 'Norma'], Oct: ['Octant', 'Octans'], Oph: ['Ophiuchus', 'Ophiuchus'], Ori: ['Orion', 'Orion'], Pav: ['Paon', 'Pavo'], Peg: ['Pégase', 'Pegasus'], Per: ['Persée', 'Perseus'], Phe: ['Phénix', 'Phoenix'], Pic: ['Peintre', 'Pictor'], Psc: ['Poissons', 'Pisces'], PsA: ['Poisson austral', 'Piscis Austrinus'], Pup: ['Poupe', 'Puppis'], Pyx: ['Boussole', 'Pyxis'], Ret: ['Réticule', 'Reticulum'], Sge: ['Flèche', 'Sagitta'], Sgr: ['Sagittaire', 'Sagittarius'], Sco: ['Scorpion', 'Scorpius'], Scl: ['Sculpteur', 'Sculptor'], Sct: ['Écu de Sobieski', 'Scutum'], Ser: ['Serpent', 'Serpens'], Sex: ['Sextant', 'Sextans'], Tau: ['Taureau', 'Taurus'], Tel: ['Télescope', 'Telescopium'], Tri: ['Triangle', 'Triangulum'], TrA: ['Triangle austral', 'Triangulum Australe'], Tuc: ['Toucan', 'Tucana'], UMa: ['Grande Ourse', 'Ursa Major'], UMi: ['Petite Ourse', 'Ursa Minor'], Vel: ['Voiles', 'Vela'], Vir: ['Vierge', 'Virgo'], Vol: ['Poisson volant', 'Volans'], Vul: ['Petit Renard', 'Vulpecula']};
 
   S.supported = function () { return !!(SM.SKYDATA && SM.globe && SM.globe.supported && SM.globe.supported()); };
 

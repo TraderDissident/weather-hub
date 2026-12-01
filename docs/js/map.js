@@ -693,6 +693,7 @@
     }
     skyDraw(cx, cy, a, b);
     issPlace(cx, cy);
+    hstPlace(cx, cy);
     auroraEnsure();
   }
 
@@ -921,6 +922,7 @@
     if (!sky.v || sky.f !== f) { sky.v = true; sky.f = f; sky.lon = G.lon; sky.lat = G.lat; }
     else { sky.lon = ((sky.lon + (((G.lon - sky.plon + 540) % 360) - 180) * f + 540) % 360) - 180; sky.lat += (G.lat - sky.plat) * f; }
     sky.plon = G.lon; sky.plat = G.lat;
+    if (spinPref('sm.constLines', '') === '1') constApply(false);
     K.draw({
       m: f === 1 ? G.viewMatrix() : G.viewMatrix(sky.lon, sky.lat), mwA: mwOpacity(), gmst: SM.astro.gmst(SM.app.nowMs()), cx: cx, cy: cy, k: st.spK,
       moon: moonOn ? [cx + b.x, cy + b.y, st.spMoon / 2] : null,
@@ -1771,6 +1773,14 @@
     if (!force && (!laneFree() || fly.el)) { clearTimeout(comet.t); comet.t = setTimeout(cometPass, Math.max(lane.until - Date.now(), 0) + 2500); return; }
     var W = st.box.clientWidth, H = st.box.clientHeight, gk = st.gk || 1;
     if (W < 200 || H < 200) return;
+    /* Comètes et météores (Réglages › Agréments visuels, Matt 01/12) : à chaque passage, au hasard parmi ceux qui
+       sont allumés : comète, étoile filante, rentrée atmosphérique. */
+    if (!force) {
+      var mids = METEOR_IDS.filter(function (k) { return onPref(k, true); });
+      if (!mids.length) return;
+      var mid = mids[Math.floor(Math.random() * mids.length)];
+      if (mid !== 'comet') { if (fly.el) return; var mms = mid === 'meteor' ? meteorPass(W, H) : fireballPass(W, H); if (mms) laneTake(mms); return; }
+    }
     var p = cometPath(W, H);
     if (!p) return;
     // La tête part juste hors du cadre et va jusqu'à ce que toute la traînée en soit ressortie.
@@ -1821,7 +1831,7 @@
   /* Objets volants : fréquence commune, chacun activable avec sa vitesse. Mêmes trajectoires que les comètes (d'un
      bord à l'autre, derrière la Terre), 2 à 5 fois plus lents ; l'étoile filante est plus vive qu'une comète, la
      boule de feu frôle le bord de la Terre, devant elle. */
-  var FLY_IDS = ['meteor', 'ufo', 'sputnik', 'rocket', 'hubble', 'voyager', 'fireball'];
+  var FLY_IDS = ['ufo', 'sputnik', 'rocket', 'hubble', 'voyager'], METEOR_IDS = ['comet', 'meteor', 'fireball'];
   var FLY_GAP = { rare: [480, 1200], normal: [180, 480], often: [60, 180] };
   function flyFreq() { var v = spinPref('sm.flyFreq', 'normal'); return v === 'off' || FLY_GAP[v] ? v : 'normal'; }
   var fly = { t: 0, el: null };
@@ -2175,11 +2185,175 @@
     return FLY[id] ? FLY[id].svg().replace(/fy-/g, 'fi-' + id + '-') : '';
   };
 
+  /* Télescope Hubble à sa vraie position (Réglages › Agréments visuels › Satellites réels, Matt 01/12). Ses éléments
+     d'orbite viennent de CelesTrak (gp.php, n° 20580), relus toutes les 12 heures et gardés dans l'appareil ; la
+     position est calculée ici, à chaque image : orbite de Kepler, aplatissement de la Terre (J2), freinage de l'air,
+     temps sidéral exact. Contrôlé le 01/12 sur l'ISS contre wheretheiss.at : 20 à 66 km d'écart, moins d'un
+     demi-degré sur le globe. Mêmes réglages que la Station : point ou icône, taille, étiquette, trajets. */
+  var hst = { el: null, key: '', o: null, loaded: false, at: 0, busy: false, svg: null, past: [], next: [], grid: '', pts: [], fut: [] };
+  function hstOn() { return onPref('hubbleReal', true); }
+  function hstStyle() { return spinPref('sm.hstStyle', 'icon') === 'dot' ? 'dot' : 'icon'; }
+  function hstSize() { var v = parseFloat(spinPref('sm.hstSize', '1')); return v >= 0.5 && v <= 3 ? v : 1; }
+  function hstLabel() { return spinPref('sm.hstLabel', '1') === '1'; }
+  function hstMin(k, d) { var v = parseInt(spinPref(k, String(d)), 10); return v >= 5 && v <= 94 ? v : d; }
+  function hstTrail() { return spinPref('sm.hstTrail', '1') === '1'; }
+  function hstNext() { return spinPref('sm.hstNext', '0') === '1'; }
+  // Date des éléments : « 2026-12-01T03:31:32.668896 », lue à la main (Safari 12 refuse plus de 3 décimales).
+  function orbEpoch(s) {
+    var m = /^(\d+)-(\d+)-(\d+)T(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(s || '');
+    return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], 0) + parseFloat(m[6]) * 1000 : NaN;
+  }
+  function orbFrom(g) {
+    var D = Math.PI / 180, mu = 398600.4418, J2 = 1.08262668e-3, Re = 6378.137;
+    var n = g.MEAN_MOTION * 2 * Math.PI / 86400, a = Math.pow(mu / (n * n), 1 / 3), e = g.ECCENTRICITY, i = g.INCLINATION * D;
+    var p = a * (1 - e * e), k = 1.5 * J2 * (Re / p) * (Re / p) * n, c = Math.cos(i), t0 = orbEpoch(g.EPOCH);
+    if (!(n > 0) || isNaN(t0)) return null;
+    return { t0: t0, n: n, a: a, e: e, i: i, O0: g.RA_OF_ASC_NODE * D, w0: g.ARG_OF_PERICENTER * D, M0: g.MEAN_ANOMALY * D,
+      Od: -k * c, wd: k * (2.5 * c * c - 0.5), Md: k * Math.sqrt(1 - e * e) * (1.5 * c * c - 0.5), nd: g.MEAN_MOTION_DOT || 0 };
+  }
+  function orbAt(o, ms) {
+    var dt = (ms - o.t0) / 1000, dd = dt / 86400;
+    var M = o.M0 + (o.n + o.Md) * dt + 2 * Math.PI * o.nd * dd * dd, O = o.O0 + o.Od * dt, w = o.w0 + o.wd * dt, E = M;
+    for (var j = 0; j < 5; j++) E = E - (E - o.e * Math.sin(E) - M) / (1 - o.e * Math.cos(E));
+    var nu = 2 * Math.atan2(Math.sqrt(1 + o.e) * Math.sin(E / 2), Math.sqrt(1 - o.e) * Math.cos(E / 2)), u = w + nu, r = o.a * (1 - o.e * Math.cos(E));
+    var cu = Math.cos(u), su = Math.sin(u), cO = Math.cos(O), sO = Math.sin(O), ci = Math.cos(o.i);
+    var x = r * (cO * cu - sO * su * ci), y = r * (sO * cu + cO * su * ci), z = r * su * Math.sin(o.i);
+    // Temps sidéral exact (la formule courte d'astro.js décale la longitude d'un demi-degré).
+    var gm = (280.46061837 + 360.98564736629 * (ms / 86400000 - 10957.5)) * Math.PI / 180;
+    var lon = (Math.atan2(y, x) - gm) * 180 / Math.PI, gc = Math.atan2(z, Math.sqrt(x * x + y * y));
+    return { lat: Math.atan(Math.tan(gc) / 0.99330562) * 180 / Math.PI, lon: ((lon % 360) + 540) % 360 - 180, alt: r - 6371 };
+  }
+  function hstLoad() {
+    if (!hst.loaded) {
+      hst.loaded = true;
+      try { var c = JSON.parse(localStorage.getItem('sm.hstElems') || 'null'); if (c && c.g) { hst.o = orbFrom(c.g); hst.at = c.at || 0; } } catch (e) { /* rien */ }
+    }
+    if (hst.busy || !navigator.onLine || Date.now() - hst.at < 12 * 3600000) return;
+    hst.busy = true; hst.at = Date.now();
+    fetch('https://celestrak.org/NORAD/elements/gp.php?CATNR=20580&FORMAT=json', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (rows) {
+      var g = rows && rows[0], o = g && orbFrom(g);
+      if (!o) throw new Error('éléments illisibles');
+      hst.o = o; hst.grid = '';
+      try { localStorage.setItem('sm.hstElems', JSON.stringify({ g: g, at: Date.now() })); } catch (e) { /* rien */ }
+      SM.diag.info('hubble ' + g.EPOCH);
+    }).catch(function (e) { SM.diag.warn('hubble: ' + e.message); hst.at = Date.now() - 12 * 3600000 + 10 * 60000; })
+      .then(function () { hst.busy = false; });
+  }
+  function hstPlace(cx, cy) {
+    if (!hstOn()) { if (hst.el) hst.el.style.display = 'none'; if (hst.svg) hst.svg.style.display = 'none'; return; }
+    hstLoad();
+    if (!hst.o) return;
+    if (!hst.el || hst.el.parentNode !== st.box) {
+      hst.el = document.createElement('div'); hst.el.className = 'giss ghst';
+      st.box.appendChild(hst.el);
+      hst.key = '';
+    }
+    var z = hstSize(), icon = hstStyle() === 'icon', ik = hstStyle() + '|' + z + '|' + hstLabel();
+    if (hst.key !== ik) {
+      hst.key = ik;
+      hst.el.innerHTML = (icon ? '<b style="width:' + Math.round(34 * z) + 'px;height:' + Math.round(18 * z) + 'px;margin:' + (-9 * z).toFixed(1) + 'px 0 0 ' + (-17 * z).toFixed(1) + 'px">' + svgHubble().replace(/fy-/g, 'hs-') + '</b>'
+        : '<i style="width:' + Math.round(6 * z) + 'px;height:' + Math.round(6 * z) + 'px;margin:' + (-3 * z).toFixed(1) + 'px 0 0 ' + (-3 * z).toFixed(1) + 'px"></i>') +
+        (hstLabel() ? '<span style="left:' + Math.round((icon ? 19 : 5) * z + 3) + 'px">Hubble</span>' : '');
+    }
+    var now = Date.now(), p = orbAt(hst.o, now);
+    var q = SM.globe.project(p.lat, p.lon), k = 1 + p.alt / 6371, R = SM.globe.radius();
+    var x = q.x * k, y = q.y * k, hidden = q.z < 0 && Math.sqrt(x * x + y * y) < R, disp = hidden ? 'none' : '';
+    if (hst.el.style.display !== disp) hst.el.style.display = disp;
+    if (!hidden) hst.el.style.webkitTransform = hst.el.style.transform = 'translate3d(' + (cx + x).toFixed(1) + 'px,' + (cy + y).toFixed(1) + 'px,0)';
+    hstTrails(cx, cy, p, now);
+  }
+  // Trajets : un point toutes les 30 s, recalculés quand la grille avance ou qu'une durée change ; la tête suit Hubble.
+  function hstTrails(cx, cy, head, now) {
+    var showP = hstTrail(), showN = hstNext();
+    if (!showP && !showN) { if (hst.svg) hst.svg.style.display = 'none'; return; }
+    if (!hst.svg || hst.svg.parentNode !== st.box) {
+      hst.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      hst.svg.setAttribute('class', 'gisstrail');
+      hst.past = trailPaths(hst.svg, false); hst.next = trailPaths(hst.svg, true);
+      st.box.insertBefore(hst.svg, hst.el && hst.el.parentNode === st.box ? hst.el : null);
+    }
+    hst.svg.style.display = '';
+    var g = Math.floor(now / 30000), pm = hstMin('sm.hstTrailMin', 15), fm = hstMin('sm.hstNextMin', 30), gk = g + '|' + pm + '|' + fm;
+    if (hst.grid !== gk) {
+      hst.grid = gk; hst.pts = []; hst.fut = [];
+      for (var t = g * 30000; t >= now - pm * 60000; t -= 30000) hst.pts.push(orbAt(hst.o, t));
+      for (t = (g + 1) * 30000; t <= now + fm * 60000; t += 30000) hst.fut.push(orbAt(hst.o, t));
+    }
+    var h = { lat: head.lat, lon: head.lon, alt: head.alt };
+    trailBands(hst.past, showP ? [h].concat(hst.pts) : [h], cx, cy, 0.75);
+    trailBands(hst.next, showN ? [h].concat(hst.fut) : [h], cx, cy, 0.6);
+  }
+  M.hstPrefs = function () {
+    return { style: hstStyle(), size: hstSize(), label: hstLabel(), trail: hstTrail(), trailMin: hstMin('sm.hstTrailMin', 15), next: hstNext(), nextMin: hstMin('sm.hstNextMin', 30) };
+  };
+
+  /* Choix des constellations (Réglages › Agréments visuels › Constellations, Matt 01/12) : toutes, aucune, au hasard
+     (8 tirées au sort, renouvelées toutes les 5 min à 24 h), ou à la carte en touchant leurs noms. */
+  var CONST_EVERY = [5, 10, 15, 30, 60, 120, 240, 480, 720, 1440], CONST_N = 8, cst = { key: null, at: 0 };
+  function constMode() { var v = spinPref('sm.constMode', 'all'); return /^(all|none|random|custom)$/.test(v) ? v : 'all'; }
+  function constEvery() { var v = parseInt(spinPref('sm.constEvery', '3'), 10); return v >= 0 && v < CONST_EVERY.length ? v : 3; }
+  function constIds() {
+    var seen = {}, out = [];
+    (SM.SKYDATA ? SM.SKYDATA.lineIds : []).forEach(function (k) { if (!seen[k]) { seen[k] = true; out.push(k); } });
+    return out;
+  }
+  function constRandom(force) {
+    var r = null;
+    try { r = JSON.parse(localStorage.getItem('sm.constRnd') || 'null'); } catch (e) { /* rien */ }
+    if (force || !r || !r.ids || Date.now() - r.at > CONST_EVERY[constEvery()] * 60000) {
+      var all = constIds(), ids = [];
+      while (ids.length < Math.min(CONST_N, all.length)) { var k = all[Math.floor(Math.random() * all.length)]; if (ids.indexOf(k) < 0) ids.push(k); }
+      r = { at: Date.now(), ids: ids };
+      try { localStorage.setItem('sm.constRnd', JSON.stringify(r)); } catch (e) { /* rien */ }
+    }
+    return r.ids;
+  }
+  function constSelection() {
+    var m = constMode(), all = constIds();
+    if (m === 'all') return all;
+    if (m === 'none') return [];
+    if (m === 'random') return constRandom(false);
+    return spinPref('sm.constSel', '').split(',').filter(function (k) { return all.indexOf(k) >= 0; });
+  }
+  // Appelé par skyDraw : au plus une fois par seconde, et seulement si le choix a changé.
+  function constApply(force) {
+    if (!SM.starsky || !SM.starsky.setConstellations || (!force && Date.now() - cst.at < 1000)) return;
+    cst.at = Date.now();
+    var sel = constSelection(), key = sel.join(',');
+    if (force || cst.key !== key) { cst.key = key; SM.starsky.setConstellations(sel); }
+  }
+  M.constPrefs = function () {
+    var N = SM.starsky && SM.starsky.NAMES || {}, fr = SM.i18n.lang === 'fr';
+    var ids = constIds().sort(function (a, b) { var x = N[a] ? N[a][fr ? 0 : 1] : a, y = N[b] ? N[b][fr ? 0 : 1] : b; return x.localeCompare(y, fr ? 'fr' : 'en'); });
+    return { mode: constMode(), every: constEvery(), everyMin: CONST_EVERY[constEvery()], sel: constSelection(), ids: ids,
+      names: ids.map(function (k) { return N[k] ? N[k][fr ? 0 : 1] : k; }) };
+  };
+  M.setConstMode = function (m) {
+    try { localStorage.setItem('sm.constMode', m); } catch (e) { /* rien */ }
+    if (m === 'random') constRandom(true);
+    constApply(true);
+    if (st.root && st.view === 'globe') placeOnGlobe(true);
+  };
+  M.toggleConst = function (id) {
+    var sel = constSelection(), i = sel.indexOf(id);
+    if (i >= 0) sel.splice(i, 1); else sel.push(id);
+    try { localStorage.setItem('sm.constSel', sel.join(',')); localStorage.setItem('sm.constMode', 'custom'); } catch (e) { /* rien */ }
+    constApply(true);
+    if (st.root && st.view === 'globe') placeOnGlobe(true);
+  };
+  M.setConstEvery = function (i) {
+    try { localStorage.setItem('sm.constEvery', String(i)); } catch (e) { /* rien */ }
+    constApply(true);
+  };
+
   M.fxPrefs = function () {
     var on = {}, sp = {};
-    ['twinkle', 'eclipse'].concat(FLY_IDS).forEach(function (k) { on[k] = onPref(k, true); });
-    ['twinkle', 'comet'].concat(FLY_IDS).forEach(function (k) { sp[k] = speedPref(k); });
-    return { freq: flyFreq(), on: on, speed: sp, ids: FLY_IDS };
+    ['twinkle', 'eclipse', 'hubbleReal'].concat(METEOR_IDS, FLY_IDS).forEach(function (k) { on[k] = onPref(k, true); });
+    ['twinkle'].concat(METEOR_IDS, FLY_IDS).forEach(function (k) { sp[k] = speedPref(k); });
+    return { freq: flyFreq(), on: on, speed: sp, ids: FLY_IDS, meteors: METEOR_IDS };
   };
   M.setFx = function (id, on) {
     try { localStorage.setItem('sm.on.' + id, on ? '1' : '0'); } catch (e) { /* rien */ }

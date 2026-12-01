@@ -42,9 +42,9 @@
        monde, comètes, horloge plein écran et sa position, place pour l'heure de macOS) · Application.
      L'onglet choisi est gardé tant que l'app reste ouverte. */
   // La nuit est une rubrique de l'onglet Général (Matt, 30/11), sous un petit titre.
-  var STABS = ['general', 'dots', 'globe', 'app'], stab = 'general';
+  var STABS = ['general', 'dots', 'globe', 'fx', 'app'], stab = 'general';
   function tabsBar() {
-    var tt = t(), names = { general: tt.grpGeneral, night: tt.grpNight, dots: tt.grpDots, globe: tt.grpGlobe, app: tt.grpApp };
+    var tt = t(), names = { general: tt.grpGeneral, night: tt.grpNight, dots: tt.grpDots, globe: tt.grpGlobe, fx: tt.grpFx, app: tt.grpApp };
     return '<div class="tabs stabs" role="tablist">' + STABS.map(function (k) {
       return '<button role="tab" data-stab="' + k + '"' + (k === stab ? ' class="on" aria-selected="true"' : '') + '>' + U.esc(names[k]) + '</button>';
     }).join('') + '</div>';
@@ -53,10 +53,10 @@
     var tt = t();
     return '<div class="seg"><button ' + attr + '="1"' + (on ? ' class="on"' : '') + '>' + U.esc(tt.yes) + '</button><button ' + attr + '="0"' + (!on ? ' class="on"' : '') + '>' + U.esc(tt.no) + '</button></div>';
   }
-  function trailField(label, hint, attr, rattr, on, min, icon) {
+  function trailField(label, hint, attr, rattr, on, min, icon, max) {
     var tt = t();
-    return field(label, yesNo(attr, on) + (on ? '<input type="range" class="vrange" ' + rattr + '="1" min="5" max="92" step="1" value="' + min + '">' +
-      '<div class="vends"><span>5 min</span><b>' + min + ' min</b><span>92 min</span></div>' : '') + '<p class="about">' + U.esc(hint) + '</p>', icon);
+    return field(label, yesNo(attr, on) + (on ? '<input type="range" class="vrange" ' + rattr + '="1" min="5" max="' + max + '" step="1" value="' + min + '">' +
+      '<div class="vends"><span>5 min</span><b>' + min + ' min</b><span>' + max + ' min</span></div>' : '') + '<p class="about">' + U.esc(hint) + '</p>', icon);
   }
   // Agréments visuels : Oui / Non, puis la vitesse quand c'est allumé.
   function onOff(id, on) {
@@ -77,6 +77,21 @@
     var day = SM.i18n.lang === 'fr' ? d.getDate() + ' ' + m + ' ' + d.getFullYear() : m + ' ' + d.getDate() + ', ' + d.getFullYear();
     return tt.eclNext + ' ' + day + ', ' + tt['ecl' + e.type] + '.';
   }
+  /* Choix des constellations : filtres rapides, minuterie du tirage au hasard, puis la liste à la carte (repliée). */
+  var constOpen = false;
+  function constHTML(c) {
+    var tt = t(), h = '<div class="seg">' + [['all', tt.constAll], ['none', tt.constNone], ['random', tt.constRandom]].map(function (o) {
+      return '<button data-cmode="' + o[0] + '"' + (c.mode === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
+    }).join('') + '</div>';
+    if (c.mode === 'random') h += '<input type="range" class="vrange" data-cevery="1" min="0" max="9" step="1" value="' + c.every + '">' +
+      '<div class="vends"><span>5 min</span><b>' + U.esc(everyText(c.everyMin)) + '</b><span>24 h</span></div><p class="about">' + U.esc(tt.constRandomHint) + '</p>';
+    h += '<button class="btn cpick" data-cpick="1">' + U.esc(tt.constPick) + ' · ' + c.sel.length + ' ' + U.esc(tt.of) + ' ' + c.ids.length + (constOpen ? ' ▴' : ' ▾') + '</button>';
+    if (constOpen) h += '<div class="cchips">' + c.ids.map(function (k, i) {
+      return '<button data-cst="' + k + '"' + (c.sel.indexOf(k) >= 0 ? ' class="on"' : '') + '>' + U.esc(c.names[i]) + '</button>';
+    }).join('') + '</div>';
+    return h;
+  }
+  function everyText(m) { return m < 60 ? m + ' min' : (m / 60) + ' h'; }
   function settingsHTML() {
     var tt = t(), s = SM.app.settings, M = SM.map || {};
     var html = tabsBar();
@@ -117,11 +132,31 @@
       field(tt.spinSpeed, '<input type="range" class="vrange" data-spin="1" min="0.25" max="3" step="0.25" value="' + vs + '">' +
         '<div class="vends"><span>' + U.esc(tt.slower) + '</span><span>' + U.esc(tt.faster) + '</span></div>') +
       field(tt.tour, yesNo('data-tour', M.tourOn ? M.tourOn() : false) + '<p class="about">' + U.esc(tt.tourHint) + '</p>') +
-      field(tt.gclock, (M.gclockHTML ? M.gclockHTML() : '') + '<p class="about">' + U.esc(tt.gclockHint) + '</p>') +
-      /* Agréments visuels (Matt, 01/12) : tout ce qui décore le ciel du globe. Chacun s'active ou se coupe ; ce qui bouge
-         de lui-même a sa vitesse. La Voie lactée, les constellations et les aurores ne bougent pas seules ; l'éclipse et
-         la Station vont à leur vraie vitesse. */
-      '<h3 class="ssub">' + U.esc(tt.grpExtras) + '</h3>' +
+      field(tt.gclock, (M.gclockHTML ? M.gclockHTML() : '') + '<p class="about">' + U.esc(tt.gclockHint) + '</p>');
+    /* ----- Agréments visuels (onglet à part, Matt 01/12) : tout ce qui décore le ciel du globe, en cinq rubriques.
+       Chaque élément s'active ou se coupe ; ce qui bouge de lui-même a sa vitesse ; ce qui est réel va à sa vraie
+       vitesse (éclipses, Station, Hubble). Comètes, étoiles filantes et rentrées partagent une fréquence. */
+    var hp = M.hstPrefs ? M.hstPrefs() : { style: 'icon', size: 1, label: true, trail: true, trailMin: 15, next: false, nextMin: 30 };
+    function freqSeg(attr, cur) {
+      return '<div class="seg">' + [['off', tt.cometsOff], ['rare', tt.cometsRare], ['normal', tt.cometsNormal], ['often', tt.cometsOften]].map(function (o) {
+        return '<button ' + attr + '="' + o[0] + '"' + (cur === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
+      }).join('') + '</div>';
+    }
+    /* Trois niveaux de titres (Matt, 01/12) : rubrique (Astres, Objets volants), sous-rubrique (Ciel étoilé, Station
+       spatiale…), puis le réglage. Station et Hubble : Afficher, Apparence, Trajet passé, Trajet à venir. */
+    function sub(title, icon) { return '<h4 class="ssub2">' + U.esc(title) + (icon ? '<span class="ficon" aria-hidden="true">' + icon + '</span>' : '') + '</h4>'; }
+    function look(attrStyle, style, attrLabel, label, labelText, attrSize, size) {
+      return field(tt.look, '<div class="seg">' + [['dot', tt.issDot], ['icon', tt.issIcon]].map(function (o) {
+        return '<button ' + attrStyle + '="' + o[0] + '"' + (style === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
+      }).join('') + '<button ' + attrLabel + '="' + (label ? '0' : '1') + '"' + (label ? ' class="on"' : '') + '>' + U.esc(labelText) + '</button></div>' +
+        '<input type="range" class="vrange" ' + attrSize + '="1" min="0.5" max="3" step="0.1" value="' + size + '">' +
+        '<div class="vends"><span>' + U.esc(tt.sizeSmaller) + '</span><span>' + U.esc(tt.sizeBigger) + '</span></div>');
+    }
+    var issOn = M.issOn ? M.issOn() : true;
+    if (stab === 'fx') html +=
+      // ===== Astres
+      '<h3 class="ssub">' + U.esc(tt.grpAstres) + '</h3>' +
+      sub(tt.grpSky) +
       field(tt.starMotion, '<div class="seg">' + [['fixed', tt.smFixed], ['vslow', tt.smVslow], ['slow', tt.smSlow], ['normal', tt.smNormal]].map(function (o) {
         return '<button data-smot="' + o[0] + '"' + (kp.motion === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
       }).join('') + '</div><p class="about">' + U.esc(tt.starMotionHint) + '</p>', ic('stars')) +
@@ -129,25 +164,30 @@
       field(tt.milkyWay, yesNo('data-mway', M.milkyWayOn ? M.milkyWayOn() : true) +
         (M.milkyWayOn && M.milkyWayOn() ? '<input type="range" class="vrange" data-mwop="1" min="0.2" max="2" step="0.1" value="' + kp.mwA + '">' +
           '<div class="vends"><span>' + U.esc(tt.fainter) + '</span><span>' + U.esc(tt.brighter) + '</span></div>' : ''), ic('milkyway')) +
-      field(tt.constLines, yesNo('data-clines', M.constLinesOn ? M.constLinesOn() : false) + '<p class="about">' + U.esc(tt.constLinesHint) + '</p>', ic('constellations')) +
+      field(tt.constLines, yesNo('data-clines', M.constLinesOn ? M.constLinesOn() : false) + '<p class="about">' + U.esc(tt.constLinesHint) + '</p>' +
+        (M.constLinesOn && M.constLinesOn() && M.constPrefs ? constHTML(M.constPrefs()) : ''), ic('constellations')) +
       field(tt.aurora, yesNo('data-aur', M.auroraOn ? M.auroraOn() : true) + '<p class="about">' + U.esc(tt.auroraHint) + '</p>', ic('aurora')) +
-      field(tt.comets, '<div class="seg">' + [['off', tt.cometsOff], ['rare', tt.cometsRare], ['normal', tt.cometsNormal], ['often', tt.cometsOften]].map(function (o) {
-        return '<button data-comets="' + o[0] + '"' + (cf === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
-      }).join('') + '</div>' + (cf !== 'off' ? speedRange('comet', fp.speed.comet) : '') + '<p class="about">' + U.esc(tt.cometsHint) + '</p>', ic('comet')) +
+      sub(tt.grpSunMoon) +
       field(tt.eclipse, onOff('eclipse', fp.on.eclipse) + '<p class="about">' + U.esc(tt.eclipseHint) + (M.nextEclipse && M.nextEclipse() ? ' ' + U.esc(eclipseText(M.nextEclipse())) : '') + '</p>', ic('eclipse')) +
-      field(tt.flyers, '<div class="seg">' + [['off', tt.flyOff], ['rare', tt.flyRare], ['normal', tt.flyNormal], ['often', tt.flyOften]].map(function (o) {
-        return '<button data-flyf="' + o[0] + '"' + (fp.freq === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
-      }).join('') + '</div><p class="about">' + U.esc(tt.flyersHint) + '</p>', ic('flyers')) +
-      (fp.freq !== 'off' ? fp.ids.map(function (id) { return fxField(tt['fly_' + id], id, fp, true, tt['fly_' + id + 'Hint']); }).join('') : '') +
-      field(tt.iss, yesNo('data-iss', M.issOn ? M.issOn() : true) + '<p class="about">' + U.esc(tt.issHint) + '</p>' +
-        (M.issOn && M.issOn() ? '<div class="seg">' + [['dot', tt.issDot], ['icon', tt.issIcon]].map(function (o) {
-          return '<button data-isst="' + o[0] + '"' + (kp.issStyle === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
-        }).join('') + '<button data-issl="' + (kp.issLabel ? '0' : '1') + '"' + (kp.issLabel ? ' class="on"' : '') + '>' + U.esc(tt.issLabel) + '</button></div>' +
-        '<input type="range" class="vrange" data-issz="1" min="0.5" max="3" step="0.1" value="' + kp.issSize + '">' +
-        '<div class="vends"><span>' + U.esc(tt.sizeSmaller) + '</span><span>' + U.esc(tt.sizeBigger) + '</span></div>' : ''), ic('iss')) +
-      // Traces de l'orbite (Matt, 01/12) : passé et à venir, chacun activable, de 5 à 92 minutes (un tour complet).
-      (M.issOn && M.issOn() ? trailField(tt.issTrail, tt.issTrailHint, 'data-isstr', 'data-isspm', kp.issTrail, kp.issTrailMin, ic('trailPast')) +
-        trailField(tt.issNext, tt.issNextHint, 'data-issnx', 'data-issfm', kp.issNext, kp.issNextMin, ic('trailNext')) : '');
+      sub(tt.grpMeteors) +
+      field(tt.frequency, freqSeg('data-comets', cf) + '<p class="about">' + U.esc(tt.meteorsHint) + '</p>') +
+      (cf !== 'off' ? fxField(tt.comets, 'comet', fp, true, tt.cometHint) + fxField(tt.fly_meteor, 'meteor', fp, true, tt.fly_meteorHint) +
+        fxField(tt.fly_fireball, 'fireball', fp, true, tt.fly_fireballHint) : '') +
+      // ===== Objets volants
+      '<h3 class="ssub">' + U.esc(tt.grpFlyers) + '</h3>' +
+      sub(tt.grpIss, ic('iss')) +
+      field(tt.show, yesNo('data-iss', issOn) + '<p class="about">' + U.esc(tt.issHint) + '</p>') +
+      (issOn ? look('data-isst', kp.issStyle, 'data-issl', kp.issLabel, tt.issLabel, 'data-issz', kp.issSize) +
+        trailField(tt.pathPast, tt.issTrailHint, 'data-isstr', 'data-isspm', kp.issTrail, kp.issTrailMin, ic('trailPast'), 92) +
+        trailField(tt.pathNext, tt.issNextHint, 'data-issnx', 'data-issfm', kp.issNext, kp.issNextMin, ic('trailNext'), 92) : '') +
+      sub(tt.grpHst, ic('hubble')) +
+      field(tt.show, onOff('hubbleReal', fp.on.hubbleReal) + '<p class="about">' + U.esc(tt.hstHint) + '</p>') +
+      (fp.on.hubbleReal ? look('data-hsts', hp.style, 'data-hstl', hp.label, tt.hstLabel, 'data-hstz', hp.size) +
+        trailField(tt.pathPast, tt.hstTrailHint, 'data-hsttr', 'data-hstpm', hp.trail, hp.trailMin, ic('trailPast'), 94) +
+        trailField(tt.pathNext, tt.hstNextHint, 'data-hstnx', 'data-hstfm', hp.next, hp.nextMin, ic('trailNext'), 94) : '') +
+      sub(tt.grpPasses) +
+      field(tt.frequency, freqSeg('data-flyf', fp.freq) + '<p class="about">' + U.esc(tt.flyersHint) + '</p>') +
+      (fp.freq !== 'off' ? fp.ids.map(function (id) { return fxField(tt['fly_' + id], id, fp, true, tt['fly_' + id + 'Hint']); }).join('') : '');
     // ----- Application
     if (stab === 'app') html +=
       field(tt.comfort, '<p class="about">' + U.esc(tt.calibrationHint) + '</p>' +
@@ -184,13 +224,20 @@
         body.scrollTop = 0;
         return;
       }
-      var tp = e.target.closest('[data-tour], [data-osc], [data-savprev], [data-comets], [data-smot], [data-mway], [data-clines], [data-aur], [data-iss], [data-isst], [data-issl], [data-isstr], [data-issnx], [data-fx], [data-flyf]');
+      var tp = e.target.closest('[data-tour], [data-osc], [data-savprev], [data-comets], [data-smot], [data-mway], [data-clines], [data-aur], [data-iss], [data-isst], [data-issl], [data-isstr], [data-issnx], [data-fx], [data-flyf], [data-hsts], [data-hstl], [data-hsttr], [data-hstnx], [data-cmode], [data-cst], [data-cpick]');
       if (tp && SM.map) {
         // La feuille est redessinée à la même hauteur de défilement.
         var top = body.scrollTop;
         if (tp.hasAttribute('data-comets')) SM.map.setCometFreq(tp.getAttribute('data-comets'));
         else if (tp.hasAttribute('data-tour')) SM.map.setTour(tp.getAttribute('data-tour') === '1');
         else if (tp.hasAttribute('data-smot')) SM.map.setSkyValue('sm.starMotion', tp.getAttribute('data-smot'));
+        else if (tp.hasAttribute('data-cmode')) SM.map.setConstMode(tp.getAttribute('data-cmode'));
+        else if (tp.hasAttribute('data-cst')) SM.map.toggleConst(tp.getAttribute('data-cst'));
+        else if (tp.hasAttribute('data-cpick')) constOpen = !constOpen;
+        else if (tp.hasAttribute('data-hsts')) SM.map.setSkyValue('sm.hstStyle', tp.getAttribute('data-hsts'));
+        else if (tp.hasAttribute('data-hstl')) SM.map.setSkyValue('sm.hstLabel', tp.getAttribute('data-hstl') === '1' ? '1' : '0');
+        else if (tp.hasAttribute('data-hsttr')) SM.map.setSkyValue('sm.hstTrail', tp.getAttribute('data-hsttr') === '1' ? '1' : '0');
+        else if (tp.hasAttribute('data-hstnx')) SM.map.setSkyValue('sm.hstNext', tp.getAttribute('data-hstnx') === '1' ? '1' : '0');
         else if (tp.hasAttribute('data-fx')) { var kv = tp.getAttribute('data-fx').split(':'); SM.map.setFx(kv[0], kv[1] === '1'); }
         else if (tp.hasAttribute('data-flyf')) SM.map.setFlyFreq(tp.getAttribute('data-flyf'));
         else if (tp.hasAttribute('data-isst')) SM.map.setSkyValue('sm.issStyle', tp.getAttribute('data-isst'));
@@ -254,6 +301,22 @@
       if (r.hasAttribute('data-mwop') || r.hasAttribute('data-issz')) {
         var sk = r.hasAttribute('data-mwop') ? 'sm.mwOpacity' : 'sm.issSize';
         r.oninput = r.onchange = function () { if (SM.map && SM.map.setSkyValue) SM.map.setSkyValue(sk, parseFloat(r.value)); };
+        return;
+      }
+      if (r.hasAttribute('data-cevery')) {
+        var cl = r.nextElementSibling && r.nextElementSibling.querySelector('b'), EV = [5, 10, 15, 30, 60, 120, 240, 480, 720, 1440];
+        r.oninput = r.onchange = function () {
+          if (cl) cl.textContent = everyText(EV[+r.value]);
+          if (SM.map && SM.map.setConstEvery) SM.map.setConstEvery(+r.value);
+        };
+        return;
+      }
+      if (r.hasAttribute('data-hstz') || r.hasAttribute('data-hstpm') || r.hasAttribute('data-hstfm')) {
+        var hk = r.hasAttribute('data-hstz') ? 'sm.hstSize' : r.hasAttribute('data-hstpm') ? 'sm.hstTrailMin' : 'sm.hstNextMin', hl = r.nextElementSibling && r.nextElementSibling.querySelector('b');
+        r.oninput = r.onchange = function () {
+          if (hl) hl.textContent = r.value + ' min';
+          if (SM.map && SM.map.setSkyValue) SM.map.setSkyValue(hk, parseFloat(r.value));
+        };
         return;
       }
       if (r.hasAttribute('data-fxsp')) {
