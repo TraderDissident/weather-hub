@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.59.0 · 01/12/2026 · Modèles d'économiseur d'écran
+
+- Réglages › Général › Économiseur d'écran › Modèles : « Utiliser comme économiseur d'écran » enregistre sous un nom tout l'affichage et tous les réglages du moment (lieux, vue, étiquettes, tailles, couleurs, halos, animations, agréments). La liste permet de choisir le modèle que montre l'économiseur (ou « Comme dans le navigateur », le comportement d'avant), de le modifier, le remplacer par l'affichage actuel, le renommer ou le supprimer. Modifier un modèle met de côté les réglages du navigateur, charge le modèle et affiche une barre « Enregistrer le modèle · Annuler » ; dans les deux cas, les réglages du navigateur reviennent. L'économiseur applique le modèle choisi à son démarrage : ce que l'on fait ensuite dans le navigateur ne le touche plus.
+
 ## 1.58.5 · 01/12/2026 · Voie lactée : plus de cercle autour du pôle Sud
 
 - Une erreur de calcul dans la construction de la Voie lactée (contours qui passent de 180° à -180°) remplissait toute une couronne autour du pôle Sud céleste, à toutes les heures : un cercle presque parfait sous le globe. Le nuage est recalculé sur la sphère (1 756 points au lieu de 2 271) : la Voie lactée suit maintenant son vrai tracé.

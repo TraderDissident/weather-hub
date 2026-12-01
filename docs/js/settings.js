@@ -129,7 +129,8 @@
        et seulement dans l'économiseur ; l'aperçu permet de la voir sans lancer l'économiseur. */
     if (stab === 'general') html += '<h3 class="ssub">' + U.esc(tt.grpSaver) + '</h3>' +
       field(tt.osClock, yesNo('data-osc', M.osClockOn ? M.osClockOn() : false) + '<p class="about">' + U.esc(tt.osClockHint) + '</p>') +
-      field(tt.saverPreview, yesNo('data-savprev', M.saverPreview ? M.saverPreview() : false) + '<p class="about">' + U.esc(tt.saverPreviewHint) + '</p>');
+      field(tt.saverPreview, yesNo('data-savprev', M.saverPreview ? M.saverPreview() : false) + '<p class="about">' + U.esc(tt.saverPreviewHint) + '</p>') +
+      field(tt.mdlTitle, modelsHTML());
     // ----- Nuit
     if (stab === 'general') html += '<h3 class="ssub">' + U.esc(tt.grpNight) + '</h3>' + field(tt.veil, seg('veil', [['off', tt.off], ['auto', tt.auto], ['hours', tt.hours]], s.veil));
     if (stab === 'general' && s.veil === 'hours') {
@@ -521,7 +522,144 @@
     if (ub && !ub.disabled) SM.update.forceIfNewer();
     var bk = e.target.closest && e.target.closest('[data-bk]');
     if (bk) openBackup(bk.getAttribute('data-bk'));
+    var mb = e.target.closest && e.target.closest('[data-mdl]');
+    if (mb && !mb.disabled) mdlAction(mb.getAttribute('data-mdl'), mb.getAttribute('data-id'));
   });
+
+  /* ---------- modèles d'économiseur (Matt, 01/12) ----------
+     « Utiliser comme économiseur d'écran » enregistre sous un nom TOUT l'affichage et tous les réglages du moment
+     (lieux, vue, ville, plein écran, étiquettes, tailles, couleurs, halos, animations, agréments…), dans
+     sm.saverModels = { active, list: [{ id, name, at, data }] }. L'économiseur (Web Saver) applique le modèle choisi
+     au démarrage (store.js) ; « Comme dans le navigateur » garde le comportement d'avant.
+     Modifier un modèle : les réglages du navigateur sont mis de côté (sm.saverEdit), le modèle est chargé, une barre en
+     bas de l'écran propose Enregistrer ou Annuler ; dans les deux cas, les réglages du navigateur reviennent. */
+  var MDL_SKIP = /^sm\.(w\.|log|alive|mapSize|saverModels|saverEdit)/;
+  function mdlSnapshot() {
+    var d = {};
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf('sm.') === 0 && !MDL_SKIP.test(k)) d[k] = localStorage.getItem(k);
+    }
+    return d;
+  }
+  function mdlRestore(d) {
+    var drop = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf('sm.') === 0 && !MDL_SKIP.test(k)) drop.push(k);
+    }
+    drop.forEach(function (k) { localStorage.removeItem(k); });
+    Object.keys(d || {}).forEach(function (k) { if (typeof d[k] === 'string') localStorage.setItem(k, d[k]); });
+  }
+  function mdlAll() {
+    var m = null;
+    try { m = JSON.parse(localStorage.getItem('sm.saverModels') || 'null'); } catch (e) { m = null; }
+    return m && m.list ? m : { active: null, list: [] };
+  }
+  function mdlSave(m) {
+    try { localStorage.setItem('sm.saverModels', JSON.stringify(m)); return true; } catch (e) { window.alert(t().mdlFull); return false; }
+  }
+  function mdlEditing() { try { return JSON.parse(localStorage.getItem('sm.saverEdit') || 'null'); } catch (e) { return null; } }
+  function mdlFind(m, id) { return m.list.filter(function (x) { return x.id === id; })[0]; }
+  // Résumé d'un modèle : vue, nombre de lieux, date.
+  function mdlSummary(x) {
+    var tt = t(), d = x.data || {}, mode = 'place', v, n = 0;
+    try { mode = JSON.parse(d['sm.mode'] || '"place"'); } catch (e) { mode = 'place'; }
+    try { n = (JSON.parse(d['sm.places'] || '[]') || []).length; } catch (e) { n = 0; }
+    if (mode === 'map') v = (d['sm.mapView'] === 'globe' ? tt.viewGlobe : tt.viewMap) + (d['sm.mapFull'] === '1' ? ' ' + tt.mdlFullTag : '');
+    else v = mode === 'list' ? tt.allPlaces : tt.cityView;
+    var at = new Date(x.at), when = at.getDate() + '/' + U.pad(at.getMonth() + 1) + ' ' + U.pad(at.getHours()) + ':' + U.pad(at.getMinutes());
+    return v + ' · ' + tt.mdlPlaces.replace('%1', n) + ' · ' + when;
+  }
+  function modelsHTML() {
+    var tt = t(), m = mdlAll(), ed = mdlEditing();
+    var row = function (id, name, sub, on, btns) {
+      return '<div class="mrow' + (on ? ' on' : '') + '"><div class="mtxt"><b>' + U.esc(name) + '</b><small>' + U.esc(sub) + '</small></div>' +
+        '<div class="mbtns"><button data-mdl="pick" data-id="' + id + '"' + (on ? ' class="on"' : '') + '>' + U.esc(on ? '✓ ' + tt.mdlPicked : tt.mdlPick) + '</button>' + (btns || '') + '</div></div>';
+    };
+    var h = '<p class="about">' + U.esc(tt.mdlHint) + '</p>' +
+      '<div class="btnrow"><button class="btn" data-mdl="new"' + (ed ? ' disabled' : '') + '>' + U.esc(tt.mdlUse) + '</button></div>' +
+      '<div class="mlist">' + row('', tt.mdlBrowser, tt.mdlBrowserHint, !m.active);
+    m.list.forEach(function (x) {
+      var mine = ed && ed.id === x.id, off = ed ? ' disabled' : '';
+      h += row(x.id, x.name + (mine ? ' · ' + tt.mdlEditingShort : ''), mdlSummary(x), m.active === x.id,
+        '<button data-mdl="edit" data-id="' + x.id + '"' + off + '>' + U.esc(tt.mdlEdit) + '</button>' +
+        '<button data-mdl="replace" data-id="' + x.id + '"' + off + '>' + U.esc(tt.mdlReplace) + '</button>' +
+        '<button data-mdl="rename" data-id="' + x.id + '">' + U.esc(tt.mdlRename) + '</button>' +
+        '<button data-mdl="del" data-id="' + x.id + '"' + (mine ? ' disabled' : '') + '>' + U.esc(tt.mdlDelete) + '</button>');
+    });
+    return h + '</div>';
+  }
+  function mdlDefaultName() {
+    var tt = t(), x = { at: Date.now(), data: mdlSnapshot() };
+    return mdlSummary(x).split(' · ').slice(0, 2).join(' · ');
+  }
+  function mdlAction(act, id) {
+    var tt = t(), m = mdlAll(), x = id ? mdlFind(m, id) : null, name;
+    if (act === 'new') {
+      name = window.prompt(tt.mdlName, mdlDefaultName());
+      if (name === null) return;
+      name = name.trim() || mdlDefaultName();
+      var nid = 'm' + Date.now().toString(36);
+      m.list.push({ id: nid, name: name, at: Date.now(), data: mdlSnapshot() });
+      m.active = nid;
+      if (mdlSave(m)) SM.app.toast(tt.mdlSaved.replace('%1', name));
+    } else if (act === 'pick') {
+      m.active = x ? x.id : null;
+      mdlSave(m);
+    } else if (!x) {
+      return;
+    } else if (act === 'replace') {
+      if (!window.confirm(tt.mdlReplaceQ.replace('%1', x.name))) return;
+      x.data = mdlSnapshot(); x.at = Date.now();
+      if (mdlSave(m)) SM.app.toast(tt.mdlSaved.replace('%1', x.name));
+    } else if (act === 'rename') {
+      name = window.prompt(tt.mdlName, x.name);
+      if (name === null || !name.trim()) return;
+      x.name = name.trim();
+      mdlSave(m);
+    } else if (act === 'del') {
+      if (!window.confirm(tt.mdlDeleteQ.replace('%1', x.name))) return;
+      m.list = m.list.filter(function (y) { return y.id !== x.id; });
+      if (m.active === x.id) m.active = null;
+      mdlSave(m);
+    } else if (act === 'edit') {
+      if (mdlEditing()) return;
+      // Les réglages du navigateur sont mis de côté avant de charger le modèle ; ils reviennent à la fin.
+      try { localStorage.setItem('sm.saverEdit', JSON.stringify({ id: x.id, backup: mdlSnapshot() })); } catch (e) { window.alert(tt.mdlFull); return; }
+      mdlRestore(x.data);
+      location.reload();
+      return;
+    }
+    refresh();
+  }
+  // Barre de modification d'un modèle, en bas de l'écran, sur toutes les vues (jamais dans l'économiseur).
+  function mdlBar() {
+    var ed = mdlEditing(), old = document.getElementById('mdlbar');
+    if (old) old.parentNode.removeChild(old);
+    document.body.classList.toggle('mdledit', !!ed);
+    if (!ed || window.__websaver) return;
+    var tt = t(), x = mdlFind(mdlAll(), ed.id);
+    var bar = document.createElement('div');
+    bar.id = 'mdlbar';
+    bar.innerHTML = '<span>' + U.esc(tt.mdlEditing.replace('%1', x ? x.name : '?')) + '</span>' +
+      '<button data-mb="save">' + U.esc(tt.mdlSaveBtn) + '</button><button data-mb="cancel">' + U.esc(tt.mdlCancel) + '</button>';
+    bar.onclick = function (e) {
+      var b = e.target.closest('[data-mb]');
+      if (!b) return;
+      var m = mdlAll(), y = mdlFind(m, ed.id);
+      if (b.getAttribute('data-mb') === 'save') {
+        if (y) { y.data = mdlSnapshot(); y.at = Date.now(); if (!mdlSave(m)) return; }
+      } else if (!window.confirm(tt.mdlCancelQ.replace('%1', y ? y.name : '?'))) return;
+      mdlRestore(ed.backup);
+      localStorage.removeItem('sm.saverEdit');
+      location.reload();
+    };
+    document.body.appendChild(bar);
+  }
+  // Après le démarrage de l'app (A.init, qui fixe la langue) : setTimeout passe après tous les DOMContentLoaded.
+  function mdlLater() { setTimeout(mdlBar, 0); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mdlLater); else mdlLater();
 
   /* ---------- sauvegarde : export et import ---------- */
   /* Tout ce qui est propre à Matt : lieux et leur ordre, lieu de démarrage, réglages, blocs de détails, vue, réglages
@@ -531,7 +669,7 @@
     var out = [];
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i);
-      if (k && k.indexOf('sm.') === 0 && !/^sm\.(w\.|log|alive|mapSize|dotScale)/.test(k)) out.push(k);
+      if (k && k.indexOf('sm.') === 0 && !/^sm\.(w\.|log|alive|mapSize|dotScale|saverEdit)/.test(k)) out.push(k);
     }
     return out.sort();
   }
@@ -604,6 +742,7 @@
   }
 
   function refresh() {
+    if (document.getElementById('mdlbar')) mdlBar();   // langue changée : la barre de modification suit
     if (!curBody || (SM.app.sheet !== 'settings' && SM.app.sheet !== 'diag')) return;
     var top = curBody.scrollTop;
     if (curKind === 's' && SM.app.sheet === 'settings') bindSettings(curBody);

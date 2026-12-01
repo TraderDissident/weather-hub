@@ -15,6 +15,28 @@
 
   var S = {};
 
+  /* Modèles d'économiseur (Matt, 01/12). Web Saver pose window.__websaver avant nos scripts, après avoir recopié toutes
+     les clés « sm. » du profil Comet. Si un modèle est choisi (Réglages › Général › Économiseur d'écran), la page de
+     l'économiseur prend ses réglages à la place de ceux du navigateur : on navigue librement dans Comet sans toucher
+     l'économiseur. Sans modèle choisi : comme avant, l'affichage du navigateur. Ne touche jamais au navigateur. */
+  (function () {
+    if (!window.__websaver) return;
+    try {
+      localStorage.removeItem('sm.saverEdit');
+      var m = JSON.parse(localStorage.getItem('sm.saverModels') || 'null');
+      var cur = m && m.active && (m.list || []).filter(function (x) { return x.id === m.active; })[0];
+      if (!cur || !cur.data) return;
+      var drop = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('sm.') === 0 && !/^sm\.(w\.|log|alive|mapSize|saverModels|saverEdit)/.test(k)) drop.push(k);
+      }
+      drop.forEach(function (k) { localStorage.removeItem(k); });
+      Object.keys(cur.data).forEach(function (k) { if (typeof cur.data[k] === 'string') localStorage.setItem(k, cur.data[k]); });
+      window.__websaverModel = cur.name;
+    } catch (e) { /* stockage indisponible : affichage du navigateur */ }
+  })();
+
   S.places = function () {
     var p = read('sm.places', null);
     if (!p || !p.length) p = SM.DEFAULT_PLACES.slice();
