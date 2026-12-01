@@ -611,6 +611,18 @@
   }
   A.viewButtons = viewButtons;
   A.showView = function (m) { if (A.mode !== m) setMode(m); };
+  /* Simulation du ciel (Réglages › Agréments visuels ▶ / ■, Diagnostic › Démo · Ciel) : le globe passe derrière la
+     feuille, qui reste ouverte (le code de la carte est chargé au besoin). id : l'élément à ajouter ou retirer ;
+     'all' : tout défiler. */
+  A.sim = function (id) {
+    var go = function () {
+      if (A.mode !== 'map') { try { localStorage.setItem('sm.mapView', 'globe'); } catch (err) { /* rien */ } A.showView('map'); }
+      else SM.map.setView('globe');
+      viewButtons();
+      if (id === 'all') SM.map.simAll(); else SM.map.simToggle(id);
+    };
+    if (SM.map) go(); else loadMapCode().then(go, function () { /* hors ligne */ });
+  };
   A.toggleMap = function () { setMode(A.mode === 'map' ? 'place' : 'map'); };
   A.rerender = function () { render(0); };
   A.toggleList = function () { setMode(A.mode === 'list' ? 'place' : 'list'); };

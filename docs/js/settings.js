@@ -68,9 +68,17 @@
     return '<input type="range" class="vrange" data-fxsp="' + id + '" min="0.25" max="3" step="0.25" value="' + (v || 1) + '">' +
       '<div class="vends"><span>' + U.esc(tt.slowerN) + '</span><span>' + U.esc(tt.fasterN) + '</span></div>';
   }
+  // Bouton ▶ : voir l'élément tout de suite (démo du ciel), sans attendre sa fréquence.
+  var PLAYABLE = { comet: 1, meteor: 1, fireball: 1, ufo: 1, sputnik: 1, rocket: 1, voyager: 1 };
+  function simOn(id) { return !!(SM.map && SM.map.simHas && SM.map.simHas(id)); }
+  function playBtn(id) {
+    var on = simOn(id), txt = on ? '■ ' + t().simItemStop : '▶ ' + t().demoSee;
+    return '<button class="fplay' + (on ? ' on' : '') + '" data-play="' + id + '">' + U.esc(txt) + '</button>';
+  }
   function fxField(label, id, fp, speed, hint) {
     var on = fp.on[id] !== false;
-    return field(label, onOff(id, on) + (on && speed ? speedRange(id, fp.speed[id]) : '') + (hint ? '<p class="about">' + U.esc(hint) + '</p>' : ''), ic(id));
+    var row = PLAYABLE[id] ? '<div class="playrow">' + onOff(id, on) + playBtn(id) + '</div>' : onOff(id, on);
+    return field(label, row + (on && speed ? speedRange(id, fp.speed[id]) : '') + (hint ? '<p class="about">' + U.esc(hint) + '</p>' : ''), ic(id));
   }
   function eclipseText(e) {
     var tt = t(), d = new Date(e.T), m = tt.months[d.getMonth()];
@@ -92,6 +100,7 @@
       '<input type="range" class="vrange" data-cevery="1" min="0" max="9" step="1" value="' + c.every + '">' +
       '<div class="vends"><span>5 min</span><b>' + U.esc(everyText(c.everyMin)) + '</b><span>24 h</span></div>' +
       '<p class="about">' + U.esc(tt.constRandomHint.replace('{n}', c.count).replace('{t}', everyText(c.everyMin)).replace('{k}', Math.ceil(c.chosen.length / c.count))) + '</p>';
+    if (c.mode === 'random' && c.chosen.length >= 2) h += '<div class="btnrow"><button class="btn" data-cnext="1">▶ ' + U.esc(tt.constNext) + '</button></div>';
     h += '<button class="btn cpick" data-cpick="1">' + U.esc(tt.constPick) + ' · ' + c.chosen.length + ' ' + U.esc(tt.of) + ' ' + c.ids.length + (constOpen ? ' ▴' : ' ▾') + '</button>';
     if (constOpen) h += '<div class="cchips"><button class="call" data-call="1">' + U.esc(tt.constAll) + '</button><button class="call" data-call="0">' + U.esc(tt.constNone) + '</button>' +
       c.ids.map(function (k, i) {
@@ -176,7 +185,11 @@
         (M.constLinesOn && M.constLinesOn() && M.constPrefs ? constHTML(M.constPrefs()) : ''), ic('constellations')) +
       field(tt.aurora, yesNo('data-aur', M.auroraOn ? M.auroraOn() : true) + '<p class="about">' + U.esc(tt.auroraHint) + '</p>', ic('aurora')) +
       sub(tt.grpSunMoon) +
-      field(tt.eclipse, onOff('eclipse', fp.on.eclipse) + '<p class="about">' + U.esc(tt.eclipseHint) + (M.nextEclipse && M.nextEclipse() ? ' ' + U.esc(eclipseText(M.nextEclipse())) : '') + '</p>', ic('eclipse')) +
+      field(tt.eclipse, onOff('eclipse', fp.on.eclipse) + '<p class="about">' + U.esc(tt.eclipseHint) + (M.nextEclipse && M.nextEclipse() ? ' ' + U.esc(eclipseText(M.nextEclipse())) : '') + '</p>' +
+        '<p class="vlabel">' + U.esc(tt.eclDemo) + '</p><div class="btnrow">' + [['A', tt.eclShowA], ['T', tt.eclShowT], ['P', tt.eclShowP]].map(function (o) {
+          var on = simOn('eclipse:' + o[0]);
+          return '<button class="btn' + (on ? ' simon' : '') + '" data-play="eclipse:' + o[0] + '">' + (on ? '■ ' : '▶ ') + U.esc(o[1]) + '</button>';
+        }).join('') + '</div>', ic('eclipse')) +
       sub(tt.grpMeteors) +
       field(tt.frequency, freqSeg('data-comets', cf) + '<p class="about">' + U.esc(tt.meteorsHint) + '</p>') +
       (cf !== 'off' ? fxField(tt.comets, 'comet', fp, true, tt.cometHint) + fxField(tt.fly_meteor, 'meteor', fp, true, tt.fly_meteorHint) +
@@ -217,7 +230,9 @@
     return v;
   }
 
+  var curBody = null, curKind = '';
   function bindSettings(body) {
+    curBody = body; curKind = 's';
     body.innerHTML = settingsHTML();
     showLatest();
     /* Barre d'onglets immobile (Matt, 01/12 : « tous les titres des onglets bougent selon la sélection ») : la feuille
@@ -242,7 +257,9 @@
         body.scrollTop = 0;
         return;
       }
-      var tp = e.target.closest('[data-tour], [data-osc], [data-savprev], [data-comets], [data-smot], [data-mway], [data-clines], [data-aur], [data-iss], [data-isst], [data-issl], [data-isstr], [data-issnx], [data-fx], [data-flyf], [data-hsts], [data-hstl], [data-hsttr], [data-hstnx], [data-cmode], [data-cst], [data-cpick], [data-call]');
+      var pl = e.target.closest('[data-play]');
+      if (pl) { e.preventDefault(); SM.app.sim(pl.getAttribute('data-play')); return; }
+      var tp = e.target.closest('[data-tour], [data-osc], [data-savprev], [data-comets], [data-smot], [data-mway], [data-clines], [data-aur], [data-iss], [data-isst], [data-issl], [data-isstr], [data-issnx], [data-fx], [data-flyf], [data-hsts], [data-hstl], [data-hsttr], [data-hstnx], [data-cmode], [data-cst], [data-cpick], [data-call], [data-cnext]');
       if (tp && SM.map) {
         // La feuille est redessinée à la même hauteur de défilement.
         var top = body.scrollTop;
@@ -252,6 +269,7 @@
         else if (tp.hasAttribute('data-cmode')) SM.map.setConstMode(tp.getAttribute('data-cmode'));
         else if (tp.hasAttribute('data-cst')) SM.map.toggleConst(tp.getAttribute('data-cst'));
         else if (tp.hasAttribute('data-cpick')) constOpen = !constOpen;
+        else if (tp.hasAttribute('data-cnext')) SM.map.constNext();
         else if (tp.hasAttribute('data-call')) SM.map.setConstAll(tp.getAttribute('data-call') === '1');
         else if (tp.hasAttribute('data-hsts')) SM.map.setSkyValue('sm.hstStyle', tp.getAttribute('data-hsts'));
         else if (tp.hasAttribute('data-hstl')) SM.map.setSkyValue('sm.hstLabel', tp.getAttribute('data-hstl') === '1' ? '1' : '0');
@@ -395,10 +413,21 @@
         var on = (k === 'reel' && !demo.weather) || demo.weather === k;
         return '<button data-v="' + k + '"' + (on ? ' class="on"' : '') + '>' + tt.demoWeathers[k] + '</button>';
       }).join('') + '</div>') +
+      // Démo du ciel : chaque élément tout de suite, ou tous les éléments allumés l'un après l'autre.
+      field(tt.demo + ' · ' + tt.demoSky, '<div class="btnrow">' + [['comet', tt.comets], ['meteor', tt.fly_meteor], ['fireball', tt.fly_fireball], ['ufo', tt.fly_ufo],
+        ['sputnik', tt.fly_sputnik], ['rocket', tt.fly_rocket], ['voyager', tt.fly_voyager]].map(function (o) {
+          var on = simOn(o[0]);
+          return '<button class="btn' + (on ? ' simon' : '') + '" data-sky="' + o[0] + '">' + (on ? '■ ' : '▶ ') + U.esc(o[1]) + '</button>';
+        }).join('') + [['A', tt.eclShowA], ['T', tt.eclShowT], ['P', tt.eclShowP]].map(function (o) {
+          var on = simOn('eclipse:' + o[0]);
+          return '<button class="btn' + (on ? ' simon' : '') + '" data-sky="eclipse:' + o[0] + '">' + (on ? '■ ' : '▶ ') + U.esc(tt.eclipseShort) + ' ' + U.esc(o[1].toLowerCase()) + '</button>';
+        }).join('') + '</div><div class="btnrow"><button class="btn" data-skyall="' + (SM.map && SM.map.simOn() ? '0' : '1') + '">' +
+        U.esc(SM.map && SM.map.simOn() ? '■ ' + tt.simStop : '▶ ' + tt.demoAll) + '</button></div><p class="about">' + U.esc(tt.demoSkyHint) + '</p>') +
       '<div class="btnrow"><button class="btn" data-x="log">' + tt.openLog + ' (' + d.count() + ')</button><button class="btn" data-x="reload">' + tt.reload + '</button></div>';
   }
 
   function bindDiag(body) {
+    curBody = body; curKind = 'd';
     body.innerHTML = diagHTML();
     body.onclick = function (e) {
       var b = e.target.closest('[data-demo] button');
@@ -407,6 +436,14 @@
         if (which === 'time') SM.app.setDemo({ time: v === 'reel' || v === 'cycle' ? null : v, cycle: v === 'cycle' });
         else SM.app.setDemo({ weather: v === 'reel' ? null : v });
         bindDiag(body);
+        return;
+      }
+      var sk = e.target.closest('[data-sky]');
+      if (sk) { SM.app.sim(sk.getAttribute('data-sky')); return; }
+      var sa = e.target.closest('[data-skyall]');
+      if (sa) {
+        if (sa.getAttribute('data-skyall') === '1') SM.app.sim('all');
+        else if (SM.map) SM.map.simStop();
         return;
       }
       var x = e.target.closest('[data-x]');
@@ -554,5 +591,12 @@
     });
   }
 
-  SM.settings = { open: bindSettings, openDiag: bindDiag, copyText: copyText };
+  function refresh() {
+    if (!curBody || (SM.app.sheet !== 'settings' && SM.app.sheet !== 'diag')) return;
+    var top = curBody.scrollTop;
+    if (curKind === 's' && SM.app.sheet === 'settings') bindSettings(curBody);
+    else if (curKind === 'd' && SM.app.sheet === 'diag') bindDiag(curBody);
+    curBody.scrollTop = top;
+  }
+  SM.settings = { open: bindSettings, openDiag: bindDiag, copyText: copyText, refresh: refresh };
 })();

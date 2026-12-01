@@ -427,6 +427,17 @@ svg.wx.big { width: 5.6rem; height: 5.6rem; }
 /* Image de l'élément réglé, à côté de son nom (Réglages › Globe › Agréments visuels). */
 .field > label .ficon { display: inline-block; vertical-align: middle; width: 2.6rem; height: 1.6rem; margin: -.35rem 0 0 .6rem; }
 .field > label .ficon svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* ▶ Voir : au bout de la ligne Oui / Non, pour voir l'élément tout de suite (démo du ciel). */
+.playrow { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; }
+.playrow .seg { margin: 0; }
+/* Simulation : ■ Arrêter sur l'élément ajouté ; bouton d'arrêt de toute la simulation, en bas de l'écran, au-dessus
+   du globe et des feuilles (on peut fermer les réglages pour voir le rendu). */
+.fplay.on, .btn.simon { color: #0d1424; background: #fff; }
+.simstop { position: fixed; left: 50%; bottom: calc(1.2rem + env(safe-area-inset-bottom)); z-index: 60; -webkit-transform: translateX(-50%); transform: translateX(-50%);
+  padding: .75rem 1.3rem; border: 0; border-radius: 1.6rem; font: inherit; font-size: .95rem; font-weight: 600; white-space: nowrap;
+  color: #0d1424; background: #fff; box-shadow: 0 .4rem 1.4rem rgba(0, 0, 0, .55); }
+.fplay { -webkit-flex: none; flex: none; margin-left: .8rem; padding: .5rem 1rem; border: 0; border-radius: 1.2rem; font: inherit; font-size: .9rem; white-space: nowrap;
+  color: #fff; background: rgba(120, 150, 220, .28); }
 .seg { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
 .seg button { margin: 0 .45rem .45rem 0; padding: .5rem .95rem; border-radius: 1.2rem; background: rgba(255, 255, 255, .08); border: 1px solid var(--line); font-size: .92rem; }
 /* Le tag choisi garde exactement sa largeur : un vrai gras l'élargissait et faisait passer les suivants à la ligne.

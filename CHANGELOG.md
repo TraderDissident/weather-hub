@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.58.0 · 01/12/2026 · Démo du ciel : voir tout de suite
+
+- Agréments visuels : bouton ▶ Voir à côté de chaque élément animé (comète, étoile filante, rentrée, ovni, Spoutnik, fusée, Voyager), éclipse de démonstration de 20 s (annulaire, totale, partielle), « Suivantes » pour les constellations en aléatoire ; Diagnostic › Démo · Ciel : chaque élément, et « Tout défiler » en boucle jusqu'à l'arrêt. Rien n'est enregistré.
+
 ## 1.57.4 · 01/12/2026 · Hubble · une seule fois, à sa vraie position
 
 - Le télescope Hubble ne fait plus partie des passages au hasard : il n'est plus montré qu'à sa vraie position (Objets volants › Télescope Hubble).

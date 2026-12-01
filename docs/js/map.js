@@ -678,7 +678,10 @@
       var ms = SM.app.nowMs();
       space.sun = SM.astro.subSolar(ms); space.moon = SM.astro.subLunar(ms);
     }
-    var a = spaceXY(space.sun, R), b = spaceXY(space.moon, R), ms2 = eclipsePlace(a, b, R);
+    var a = spaceXY(space.sun, R), b = spaceXY(space.moon, R);
+    // Éclipse de démonstration : le Soleil dans le coin libre, quelle que soit sa vraie place.
+    if (eclTest && eclTest.place) { a = { x: eclTest.place[0], y: eclTest.place[1] }; b = { x: a.x + 9999, y: a.y }; }
+    var ms2 = eclipsePlace(a, b, R);
     st.spC = [cx, cy];
     spacePut(st.gsun, cx + a.x, cy + a.y, st.spSun / 2, '');
     // Direction du soleil vue d'ici : la même que celle qui éclaire le globe.
@@ -1769,7 +1772,7 @@
   function cometPass(force) {
     if (!force) cometLater();
     if (comet.el || !st.root || st.view !== 'globe' || !SM.globe.active() || document.hidden || SM.app.mapHidden) return;
-    if (SM.app.settings.motion === 'off' || cometFreq() === 'off') return;
+    if (SM.app.settings.motion === 'off' || (!force && cometFreq() === 'off')) return;
     if (!force && (!laneFree() || fly.el)) { clearTimeout(comet.t); comet.t = setTimeout(cometPass, Math.max(lane.until - Date.now(), 0) + 2500); return; }
     var W = st.box.clientWidth, H = st.box.clientHeight, gk = st.gk || 1;
     if (W < 200 || H < 200) return;
@@ -2073,7 +2076,7 @@
     if (!e) return null;
     var f = (now - e.T) / W;
     if (Math.abs(f) >= 1) { if (e === eclTest) eclTest = null; return null; }
-    return { f: f, mag: e.mag, central: e.type !== 'P', ms: now };
+    return { f: f, mag: e.mag, central: e.type !== 'P', ms: now, u: e.u };
   }
   function nextEclipse() {
     var now = SM.app.nowMs();
@@ -2091,9 +2094,13 @@
     if (e) {
       var s = e.central ? e.mag * rs / rm : 1;
       // Sens du vrai mouvement de la lune par rapport au soleil, vu d'ici : une heure plus tard.
-      var t1 = e.ms + 3600000, a1 = spaceXY(SM.astro.subSolar(t1), R), b1 = spaceXY(SM.astro.subLunar(t1), R);
-      var ux = (b1.x - a1.x) - (b.x - a.x), uy = (b1.y - a1.y) - (b.y - a.y), ul = Math.sqrt(ux * ux + uy * uy) || 1;
-      ux /= ul; uy /= ul;
+      var ux, uy;
+      if (e.u) { ux = e.u[0]; uy = e.u[1]; } else {
+        var t1 = e.ms + 3600000, a1 = spaceXY(SM.astro.subSolar(t1), R), b1 = spaceXY(SM.astro.subLunar(t1), R);
+        ux = (b1.x - a1.x) - (b.x - a.x); uy = (b1.y - a1.y) - (b.y - a.y);
+        var ul = Math.sqrt(ux * ux + uy * uy) || 1;
+        ux /= ul; uy /= ul;
+      }
       var along = e.f * (rs + rm * s) * 1.15, perp = e.central ? rs * 0.05 : Math.max(0, rs + rm * s - e.mag * 2 * rs);
       b.x = a.x + ux * along - uy * perp; b.y = a.y + uy * along + ux * perp;
       // Totalité : le disque du soleil entièrement caché ; la couronne s'allume.
@@ -2368,6 +2375,87 @@
     try { localStorage.setItem('sm.constEvery', String(i)); } catch (e) { /* rien */ }
     constApply(true);
   };
+  /* Simulation du ciel (Matt, 01/12) : ▶ ajoute un élément (comète, ovni, éclipse totale…) à la simulation, ■ l'en
+     retire. Les éléments ajoutés passent l'un après l'autre, en boucle, sans attendre leur fréquence ; les réglages
+     peuvent rester ouverts ou être fermés pour voir le globe. Tant qu'elle tourne, un bouton « ■ Arrêter la
+     simulation » reste en bas de l'écran. Rien n'est enregistré : un rechargement l'arrête aussi. L'éclipse de
+     simulation dure 20 s, le Soleil placé dans le coin libre en haut à droite du globe, la Lune venant de la gauche. */
+  var sim = { set: [], t: 0, i: 0, btn: null };
+  var DEMO_IDS = ['comet', 'meteor', 'fireball', 'ufo', 'sputnik', 'rocket', 'voyager', 'eclipse:T'];
+  function demoReady() { return !!st.root && st.view === 'globe' && SM.globe.active(); }
+  function demoRun(id) {
+    if (!demoReady()) return 0;
+    var kind = id.split(':')[0];
+    if (kind === 'eclipse') return eclipseDemo(id.split(':')[1] || 'T');
+    if (SM.app.settings.motion === 'off') { SM.app.toast(SM.i18n.t().demoMotionOff); return 0; }
+    // Ce qui passe déjà s'efface : l'élément part tout de suite.
+    [comet.el, fly.el].forEach(function (el) { if (el && el.parentNode) el.parentNode.removeChild(el); });
+    comet.el = null; fly.el = null;
+    if (kind === 'comet') { cometPass(true); return 3000; }
+    flyPass(kind);
+    return { meteor: 1500, fireball: 4000, rocket: 6000, ufo: 9000, sputnik: 11000, voyager: 14000 }[kind] || 8000;
+  }
+  function eclipseDemo(type) {
+    var c = st.spC || [st.w / 2, st.h / 2], R = SM.globe.radius(), vx = st.w - c[0], vy = -c[1], cd = Math.sqrt(vx * vx + vy * vy) || 1;
+    var d = Math.max(R * 1.45, (R * 1.32 + cd * 0.82) / 2), mag = { A: 0.93, T: 1.05, P: 0.6 }[type] || 1.05;
+    // Départ juste à l'intérieur de la fenêtre : au bord exact, le premier dessin (même milliseconde) la croyait finie.
+    eclTest = { T: Date.now() + 9700, W: 10000, type: type, mag: mag, u: [0.97, 0.24], place: [vx / cd * d, vy / cd * d] };
+    placeOnGlobe(true);
+    return 21000;
+  }
+  function simStep() {
+    clearTimeout(sim.t); sim.t = 0;
+    if (!sim.set.length) return;
+    var id = sim.set[sim.i % sim.set.length];
+    sim.i++;
+    // Globe pas encore prêt (il vient de s'ouvrir) : on réessaie un peu plus tard, sans sauter l'élément.
+    var ms = demoReady() ? demoRun(id) : 0;
+    if (!ms) sim.i--;
+    sim.t = setTimeout(simStep, ms ? ms + 1500 : 800);
+  }
+  function simButton() {
+    var tt = SM.i18n.t();
+    if (!sim.set.length) { if (sim.btn && sim.btn.parentNode) sim.btn.parentNode.removeChild(sim.btn); sim.btn = null; return; }
+    if (!sim.btn) {
+      sim.btn = document.createElement('button');
+      sim.btn.className = 'simstop';
+      sim.btn.onclick = function () { M.simStop(); };
+      document.body.appendChild(sim.btn);
+    }
+    sim.btn.textContent = '■ ' + tt.simStop + ' · ' + sim.set.length;
+  }
+  function simChanged() {
+    simButton();
+    if (SM.settings && SM.settings.refresh) SM.settings.refresh();
+  }
+  M.simHas = function (id) { return sim.set.indexOf(id) >= 0; };
+  M.simOn = function () { return sim.set.length > 0; };
+  M.simToggle = function (id) {
+    var k = sim.set.indexOf(id);
+    if (k >= 0) sim.set.splice(k, 1);
+    else {
+      sim.set.push(id);
+      // Le nouvel élément passe tout de suite, puis la boucle reprend.
+      sim.i = sim.set.length - 1;
+      clearTimeout(sim.t); sim.t = setTimeout(simStep, demoReady() ? 300 : 1500);
+    }
+    if (!sim.set.length) { clearTimeout(sim.t); sim.t = 0; }
+    simChanged();
+  };
+  // Tout défiler : tous les éléments allumés.
+  M.simAll = function () {
+    sim.set = DEMO_IDS.filter(function (k) { return onPref(k.split(':')[0], true); });
+    sim.i = 0;
+    clearTimeout(sim.t); sim.t = setTimeout(simStep, demoReady() ? 300 : 1500);
+    simChanged();
+  };
+  M.simStop = function () {
+    sim.set = []; clearTimeout(sim.t); sim.t = 0;
+    if (eclTest && eclTest.place) { eclTest = null; placeOnGlobe(true); }
+    simChanged();
+  };
+  M.constNext = function () { constRandom(true); constApply(true); };
+
   M.fxPrefs = function () {
     var on = {}, sp = {};
     ['twinkle', 'eclipse', 'hubbleReal'].concat(METEOR_IDS, FLY_IDS).forEach(function (k) { on[k] = onPref(k, true); });
