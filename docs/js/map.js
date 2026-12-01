@@ -970,7 +970,7 @@
      - Toujours : tous les noms des constellations tracées.
      Petites capitales espacées au centre du tracé, sous le globe (la Terre les cache), qui s'estompent au bord du ciel
      visible. Positions calculées comme les étoiles (SM.starsky.project). */
-  var cn = { el: null, nodes: {}, shown: {}, fresh: [], order: [], pos: 0, key: '', hover: '', t: 0 };
+  var cn = { el: null, nodes: {}, shown: {}, last: {}, fresh: [], order: [], pos: 0, key: '', hover: '', t: 0 };
   function cnMode() { var v = spinPref('sm.constNames', 'off'); return /^(off|pass|always)$/.test(v) ? v : 'off'; }
   function cnHover() { return spinPref('sm.constHover', '0') === '1'; }
   function cnIds() { return cst.key ? cst.key.split(',') : []; }
@@ -1023,15 +1023,18 @@
       var c0 = st.spC || [st.w / 2, st.h / 2], R = SM.globe.radius() * 1.12;
       var vis = function (id) { var p = cnPlace(id); return p && p.a < 1.45 && !cn.shown[id] && p.x > 70 && p.x < st.w - 70 && p.y > 50 && p.y < st.h - 50 && (p.x - c0[0]) * (p.x - c0[0]) + (p.y - c0[1]) * (p.y - c0[1]) > R * R; }, pick = '';
       while (cn.fresh.length && !pick) { var f = cn.fresh.shift(); if (vis(f)) pick = f; }
+      /* Repos d'une minute (Matt, 01/12 : avec une seule constellation tracée, son nom revenait sans cesse et semblait
+         permanent) : un nom déjà montré ne revient qu'une minute après, sauf pour une constellation qui vient d'apparaître. */
+      var rested = function (id) { return vis(id) && !(now - (cn.last[id] || 0) < 60000); };
       if (!pick) {
         // Ordre mélangé une fois par sélection : les noms passent d'un bout à l'autre du ciel, pas par ordre alphabétique.
         if (cn.order.slice().sort().join() !== ids.slice().sort().join()) {
           cn.order = ids.slice(); cn.pos = 0;
           for (var q = cn.order.length - 1; q > 0; q--) { var r = Math.floor(Math.random() * (q + 1)), tmp = cn.order[q]; cn.order[q] = cn.order[r]; cn.order[r] = tmp; }
         }
-        for (var k = 0; k < cn.order.length && !pick; k++) { var c = cn.order[(cn.pos + k) % cn.order.length]; if (vis(c)) { pick = c; cn.pos = (cn.pos + k + 1) % cn.order.length; } }
+        for (var k = 0; k < cn.order.length && !pick; k++) { var c = cn.order[(cn.pos + k) % cn.order.length]; if (rested(c)) { pick = c; cn.pos = (cn.pos + k + 1) % cn.order.length; } }
       }
-      if (pick) cn.shown[pick] = now;
+      if (pick) { cn.shown[pick] = now; cn.last[pick] = now; }
     }
     cnRender();
   }

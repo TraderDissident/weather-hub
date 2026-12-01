@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.61.2 · 01/12/2026 · Noms des constellations : vraiment au passage
+
+- Au passage, un nom déjà montré ne revient qu'une minute après (sauf pour une constellation qui vient d'apparaître). Avec une seule constellation tracée, son nom revenait toutes les quelques secondes et semblait affiché en permanence.
+
 ## 1.61.1 · 01/12/2026 · Noms des constellations : ordre et écart
 
 - Les boutons des Noms vont dans l'ordre Aucun, Au passage, Au survol, Toujours. L'intitulé « Noms » n'est plus collé à ses boutons : même écart que sous les autres intitulés.
