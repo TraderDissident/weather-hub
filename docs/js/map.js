@@ -2305,17 +2305,32 @@
     var all = constIds(), v = spinPref('sm.constPick', null);
     return v === null ? all : v.split(',').filter(function (k) { return all.indexOf(k) >= 0; });
   }
+  // Nombre affiché à la fois en Aléatoire : de 1 à la taille de la liste moins un (toute la liste, c'est Permanent).
+  function constCount(pool) { var v = parseInt(spinPref('sm.constCount', '8'), 10) || 8; return Math.max(1, Math.min(v, pool - 1)); }
+  /* À tour de rôle : la liste choisie est mélangée une fois ; chaque renouvellement montre les suivantes, et on ne
+     revoit les premières qu'après les avoir toutes montrées (puis nouveau mélange). */
   function constRandom(force) {
-    var pool = constChosen(), pk = pool.join(','), r = null;
+    var pool = constChosen(), pk = pool.join(','), n = constCount(pool.length), r = null;
+    if (pool.length < 2) return pool;
     try { r = JSON.parse(localStorage.getItem('sm.constRnd') || 'null'); } catch (e) { /* rien */ }
-    if (force || !r || !r.ids || r.pool !== pk || Date.now() - r.at > CONST_EVERY[constEvery()] * 60000) {
-      var ids = pool.slice();
-      while (ids.length > CONST_N) ids.splice(Math.floor(Math.random() * ids.length), 1);
-      r = { at: Date.now(), ids: ids, pool: pk };
+    var stale = !r || !r.order || r.pool !== pk || r.n !== n;
+    if (stale || force || Date.now() - r.at > CONST_EVERY[constEvery()] * 60000) {
+      if (stale) {
+        var order = pool.slice();
+        for (var a = order.length - 1; a > 0; a--) { var b = Math.floor(Math.random() * (a + 1)), x = order[a]; order[a] = order[b]; order[b] = x; }
+        r = { pool: pk, n: n, order: order, pos: 0 };
+      }
+      var ids = [];
+      for (var k = 0; k < n; k++) ids.push(r.order[(r.pos + k) % r.order.length]);
+      r.pos = (r.pos + n) % r.order.length; r.ids = ids; r.at = Date.now();   // la suite reprend juste après
       try { localStorage.setItem('sm.constRnd', JSON.stringify(r)); } catch (e) { /* rien */ }
     }
     return r.ids;
   }
+  M.setConstCount = function (v) {
+    try { localStorage.setItem('sm.constCount', String(v)); } catch (e) { /* rien */ }
+    constApply(true);
+  };
   function constSelection() { return constMode() === 'random' ? constRandom(false) : constChosen(); }
   // Appelé par skyDraw : au plus une fois par seconde, et seulement si l'affichage a changé.
   function constApply(force) {
@@ -2332,7 +2347,8 @@
   M.constPrefs = function () {
     var N = SM.starsky && SM.starsky.NAMES || {}, fr = SM.i18n.lang === 'fr';
     var ids = constIds().sort(function (a, b) { var x = N[a] ? N[a][fr ? 0 : 1] : a, y = N[b] ? N[b][fr ? 0 : 1] : b; return x.localeCompare(y, fr ? 'fr' : 'en'); });
-    return { mode: constMode(), every: constEvery(), everyMin: CONST_EVERY[constEvery()], chosen: constChosen(), ids: ids,
+    var ch = constChosen();
+    return { mode: constMode(), every: constEvery(), everyMin: CONST_EVERY[constEvery()], chosen: ch, count: constCount(ch.length), ids: ids,
       names: ids.map(function (k) { return N[k] ? N[k][fr ? 0 : 1] : k; }) };
   };
   M.setConstMode = function (m) {

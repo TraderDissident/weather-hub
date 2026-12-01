@@ -83,8 +83,15 @@
     var tt = t(), h = '<div class="seg">' + [['fixed', tt.constFixed], ['random', tt.constRandom]].map(function (o) {
       return '<button data-cmode="' + o[0] + '"' + (c.mode === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
     }).join('') + '</div>';
-    if (c.mode === 'random') h += '<input type="range" class="vrange" data-cevery="1" min="0" max="9" step="1" value="' + c.every + '">' +
-      '<div class="vends"><span>5 min</span><b>' + U.esc(everyText(c.everyMin)) + '</b><span>24 h</span></div><p class="about">' + U.esc(tt.constRandomHint) + '</p>';
+    // Aléatoire : combien à la fois (1 à la liste moins un), puis toutes les combien ; il faut au moins 2 constellations.
+    if (c.mode === 'random' && c.chosen.length < 2) h += '<p class="about">' + U.esc(tt.constNeedTwo) + '</p>';
+    else if (c.mode === 'random') h += '<p class="vlabel">' + U.esc(tt.constCount) + '</p>' +
+      '<input type="range" class="vrange" data-ccount="1" min="1" max="' + (c.chosen.length - 1) + '" step="1" value="' + c.count + '">' +
+      '<div class="vends"><span>1</span><b>' + c.count + '</b><span>' + (c.chosen.length - 1) + '</span></div>' +
+      '<p class="vlabel">' + U.esc(tt.constEvery) + '</p>' +
+      '<input type="range" class="vrange" data-cevery="1" min="0" max="9" step="1" value="' + c.every + '">' +
+      '<div class="vends"><span>5 min</span><b>' + U.esc(everyText(c.everyMin)) + '</b><span>24 h</span></div>' +
+      '<p class="about">' + U.esc(tt.constRandomHint.replace('{n}', c.count).replace('{t}', everyText(c.everyMin)).replace('{k}', Math.ceil(c.chosen.length / c.count))) + '</p>';
     h += '<button class="btn cpick" data-cpick="1">' + U.esc(tt.constPick) + ' · ' + c.chosen.length + ' ' + U.esc(tt.of) + ' ' + c.ids.length + (constOpen ? ' ▴' : ' ▾') + '</button>';
     if (constOpen) h += '<div class="cchips"><button class="call" data-call="1">' + U.esc(tt.constAll) + '</button><button class="call" data-call="0">' + U.esc(tt.constNone) + '</button>' +
       c.ids.map(function (k, i) {
@@ -313,6 +320,12 @@
       if (r.hasAttribute('data-mwop') || r.hasAttribute('data-issz')) {
         var sk = r.hasAttribute('data-mwop') ? 'sm.mwOpacity' : 'sm.issSize';
         r.oninput = r.onchange = function () { if (SM.map && SM.map.setSkyValue) SM.map.setSkyValue(sk, parseFloat(r.value)); };
+        return;
+      }
+      if (r.hasAttribute('data-ccount')) {
+        var cc = r.nextElementSibling && r.nextElementSibling.querySelector('b');
+        r.oninput = function () { if (cc) cc.textContent = r.value; };
+        r.onchange = function () { if (SM.map && SM.map.setConstCount) SM.map.setConstCount(+r.value); var top = body.scrollTop; bindSettings(body); body.scrollTop = top; };
         return;
       }
       if (r.hasAttribute('data-cevery')) {

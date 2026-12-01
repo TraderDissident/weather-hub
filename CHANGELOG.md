@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.57.3 · 01/12/2026 · Constellations · Combien à la fois, à tour de rôle
+
+- Constellations en Aléatoire : réglage « Combien à la fois » (de 1 à la liste choisie moins une) ; elles passent à tour de rôle dans la liste mélangée, sans revenir avant que toute la liste ait défilé ; au moins 2 constellations choisies.
+
 ## 1.57.2 · 01/12/2026 · Constellations · Permanent ou Aléatoire
 
 - Constellations : deux modes d'affichage, Permanent (toute la liste choisie) ou Aléatoire (8 tirées dans la liste choisie, renouvelées de 5 min à 24 h) ; une seule liste à choisir, avec Toutes et Aucune en tête.
