@@ -27,11 +27,14 @@
     var cols = ci.sky.cols;
     return 'linear-gradient(to bottom,' + U.rgb(cols[0]) + ' 0%,' + U.rgb(cols[1]) + ' 60%,' + U.rgb(cols[2]) + ' 100%)';
   }
+  /* Trois lignes, les mêmes dans toutes les cartes (Matt, 01/12 : « tout doit être propre et parfaitement aligné ») :
+     nom et température ; heure locale et maximum / minimum ; note de bien-être et temps qu'il fait. */
   function inner(ci) {
     var hl = ci.d ? IC.ui('arrowUp') + I.temp(ci.d.max) + IC.ui('arrowDown') + I.temp(ci.d.min) : '';
-    return '<div class="lrow"><div class="lname"><b>' + U.esc(ci.pl.name) + '</b><small class="ltime">' + timeText(ci.wl) + '</small></div>' +
-      '<div class="ltemp">' + (ci.c && U.has(ci.c.temp) ? I.temp(ci.c.temp) : '–') + '</div></div>' +
-      '<div class="lrow low"><span class="lcond">' + comfortPill(ci) + (ci.c ? U.esc(CO.label(ci.c.code)) : '') + '</span><span class="lhl">' + hl + '</span></div>';
+    return '<div class="ltop"><div class="lrow"><b class="lname">' + U.esc(ci.pl.name) + '</b>' +
+      '<span class="ltemp">' + (ci.c && U.has(ci.c.temp) ? I.temp(ci.c.temp) : '–') + '</span></div>' +
+      '<div class="lrow lmid"><small class="ltime">' + timeText(ci.wl) + '</small><span class="lhl">' + hl + '</span></div></div>' +
+      '<div class="lcond">' + comfortPill(ci) + (ci.c ? U.esc(CO.label(ci.c.code)) : '') + '</div>';
   }
   // Note de bien-être du lieu, en pastille colorée devant le temps qu'il fait.
   function comfortPill(ci) {
@@ -48,19 +51,29 @@
       ' data-k="' + U.esc(contentKey(ci)) + '" style="background:' + bgOf(ci) + '">' + inner(ci) + '</div>';
   }
 
-  // Nombre de colonnes : assez pour que tous les lieux tiennent à l'écran sans défiler quand c'est possible.
-  // En paysage, jamais plus de 5 cartes par colonne : au-delà de 20 lieux, une colonne de plus.
-  var ROWS = 5;
-  function columns(n, land) {
+  /* Colonnes (Matt, 01/12 : « 4 ou 5 cartes par ligne, toutes de la même taille »). En paysage, 5 quand chaque carte
+     garde au moins 12,5 rem de large pour son contenu (nom et température sur une ligne), sinon 4. Avant, au-delà de
+     20 lieux, la règle demandait 5 colonnes que la feuille de style ne connaissait pas : chaque carte prenait alors la
+     largeur de son texte. Toutes les largeurs viennent maintenant d'ici. */
+  var ROWS = 5, MIN_W = 12.5;
+  function columns(n, land, width) {
     // Téléphone : une carte par ligne en portrait, deux en paysage, à leur hauteur naturelle (la liste défile).
     if (SM.app.phone) return land ? 2 : 1;
-    if (land) return Math.max(n <= 8 ? 2 : (n <= 15 ? 3 : 4), Math.ceil(n / ROWS));
-    return n <= 8 ? 1 : 2;
+    if (!land) return n <= 8 ? 1 : 2;
+    var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    // Largeur d'une carte à 5 colonnes, marges (0,7 rem) et retraits intérieurs (1,6 rem) déduits. 12,5 rem : la
+    // ligne la plus large mesurée (heure « 08:07 · Tomorrow » et « ↑ −19° ↓ −26° ») tient sans être coupée.
+    return (width - 1.3 * rem) / 5 - 2.3 * rem >= MIN_W * rem ? 5 : 4;
+  }
+  function setColumns(grid, cols) {
+    var cls = 'lgrid c' + cols, w = 'calc(' + (100 / cols).toFixed(4) + '% - .7rem)';
+    if (grid.className !== cls) grid.className = cls;
+    for (var i = 0; i < grid.children.length; i++) if (grid.children[i].style.width !== w) grid.children[i].style.width = w;
   }
 
   SM.list = {
     html: function (places, ms, currentId, land) {
-      return '<div class="listview"><div class="lgrid c' + columns(places.length, land) + '">' +
+      return '<div class="listview"><div class="lgrid c' + columns(places.length, land, window.innerWidth) + '">' +
         places.map(function (p) { return card(info(p, ms), p.id === currentId); }).join('') + '</div></div>';
     },
     /* Chaque minute et à l'arrivée de données : mise à jour sur place. Mesuré sur l'iPad : reconstruire toute la liste
@@ -79,17 +92,22 @@
         if (n.className !== cls) n.className = cls;
       }
     },
-    /* Paysage : les cartes prennent toute la hauteur libre, 5 rangées (demande de Matt), au lieu d'une hauteur fixe
-       qui laissait un vide en bas. Recalculé à chaque mise en page. */
+    /* Paysage : les cartes se partagent la hauteur libre, au moins 5 rangées (demande de Matt), toutes de la même
+       hauteur. S'il faut plus de rangées que la hauteur n'en permet, chaque carte garde la hauteur de son contenu et la
+       liste défile. Recalculé à chaque mise en page (rotation, fenêtre redimensionnée). */
     fit: function (root) {
       var view = root.querySelector('.listview'), grid = view && view.querySelector('.lgrid');
       if (!grid) return;
       var cards = grid.children, land = document.getElementById('app').className.indexOf('land') >= 0;
+      var cols = columns(cards.length, land, view.clientWidth);
+      setColumns(grid, cols);
       var h = '';
       if (land && cards.length && !SM.app.phone) {
         var cs = getComputedStyle(grid), m = parseFloat(getComputedStyle(cards[0]).marginTop) || 0;
         var avail = view.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-        h = Math.floor(avail / ROWS - 2 * m) + 'px';
+        var rows = Math.max(ROWS, Math.ceil(cards.length / cols)), need = 0;
+        for (var j = 0; j < cards.length; j++) { cards[j].style.height = ''; need = Math.max(need, cards[j].offsetHeight); }
+        h = Math.max(need, Math.floor(avail / rows - 2 * m)) + 'px';
       }
       for (var i = 0; i < cards.length; i++) if (cards[i].style.height !== h) cards[i].style.height = h;
     },
