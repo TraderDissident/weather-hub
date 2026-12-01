@@ -958,7 +958,99 @@
       mw: milkyWay(), lines: spinPref('sm.constLines', '') === '1', still: SM.app.settings.motion === 'off',
       tw: onPref('twinkle', true) ? speedPref('twinkle') : 0
     });
+    cnRender();
   }
+
+  /* Noms des constellations (Réglages › Agréments visuels › Constellations, Matt 01/12). Trois façons, la première
+     cumulable avec la deuxième :
+     - Au survol : le nom de la constellation la plus proche de la souris (navigateur ; rien sans souris).
+     - Au passage : sans personne devant l'écran (économiseur). Chaque constellation qui vient d'apparaître (mode
+       Aléatoire) montre son nom quelques secondes, puis les noms passent à tour de rôle parmi celles qui sont
+       visibles, deux au plus à la fois, chacun 6 s, fondu à l'entrée et à la sortie.
+     - Toujours : tous les noms des constellations tracées.
+     Petites capitales espacées au centre du tracé, sous le globe (la Terre les cache), qui s'estompent au bord du ciel
+     visible. Positions calculées comme les étoiles (SM.starsky.project). */
+  var cn = { el: null, nodes: {}, shown: {}, fresh: [], order: [], pos: 0, key: '', hover: '', t: 0 };
+  function cnMode() { var v = spinPref('sm.constNames', 'off'); return /^(off|pass|always)$/.test(v) ? v : 'off'; }
+  function cnHover() { return spinPref('sm.constHover', '0') === '1'; }
+  function cnIds() { return cst.key ? cst.key.split(',') : []; }
+  function cnPlace(id) {
+    var c = SM.starsky.CENTERS && SM.starsky.CENTERS[id];
+    return c ? SM.starsky.project(c[0], c[1]) : null;
+  }
+  function cnRender() {
+    var K = SM.starsky, gcv = st.box && U.$('.gcv', st.box);
+    var on = gcv && K && K.active() && st.view === 'globe' && spinPref('sm.constLines', '') === '1' && (cnMode() !== 'off' || cnHover());
+    if (!on) { if (cn.el && cn.el.style.display !== 'none') cn.el.style.display = 'none'; return; }
+    if (!cn.el || cn.el.parentNode !== st.box) { cn.el = document.createElement('div'); cn.el.className = 'cnames'; cn.nodes = {}; }
+    if (cn.el.nextSibling !== gcv) st.box.insertBefore(cn.el, gcv);
+    if (cn.el.style.display) cn.el.style.display = '';
+    var ids = cnIds(), mode = cnMode(), N = K.NAMES || {}, fr = I.lang === 'fr', keep = {};
+    if (cn.key !== cst.key) {
+      // Nouvelles venues (Aléatoire) : elles passent en premier.
+      var old = cn.key ? cn.key.split(',') : [];
+      cn.fresh = ids.filter(function (k) { return old.indexOf(k) < 0; });
+      if (!cn.key) cn.fresh = [];
+      cn.key = cst.key;
+    }
+    ids.forEach(function (id) {
+      var want = mode === 'always' || cn.hover === id || (mode === 'pass' && cn.shown[id]);
+      var node = cn.nodes[id];
+      if (!want && !node) return;
+      var p = cnPlace(id);
+      // Ciel visible jusqu'à 1,75 rad : estompé de 1,45 à 1,7, comme les étiquettes au bord du globe.
+      var fa = p ? U.clamp((1.7 - p.a) / 0.25, 0, 1) : 0, op = want ? fa : 0;
+      if (!node) {
+        node = cn.nodes[id] = document.createElement('div');
+        node.className = 'cname'; node.textContent = N[id] ? N[id][fr ? 0 : 1] : id; node.style.opacity = '0';
+        cn.el.appendChild(node); void node.offsetWidth;
+      }
+      if (p) node.style.webkitTransform = node.style.transform = 'translate3d(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px,0) translate(-50%,-50%)';
+      var o = op.toFixed(2);
+      if (node.style.opacity !== o) node.style.opacity = o;
+      keep[id] = true;
+    });
+    // Constellations qui ne sont plus tracées : leur nom s'en va.
+    Object.keys(cn.nodes).forEach(function (id) { if (!keep[id]) { var n = cn.nodes[id]; if (n.parentNode) n.parentNode.removeChild(n); delete cn.nodes[id]; } });
+  }
+  // Au passage : toutes les 3,5 s, un nom de plus parmi les constellations visibles (deux au plus), chacun 6 s.
+  function cnTick() {
+    if (cnMode() !== 'pass' || !st.root || st.view !== 'globe' || !SM.starsky || !SM.starsky.active()) return;
+    var now = Date.now(), ids = cnIds();
+    Object.keys(cn.shown).forEach(function (id) { if (now - cn.shown[id] > 6000 || ids.indexOf(id) < 0) delete cn.shown[id]; });
+    if (Object.keys(cn.shown).length < 2 && ids.length) {
+      // Visible : dans le ciel montré, loin des bords de l'écran (boutons, mention des sources), et pas derrière la Terre.
+      var c0 = st.spC || [st.w / 2, st.h / 2], R = SM.globe.radius() * 1.12;
+      var vis = function (id) { var p = cnPlace(id); return p && p.a < 1.45 && !cn.shown[id] && p.x > 70 && p.x < st.w - 70 && p.y > 50 && p.y < st.h - 50 && (p.x - c0[0]) * (p.x - c0[0]) + (p.y - c0[1]) * (p.y - c0[1]) > R * R; }, pick = '';
+      while (cn.fresh.length && !pick) { var f = cn.fresh.shift(); if (vis(f)) pick = f; }
+      if (!pick) {
+        // Ordre mélangé une fois par sélection : les noms passent d'un bout à l'autre du ciel, pas par ordre alphabétique.
+        if (cn.order.slice().sort().join() !== ids.slice().sort().join()) {
+          cn.order = ids.slice(); cn.pos = 0;
+          for (var q = cn.order.length - 1; q > 0; q--) { var r = Math.floor(Math.random() * (q + 1)), tmp = cn.order[q]; cn.order[q] = cn.order[r]; cn.order[r] = tmp; }
+        }
+        for (var k = 0; k < cn.order.length && !pick; k++) { var c = cn.order[(cn.pos + k) % cn.order.length]; if (vis(c)) { pick = c; cn.pos = (cn.pos + k + 1) % cn.order.length; } }
+      }
+      if (pick) cn.shown[pick] = now;
+    }
+    cnRender();
+  }
+  setInterval(cnTick, 3500);
+  // Au survol : la constellation dont le centre est le plus proche de la souris, à moins de 90 points.
+  var cnHoverAt = 0;
+  document.addEventListener('mousemove', function (e) {
+    if (!cnHover() || !st.root || st.view !== 'globe' || !SM.starsky || !SM.starsky.active() || Date.now() - cnHoverAt < 60) return;
+    cnHoverAt = Date.now();
+    var r = st.box.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = '', bd = 90 * 90;
+    if (x < 0 || y < 0 || x > r.width || y > r.height) best = '';
+    else cnIds().forEach(function (id) {
+      var p = cnPlace(id);
+      if (!p || p.a > 1.6) return;
+      var d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
+      if (d < bd) { bd = d; best = id; }
+    });
+    if (best !== cn.hover) { cn.hover = best; cnRender(); }
+  }, { passive: true });
   // Hors du cadre : l'élément n'est pas affiché du tout.
   function spacePut(el, x, y, half, more) {
     var out = x < -half || y < -half || x > st.w + half || y > st.h + half, disp = out ? 'none' : '';
@@ -2573,8 +2665,10 @@
   M.auroraOn = function () { return auroraOn(); };
   M.issOn = function () { return issOn(); };
   M.skyPrefs = function () { return { motion: starMotion(), mwA: mwOpacity(), issStyle: issStyle(), issSize: issSize(), issLabel: issLabel(), issTrail: issTrail(), issTrailMin: issTrailMin(), issNext: issNext(), issNextMin: issNextMin() }; };
+  M.constNames = function () { return { mode: cnMode(), hover: cnHover() }; };
   M.setSkyValue = function (key, v) {
     try { localStorage.setItem(key, String(v)); } catch (e) { /* rien */ }
+    if (key === 'sm.constNames' || key === 'sm.constHover') { cn.shown = {}; cn.hover = ''; cnRender(); }
     if (st.root && st.view === 'globe') placeOnGlobe(true);
   };
   M.constLinesOn = function () { return spinPref('sm.constLines', '') === '1'; };

@@ -146,7 +146,38 @@
     upload(layers.mw, 'mw', mw);
     upload(layers.st, 'stars', st);
     buildLines();
+    centers();
   }
+  /* Centre de chaque constellation (noms des constellations, Matt 01/12) : moyenne des directions de tous les bouts de
+     ses traits, ramenée sur la sphère. Calculé une fois. */
+  S.CENTERS = null;
+  function centers() {
+    if (S.CENTERS) return;
+    var D = SM.SKYDATA, acc = {};
+    D.lines.forEach(function (l, n) {
+      var id = D.lineIds[n], c = acc[id] || (acc[id] = [0, 0, 0]);
+      for (var k = 0; k + 1 < l.length; k += 2) {
+        var a = l[k] / 10 * RAD, d = l[k + 1] / 10 * RAD;
+        c[0] += Math.cos(d) * Math.cos(a); c[1] += Math.cos(d) * Math.sin(a); c[2] += Math.sin(d);
+      }
+    });
+    S.CENTERS = {};
+    Object.keys(acc).forEach(function (id) {
+      var c = acc[id], h = Math.sqrt(c[0] * c[0] + c[1] * c[1]);
+      S.CENTERS[id] = [Math.atan2(c[1], c[0]), Math.atan2(c[2], h)];
+    });
+  }
+  /* Même projection que le shader (VS), sur le processeur, avec le dernier dessin : position à l'écran et angle a
+     (au-delà de 1,75 rad, hors du ciel visible). */
+  S.project = function (ra, dec) {
+    var o = lastArgs;
+    if (!o) return null;
+    var lon = ra - o.gmst, cl = Math.cos(dec), x = cl * Math.sin(lon), y = Math.sin(dec), z = cl * Math.cos(lon), m = o.m;
+    var vx = x * m[0] + y * m[1] + z * m[2], vy = x * m[3] + y * m[4] + z * m[5], vz = x * m[6] + y * m[7] + z * m[8];
+    var a = Math.acos(Math.min(Math.max(-vz, -1), 1)), h = Math.sqrt(vx * vx + vy * vy);
+    var dx = h > 1e-6 ? vx / h : 0, dy = h > 1e-6 ? vy / h : 0;
+    return { x: o.cx + dx * o.k * a, y: o.cy - dy * o.k * a, a: a };
+  };
   // Lignes des constellations choisies seulement (S.setConstellations) ; toutes si aucun choix n'a été posé.
   var lineSel = null;
   function buildLines() {

@@ -108,6 +108,12 @@
       '<div class="vends"><span>5 min</span><b>' + U.esc(everyText(c.everyMin)) + '</b><span>24 h</span></div>' +
       '<p class="about">' + U.esc(tt.constRandomHint.replace('{n}', c.count).replace('{t}', everyText(c.everyMin)).replace('{k}', Math.ceil(c.chosen.length / c.count))) + '</p>';
     if (c.mode === 'random' && c.chosen.length >= 2) h += '<div class="btnrow"><button class="btn" data-cnext="1">▶ ' + U.esc(tt.constNext) + '</button></div>';
+    // Noms (Matt, 01/12) : Aucun, Au passage ou Toujours ; Au survol s'y ajoute (cumulable avec Au passage).
+    var cnm = SM.map && SM.map.constNames ? SM.map.constNames() : { mode: 'off', hover: false };
+    h += '<p class="vlabel">' + U.esc(tt.constNames) + '</p><div class="seg">' + [['off', tt.constNamesOff], ['pass', tt.constNamesPass], ['always', tt.constNamesAlways]].map(function (o) {
+      return '<button data-cnames="' + o[0] + '"' + (cnm.mode === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
+    }).join('') + '<button data-chover="' + (cnm.hover ? '0' : '1') + '"' + (cnm.hover ? ' class="on"' : '') + '>' + U.esc(tt.constNamesHover) + '</button></div>' +
+      '<p class="about">' + U.esc(tt.constNamesHint) + '</p>';
     h += '<button class="btn cpick" data-cpick="1">' + U.esc(tt.constPick) + ' · ' + c.chosen.length + ' ' + U.esc(tt.of) + ' ' + c.ids.length + (constOpen ? ' ▴' : ' ▾') + '</button>';
     if (constOpen) h += '<div class="cchips"><button class="call" data-call="1">' + U.esc(tt.constAll) + '</button><button class="call" data-call="0">' + U.esc(tt.constNone) + '</button>' +
       c.ids.map(function (k, i) {
@@ -276,7 +282,7 @@
       }
       var pl = e.target.closest('[data-play]');
       if (pl) { e.preventDefault(); SM.app.sim(pl.getAttribute('data-play')); return; }
-      var tp = e.target.closest('[data-tour], [data-osc], [data-savprev], [data-comets], [data-smot], [data-mway], [data-clines], [data-aur], [data-iss], [data-isst], [data-issl], [data-isstr], [data-issnx], [data-fx], [data-flyf], [data-hsts], [data-hstl], [data-hsttr], [data-hstnx], [data-cmode], [data-cst], [data-cpick], [data-call], [data-cnext]');
+      var tp = e.target.closest('[data-tour], [data-osc], [data-savprev], [data-comets], [data-smot], [data-mway], [data-clines], [data-aur], [data-iss], [data-isst], [data-issl], [data-isstr], [data-issnx], [data-fx], [data-flyf], [data-hsts], [data-hstl], [data-hsttr], [data-hstnx], [data-cmode], [data-cst], [data-cpick], [data-call], [data-cnext], [data-cnames], [data-chover]');
       if (tp && SM.map) {
         // La feuille est redessinée à la même hauteur de défilement.
         var top = body.scrollTop;
@@ -287,6 +293,8 @@
         else if (tp.hasAttribute('data-cst')) SM.map.toggleConst(tp.getAttribute('data-cst'));
         else if (tp.hasAttribute('data-cpick')) constOpen = !constOpen;
         else if (tp.hasAttribute('data-cnext')) SM.map.constNext();
+        else if (tp.hasAttribute('data-cnames')) SM.map.setSkyValue('sm.constNames', tp.getAttribute('data-cnames'));
+        else if (tp.hasAttribute('data-chover')) SM.map.setSkyValue('sm.constHover', tp.getAttribute('data-chover'));
         else if (tp.hasAttribute('data-call')) SM.map.setConstAll(tp.getAttribute('data-call') === '1');
         else if (tp.hasAttribute('data-hsts')) SM.map.setSkyValue('sm.hstStyle', tp.getAttribute('data-hsts'));
         else if (tp.hasAttribute('data-hstl')) SM.map.setSkyValue('sm.hstLabel', tp.getAttribute('data-hstl') === '1' ? '1' : '0');

@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.61.0 · 01/12/2026 · Noms des constellations
+
+- Réglages › Agréments visuels › Constellations › Noms : Aucun, Au passage ou Toujours, et Au survol qui s'y ajoute. Au passage, pour l'économiseur : les noms apparaissent seuls quelques secondes, deux au plus à la fois, d'abord ceux des constellations qui viennent d'apparaître, puis à tour de rôle dans un ordre mélangé, jamais derrière la Terre ni au bord de l'écran. Au survol : le nom de la constellation la plus proche de la souris. Petites capitales espacées au centre du tracé, sous le globe, estompées au bord du ciel visible.
+
 ## 1.60.1 · 01/12/2026 · Réglages : Nuit avant l'économiseur
 
 - Dans Réglages › Général, la rubrique Nuit passe au-dessus de l'Économiseur d'écran, qui reste en bas avec ses réglages et ses modèles.
