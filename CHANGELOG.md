@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.58.2 · 01/12/2026 · Constellations : tracés coupés au bord du ciel
+
+- Un trait dont une étoile sortait du ciel visible (en tournant le globe) filait jusqu'au coin de l'écran en haut à droite. Il s'arrête désormais net au bord du ciel visible, et disparaît si ses deux étoiles sont cachées.
+
 ## 1.58.1 · 01/12/2026 · Objets volants · Taille réglable, image qui suit
 
 - Ovni, Spoutnik, fusée et Voyager ont un curseur de taille (0,5 à 2 fois) ; l'image à côté du titre de la Station, de Hubble et de chaque objet volant suit son curseur de taille en direct.

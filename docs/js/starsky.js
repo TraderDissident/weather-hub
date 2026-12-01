@@ -18,20 +18,37 @@
     'attribute vec4 aCol;',      // couleur, intensité
     'attribute float aSize;',    // taille en points ; négative : taille angulaire (radians), pour la Voie lactée
     'attribute float aTw;',      // scintillement : 0 aucun, sinon phase
+    // Traits des constellations (uSeg = 1) : aSize et aTw portent l'autre bout du trait (ascension droite, déclinaison).
     'uniform mat3 uM;',          // monde → vue lue en ligne (même matrice que le globe)
-    'uniform float uGmst, uK, uPr, uTime, uAlpha;',
+    'uniform float uGmst, uK, uPr, uTime, uAlpha, uSeg;',
     'uniform vec2 uC, uWH;',
     'varying vec4 vCol;',
+    'vec3 dir(vec2 p) {',
+    '  float lon = p.x - uGmst, lat = p.y;',
+    '  return vec3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon)) * uM;',
+    '}',
     'void main() {',
-    '  float lon = aPos.x - uGmst, lat = aPos.y;',
-    '  vec3 w = vec3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon));',
-    '  vec3 v = w * uM;',
+    '  vec3 v = dir(aPos);',
+    /* Ciel visible : a <= 1,75 rad, soit v.z <= 0,178. Un bout de trait au-delà était envoyé hors de l'écran en haut à
+       droite et le trait filait jusque-là (Matt, 01/12). Il est désormais ramené au bord du ciel visible, sur le grand
+       cercle qui le relie à l'autre bout ; si les deux bouts sont au-delà, le trait disparaît. */
+    '  if (uSeg > 0.5 && v.z > 0.178) {',
+    '    vec3 o = dir(vec2(aSize, aTw));',
+    '    if (o.z <= 0.178) {',
+    '      float lo = 0.0, hi = 1.0;',
+    '      for (int i = 0; i < 12; i++) {',
+    '        float t = (lo + hi) * 0.5;',
+    '        if (normalize(mix(o, v, t)).z > 0.178) hi = t; else lo = t;',
+    '      }',
+    '      v = normalize(mix(o, v, lo));',
+    '    }',
+    '  }',
     '  float a = acos(min(max(-v.z, -1.0), 1.0));',
     '  float h = length(v.xy);',
     '  vec2 d = h > 1e-6 ? v.xy / h : vec2(0.0);',
     '  vec2 s = uC + vec2(d.x, -d.y) * uK * a;',
     '  gl_Position = a > 1.75 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(s.x / uWH.x * 2.0 - 1.0, 1.0 - s.y / uWH.y * 2.0, 0.0, 1.0);',
-    '  float tw = aTw > 0.0 ? 0.86 + 0.14 * sin(uTime * (2.2 + aTw * 1.2) + aTw * 37.0) : 1.0;',
+    '  float tw = aTw > 0.0 && uSeg < 0.5 ? 0.86 + 0.14 * sin(uTime * (2.2 + aTw * 1.2) + aTw * 37.0) : 1.0;',
     '  gl_PointSize = (aSize < 0.0 ? -aSize * uK : aSize) * uPr;',
     '  vCol = vec4(aCol.rgb, aCol.a * tw * uAlpha);',
     '}'
@@ -100,7 +117,7 @@
     g.useProgram(p);
     var L = { cv: c, gl: g, loc: {}, buf: {}, cnt: {}, pr: 1 };
     ['aPos', 'aCol', 'aSize', 'aTw'].forEach(function (n) { L.loc[n] = g.getAttribLocation(p, n); });
-    ['uM', 'uGmst', 'uK', 'uPr', 'uTime', 'uAlpha', 'uC', 'uWH', 'uSoft', 'uLine', 'uMoon', 'uSun'].forEach(function (n) { L.loc[n] = g.getUniformLocation(p, n); });
+    ['uM', 'uGmst', 'uK', 'uPr', 'uTime', 'uAlpha', 'uC', 'uWH', 'uSoft', 'uLine', 'uSeg', 'uMoon', 'uSun'].forEach(function (n) { L.loc[n] = g.getUniformLocation(p, n); });
     g.disable(g.DEPTH_TEST);
     g.enable(g.BLEND);
     g.blendFunc(g.ONE, g.ONE);
@@ -138,8 +155,10 @@
     D.lines.forEach(function (l, n) {
       if (lineSel && !lineSel[D.lineIds[n]]) return;
       for (var k = 0; k + 3 < l.length; k += 2) {
-        ln.push(l[k] / 10 * RAD, l[k + 1] / 10 * RAD, 0.62, 0.76, 1.0, 0.32, 1, 0);
-        ln.push(l[k + 2] / 10 * RAD, l[k + 3] / 10 * RAD, 0.62, 0.76, 1.0, 0.32, 1, 0);
+        var a0 = l[k] / 10 * RAD, d0 = l[k + 1] / 10 * RAD, a1 = l[k + 2] / 10 * RAD, d1 = l[k + 3] / 10 * RAD;
+        // Chaque bout porte l'autre (à la place de la taille et du scintillement) : voir uSeg dans le shader.
+        ln.push(a0, d0, 0.62, 0.76, 1.0, 0.32, a1, d1);
+        ln.push(a1, d1, 0.62, 0.76, 1.0, 0.32, a0, d0);
       }
     });
     if (L.buf.lines) L.gl.deleteBuffer(L.buf.lines);
@@ -228,7 +247,7 @@
     g.uniform2f(loc.uWH, W, H);
     g.uniform3f(loc.uMoon, o.moon ? o.moon[0] * pr : 0, o.moon ? (H - o.moon[1]) * pr : 0, o.moon ? o.moon[2] * pr : 0);
     g.uniform3f(loc.uSun, o.sun ? o.sun[0] * pr : 0, o.sun ? (H - o.sun[1]) * pr : 0, o.sun ? o.sun[2] * pr : 0);
-    g.uniform1f(loc.uLine, 0); g.uniform1f(loc.uAlpha, 1);
+    g.uniform1f(loc.uLine, 0); g.uniform1f(loc.uSeg, 0); g.uniform1f(loc.uAlpha, 1);
   }
 
   /* o : { m (Float32Array 9, matrice du globe), gmst (radians), cx, cy, k (points par radian), moon [x, y, r] ou null,
@@ -244,7 +263,7 @@
     }
     L = layers.st;
     common(L, o);
-    if (o.lines) { bind(L, 'lines'); L.gl.uniform1f(L.loc.uLine, 1); L.gl.uniform1f(L.loc.uSoft, 0); L.gl.drawArrays(L.gl.LINES, 0, L.cnt.lines); L.gl.uniform1f(L.loc.uLine, 0); }
+    if (o.lines) { bind(L, 'lines'); L.gl.uniform1f(L.loc.uLine, 1); L.gl.uniform1f(L.loc.uSeg, 1); L.gl.uniform1f(L.loc.uSoft, 0); L.gl.drawArrays(L.gl.LINES, 0, L.cnt.lines); L.gl.uniform1f(L.loc.uLine, 0); L.gl.uniform1f(L.loc.uSeg, 0); }
     bind(L, 'stars'); L.gl.uniform1f(L.loc.uSoft, 0); L.gl.drawArrays(L.gl.POINTS, 0, L.cnt.stars);
   };
 
