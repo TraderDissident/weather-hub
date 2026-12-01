@@ -2170,7 +2170,9 @@
         var ul = Math.sqrt(ux * ux + uy * uy) || 1;
         ux /= ul; uy /= ul;
       }
-      var along = e.f * (rs + rm * s) * 1.15, perp = e.central ? rs * 0.05 : Math.max(0, rs + rm * s - e.mag * 2 * rs);
+      // Éclipse centrale : la lune passe exactement sur le centre du soleil (Matt, 01/12 : les centres ne coïncidaient
+      // pas ; un écart latéral de 5 % du rayon du soleil la décalait de 1 à 2 points au maximum).
+      var along = e.f * (rs + rm * s) * 1.15, perp = e.central ? 0 : Math.max(0, rs + rm * s - e.mag * 2 * rs);
       b.x = a.x + ux * along - uy * perp; b.y = a.y + uy * along + ux * perp;
       // Totalité : le disque du soleil entièrement caché ; la couronne s'allume.
       eclState(true, Math.sqrt(along * along + perp * perp) + rs <= rm * s);
@@ -2665,10 +2667,14 @@
     SM.globe.spin = spinOn() ? base * spinSpeed() : 0;
     pzSet(!spinOn());
   }
+  /* Un seul bouton (Matt, 01/12 : les deux pastilles lecture et pause étaient « nulles ») : il montre ce qu'il fait,
+     pause pendant la rotation, lecture pendant la pause, et bascule à chaque appui. */
+  function spinBtn(on, tt) {
+    return '<button data-gspin="' + (on ? '0' : '1') + '" aria-label="' + U.esc(on ? tt.rotPause : tt.rotPlay) + '">' + IC.ui(on ? 'pause' : 'play') + '</button>';
+  }
   function spinHTML() {
     var on = spinOn(), sp = spinSpeed(), tt = I.t();
-    return '<div class="gctl"><button data-gspin="1"' + (on ? ' class="on"' : '') + ' aria-label="' + U.esc(tt.rotPlay) + '">' + IC.ui('play') + '</button>' +
-      '<button data-gspin="0"' + (!on ? ' class="on"' : '') + ' aria-label="' + U.esc(tt.rotPause) + '">' + IC.ui('pause') + '</button>' +
+    return '<div class="gctl">' + spinBtn(on, tt) +
       '<span class="gspeed"><i></i>' + [0.5, 1, 1.5, 2].map(function (v) {
         return '<button data-gspeed="' + v + '"' + (v === sp ? ' class="on"' : '') + '>' + String(v).replace('.', I.lang === 'fr' ? ',' : '.') + '×</button>';
       }).join('') + '</span></div>';
@@ -2682,7 +2688,7 @@
     } catch (err) { /* rien */ }
     applySpin();
     var on = spinOn(), sp = String(spinSpeed());
-    U.$$('[data-gspin]').forEach(function (x) { x.className = (x.getAttribute('data-gspin') === '1') === on ? 'on' : ''; });
+    U.$$('[data-gspin]').forEach(function (x) { x.outerHTML = spinBtn(on, I.t()); });
     U.$$('[data-gspeed]').forEach(function (x) { x.className = x.getAttribute('data-gspeed') === sp ? 'on' : ''; });
     e.stopPropagation();
   }, true);

@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.59.3 · 01/12/2026 · Éclipse centrée, bouton lecture/pause unique
+
+- Au maximum d'une éclipse centrale, la Lune est exactement sur le centre du Soleil : un écart latéral de 5 % du rayon du Soleil la décalait d'un à deux points. Lecture et pause du globe ne font plus qu'un bouton, qui montre pause pendant la rotation et lecture pendant la pause.
+
 ## 1.59.2 · 01/12/2026 · Pause du globe : le ciel reprend où il était
 
 - Le bouton pause du globe arrête aussi le ciel : éclipse de simulation, boucle de simulation, comètes et objets volants (en vol et à venir) restent figés et reprennent exactement là où ils étaient, au lieu de sauter au moment où ils seraient sans la pause. Station, Hubble, soleil, lune et vraies éclipses restent à l'heure réelle.
