@@ -2145,8 +2145,16 @@
     if (!e) return null;
     var f = (now - e.T) / W;
     if (Math.abs(f) >= 1) { if (e === eclTest) eclTest = null; return null; }
-    return { f: f, mag: e.mag, central: e.type !== 'P', ms: now, u: e.u };
+    return { f: eclSlow(f), mag: e.mag, central: e.type !== 'P', ms: now, u: e.u };
   }
+  /* Ralenti au maximum (Matt, 01/12 : pouvoir saisir la lune pile au centre). La lune ralentit en approchant du
+     centre (15 % de sa vitesse au maximum), puis accélère en s'éloignant pour rattraper son retard. Vitesse
+     g'(f) = 1 − k/2 (cos πf + cos 2πf) : moyenne 1 sur l'éclipse, donc à la sortie la position et la vitesse sont
+     exactement les vraies (g(±1) = ±1, g'(±1) = 1, accélération nulle aux deux bouts), et la lune ne recule jamais
+     (k < 1). Au plus vite, 1,48 fois la vraie vitesse. */
+  var ECL_K = 0.85;
+  function eclSlow(f) { return f - ECL_K / 2 * (Math.sin(Math.PI * f) / Math.PI + Math.sin(2 * Math.PI * f) / (2 * Math.PI)); }
+  M.eclSlow = eclSlow;   // pour les essais
   function nextEclipse() {
     var now = SM.app.nowMs();
     for (var i = 0; i < ECLIPSES.length; i++) if (ECLIPSES[i].T + ECL_W > now) return ECLIPSES[i];
