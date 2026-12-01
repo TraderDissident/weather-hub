@@ -678,11 +678,12 @@
       var ms = SM.app.nowMs();
       space.sun = SM.astro.subSolar(ms); space.moon = SM.astro.subLunar(ms);
     }
-    var a = spaceXY(space.sun, R), b = spaceXY(space.moon, R);
+    var a = spaceXY(space.sun, R), b = spaceXY(space.moon, R), ms2 = eclipsePlace(a, b, R);
+    st.spC = [cx, cy];
     spacePut(st.gsun, cx + a.x, cy + a.y, st.spSun / 2, '');
     // Direction du soleil vue d'ici : la même que celle qui éclaire le globe.
     var sp = SM.globe.project(space.sun.lat, space.sun.lon);
-    spacePut(st.gmoon, cx + b.x, cy + b.y, st.spMoon / 2 + 4, '');
+    spacePut(st.gmoon, cx + b.x, cy + b.y, st.spMoon / 2 * ms2 + 4, ms2 !== 1 ? ' scale(' + ms2.toFixed(3) + ')' : '');
     if (st.gmoon.style.display !== 'none') {
       var rot = 'rotate(' + (Math.atan2(sp.y, sp.x) * 180 / Math.PI).toFixed(1) + 'deg)';
       if (st.gmshade.style.transform !== rot) st.gmshade.style.webkitTransform = st.gmshade.style.transform = rot;
@@ -924,7 +925,8 @@
       m: f === 1 ? G.viewMatrix() : G.viewMatrix(sky.lon, sky.lat), mwA: mwOpacity(), gmst: SM.astro.gmst(SM.app.nowMs()), cx: cx, cy: cy, k: st.spK,
       moon: moonOn ? [cx + b.x, cy + b.y, st.spMoon / 2] : null,
       sun: sunOn ? [cx + a.x, cy + a.y, st.spSun / 2] : null,
-      mw: milkyWay(), lines: spinPref('sm.constLines', '') === '1', still: SM.app.settings.motion === 'off'
+      mw: milkyWay(), lines: spinPref('sm.constLines', '') === '1', still: SM.app.settings.motion === 'off',
+      tw: onPref('twinkle', true) ? speedPref('twinkle') : 0
     });
   }
   // Hors du cadre : l'élément n'est pas affiché du tout.
@@ -1766,13 +1768,14 @@
     if (!force) cometLater();
     if (comet.el || !st.root || st.view !== 'globe' || !SM.globe.active() || document.hidden || SM.app.mapHidden) return;
     if (SM.app.settings.motion === 'off' || cometFreq() === 'off') return;
+    if (!force && (!laneFree() || fly.el)) { clearTimeout(comet.t); comet.t = setTimeout(cometPass, Math.max(lane.until - Date.now(), 0) + 2500); return; }
     var W = st.box.clientWidth, H = st.box.clientHeight, gk = st.gk || 1;
     if (W < 200 || H < 200) return;
     var p = cometPath(W, H);
     if (!p) return;
     // La tête part juste hors du cadre et va jusqu'à ce que toute la traînée en soit ressortie.
     var len = Math.round((110 + Math.random() * 90) * gk), dist = p.t + len + 12;
-    var dur = U.clamp(dist / Math.max(W, H) * 2000, 1200, 2600);
+    var dur = Math.round(U.clamp(dist / Math.max(W, H) * 2000, 1200, 2600) / speedPref('comet'));
     var el = document.createElement('div'), tr = document.createElement('i');
     el.className = 'comet';
     el.style.left = (p.x - p.dx * 6).toFixed(0) + 'px'; el.style.top = (p.y - p.dy * 6).toFixed(0) + 'px';
@@ -1786,12 +1789,328 @@
     var gcv = U.$('.gcv', st.box), devant = [st.gsun, st.gmoon, st.gback, gcv].filter(function (n) { return n && n.parentNode === st.box; })[0];
     st.box.insertBefore(el, devant || null);
     comet.el = el;
+    laneTake(dur);
     void tr.offsetWidth;   // pose de l'état de départ avant la transition
     tr.style.webkitTransform = tr.style.transform = 'translate3d(' + dist.toFixed(0) + 'px,0,0)';
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); if (comet.el === el) comet.el = null; }, dur + 100);
   }
   M.comet = function () { cometPass(true); };   // pour les essais
   cometLater();
+
+  /* Agréments du ciel (Réglages › Globe › Agréments visuels, Matt 01/12). Une seule « voie » pour tout ce qui traverse
+     le ciel : comète, étoile filante, objets volants, rentrée atmosphérique. Tant qu'un passage est en cours (plus
+     1,5 s), aucun autre ne part : deux objets ne sont jamais sur une trajectoire en même temps ; celui qui devait
+     partir attend que le ciel soit libre. */
+  var lane = { until: 0 };
+  function laneFree() { return Date.now() > lane.until + 1500; }
+  function laneTake(ms) { lane.until = Math.max(lane.until, Date.now() + ms); }
+  function onPref(id, d) { return spinPref('sm.on.' + id, d ? '1' : '0') === '1'; }
+  function speedPref(id) { var v = parseFloat(spinPref('sm.speed.' + id, '1')); return v >= 0.25 && v <= 3 ? v : 1; }
+  function skyReady() { return !!st.root && st.view === 'globe' && SM.globe.active() && !document.hidden && !SM.app.mapHidden && SM.app.settings.motion !== 'off'; }
+  // Toujours derrière tous les astres, comme les comètes : inséré avant le soleil (voir cometPass).
+  function skyBehind(el) {
+    var gcv = U.$('.gcv', st.box), devant = [st.gsun, st.gmoon, st.gback, gcv].filter(function (n) { return n && n.parentNode === st.box; })[0];
+    st.box.insertBefore(el, devant || null);
+  }
+  function setT(el, tr) { el.style.webkitTransform = el.style.transform = tr; }
+  function setDur(el, ms, anim) {
+    el.style.webkitTransitionDuration = el.style.transitionDuration = ms + 'ms';
+    if (anim) el.style.webkitAnimationDuration = el.style.animationDuration = ms + 'ms';
+  }
+
+  /* Objets volants : fréquence commune, chacun activable avec sa vitesse. Mêmes trajectoires que les comètes (d'un
+     bord à l'autre, derrière la Terre), 2 à 5 fois plus lents ; l'étoile filante est plus vive qu'une comète, la
+     boule de feu frôle le bord de la Terre, devant elle. */
+  var FLY_IDS = ['meteor', 'ufo', 'sputnik', 'rocket', 'hubble', 'voyager', 'fireball'];
+  var FLY_GAP = { rare: [480, 1200], normal: [180, 480], often: [60, 180] };
+  function flyFreq() { var v = spinPref('sm.flyFreq', 'normal'); return v === 'off' || FLY_GAP[v] ? v : 'normal'; }
+  var fly = { t: 0, el: null };
+  function flyLater(wait) {
+    clearTimeout(fly.t); fly.t = 0;
+    var g = FLY_GAP[flyFreq()];
+    if (g) fly.t = setTimeout(flyPass, wait || (g[0] + Math.random() * (g[1] - g[0])) * 1000);
+  }
+  function flyEnd(el, ms) {
+    fly.el = el;
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); if (fly.el === el) fly.el = null; }, ms + 150);
+  }
+  function flyPass(force) {
+    var id = typeof force === 'string' ? force : '';
+    if (!id) flyLater();
+    if (fly.el || !skyReady()) return;
+    if (!id) {
+      if (flyFreq() === 'off') return;
+      var ids = FLY_IDS.filter(function (k) { return onPref(k, true); });
+      if (!ids.length) return;
+      if (!laneFree() || comet.el) { flyLater(Math.max(lane.until - Date.now(), 0) + 2500); return; }
+      id = ids[Math.floor(Math.random() * ids.length)];
+    }
+    var W = st.box.clientWidth, H = st.box.clientHeight;
+    if (W < 200 || H < 200) return;
+    var ms = id === 'meteor' ? meteorPass(W, H) : id === 'fireball' ? fireballPass(W, H) : objectPass(id, W, H);
+    if (ms) laneTake(ms);
+  }
+
+  // ----- Dessins (SVG). Une seule pièce à la fois dans le ciel : les identifiants de dégradés ne se croisent pas.
+  function svgUfo() {
+    var lt = '', cols = ['#ffd75e', '#7dfcff', '#ff7ad1'];
+    [[10, 21.2], [17, 22.6], [24.5, 23.4], [32, 23.7], [39.5, 23.4], [47, 22.6], [54, 21.2]].forEach(function (p, i) {
+      lt += '<circle class="lt" style="-webkit-animation-delay:' + (i * 0.17).toFixed(2) + 's;animation-delay:' + (i * 0.17).toFixed(2) + 's" cx="' + p[0] + '" cy="' + p[1] + '" r="1.25" fill="' + cols[i % 3] + '"/>';
+    });
+    return '<svg viewBox="0 0 64 40" aria-hidden="true"><defs>' +
+      '<linearGradient id="fy-ub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fb"/><stop offset=".42" stop-color="#a4afbd"/><stop offset=".56" stop-color="#5c6777"/><stop offset="1" stop-color="#262c36"/></linearGradient>' +
+      '<radialGradient id="fy-ud" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="#effffc" stop-opacity=".95"/><stop offset=".45" stop-color="#86e8da" stop-opacity=".6"/><stop offset="1" stop-color="#1f7f77" stop-opacity=".45"/></radialGradient>' +
+      '<linearGradient id="fy-uf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4ffec" stop-opacity=".6"/><stop offset="1" stop-color="#c4ffec" stop-opacity="0"/></linearGradient>' +
+      '<radialGradient id="fy-ug" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#a6ffdc" stop-opacity=".75"/><stop offset="1" stop-color="#a6ffdc" stop-opacity="0"/></radialGradient></defs>' +
+      '<path class="beam" d="M27.5 25L36.5 25L47 40L17 40Z" fill="url(#fy-uf)"/>' +
+      '<ellipse cx="32" cy="26.2" rx="11" ry="3.2" fill="url(#fy-ug)"/>' +
+      '<path d="M21 17.5A11 10.5 0 0 1 43 17.5Z" fill="url(#fy-ud)" stroke="#dcfff8" stroke-opacity=".55" stroke-width=".5"/>' +
+      '<ellipse cx="28" cy="11.6" rx="3.2" ry="1.5" fill="#fff" opacity=".75" transform="rotate(-28 28 11.6)"/>' +
+      '<ellipse cx="32" cy="19.6" rx="26" ry="6.4" fill="url(#fy-ub)"/>' +
+      '<ellipse cx="32" cy="17.9" rx="24" ry="2.9" fill="#fbfdff" opacity=".38"/>' +
+      '<path d="M6.3 20.4Q32 27.2 57.7 20.4" stroke="#1b2029" stroke-width=".7" fill="none" opacity=".6"/>' +
+      '<ellipse cx="32" cy="24.6" rx="8.5" ry="1.9" fill="#1e242d"/>' + lt + '</svg>';
+  }
+  function svgSputnik() {
+    var ant = '';
+    [[20.3, 11.2, 77, 2.5], [21.6, 13.2, 79, 10.5], [21.6, 16.8, 79, 19.5], [20.3, 18.8, 77, 27.5]].forEach(function (a) {
+      var mx = a[0] + (a[2] - a[0]) * 0.08, my = a[1] + (a[3] - a[1]) * 0.08;
+      ant += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + a[2] + '" y2="' + a[3] + '" stroke="#cfd5dc" stroke-width=".7" stroke-linecap="round"/>' +
+        '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + mx.toFixed(1) + '" y2="' + my.toFixed(1) + '" stroke="#8d959f" stroke-width="1.8" stroke-linecap="round"/>';
+    });
+    return '<svg viewBox="0 0 80 30" aria-hidden="true"><defs>' +
+      '<radialGradient id="fy-sb" cx=".34" cy=".3" r=".78"><stop offset="0" stop-color="#ffffff"/><stop offset=".22" stop-color="#e8ecf0"/><stop offset=".6" stop-color="#9ba4ae"/><stop offset="1" stop-color="#3b424b"/></radialGradient></defs>' +
+      ant + '<circle cx="16" cy="15" r="7" fill="url(#fy-sb)"/>' +
+      '<path d="M9.3 15.4A6.7 1.9 0 0 0 22.7 15.4" stroke="#6a727c" stroke-width=".5" fill="none"/>' +
+      '<ellipse cx="13.4" cy="12" rx="2" ry="1.2" fill="#fff" opacity=".8" transform="rotate(-30 13.4 12)"/></svg>';
+  }
+  function svgRocket() {
+    return '<svg viewBox="0 0 20 80" aria-hidden="true"><defs>' +
+      '<linearGradient id="fy-rw" x1="0" x2="1"><stop offset="0" stop-color="#9097a1"/><stop offset=".35" stop-color="#ffffff"/><stop offset=".7" stop-color="#e3e6ea"/><stop offset="1" stop-color="#868d97"/></linearGradient>' +
+      '<linearGradient id="fy-rk" x1="0" x2="1"><stop offset="0" stop-color="#0b0d10"/><stop offset=".4" stop-color="#3b4048"/><stop offset="1" stop-color="#0b0d10"/></linearGradient>' +
+      '<linearGradient id="fy-rs" x1="0" x2="1"><stop offset="0" stop-color="#7d848e"/><stop offset=".4" stop-color="#e9ecef"/><stop offset="1" stop-color="#727983"/></linearGradient></defs>' +
+      '<line x1="10" y1=".5" x2="10" y2="6" stroke="#c9ced5" stroke-width=".6"/>' +
+      '<path d="M8.6 3.4H11.4" stroke="#c9ced5" stroke-width=".5"/>' +
+      '<path d="M10 5.2L12.9 12.4H7.1Z" fill="url(#fy-rs)"/>' +
+      '<rect x="7.1" y="12.4" width="5.8" height="4" fill="url(#fy-rs)"/>' +
+      '<rect x="7.1" y="16.4" width="5.8" height="13.6" fill="url(#fy-rw)"/>' +
+      '<rect x="7.1" y="25.4" width="5.8" height="1.8" fill="url(#fy-rk)"/>' +
+      '<path d="M7.1 30L5.5 34.4H14.5L12.9 30Z" fill="url(#fy-rw)"/>' +
+      '<rect x="5.5" y="34.4" width="9" height="39.6" fill="url(#fy-rw)"/>' +
+      '<rect x="5.5" y="34.4" width="9" height="1.4" fill="url(#fy-rk)"/>' +
+      '<rect x="5.5" y="50.2" width="9" height="2" fill="url(#fy-rk)"/>' +
+      '<rect x="5.5" y="55" width="3.2" height="8" fill="url(#fy-rk)"/><rect x="11.3" y="63" width="3.2" height="8" fill="url(#fy-rk)"/>' +
+      '<path d="M5.5 65.5L2.4 74H5.5Z" fill="#1c2026"/><path d="M14.5 65.5L17.6 74H14.5Z" fill="#1c2026"/>' +
+      '<path d="M6.6 74H9L8.6 78H7Z" fill="#4a5059"/><path d="M8.8 74H11.2L10.9 78.6H9.1Z" fill="#5a616a"/><path d="M11 74H13.4L13 78H11.4Z" fill="#4a5059"/></svg>';
+  }
+  function svgFlame() {
+    return '<svg viewBox="0 0 20 30" preserveAspectRatio="none" aria-hidden="true"><defs>' +
+      '<linearGradient id="fy-ff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".18" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffb347"/><stop offset=".75" stop-color="#ff6a2a" stop-opacity=".7"/><stop offset="1" stop-color="#ff4a1a" stop-opacity="0"/></linearGradient></defs>' +
+      '<path d="M5 0H15C16 8 14 18 10 30C6 18 4 8 5 0Z" fill="url(#fy-ff)"/>' +
+      '<path d="M7.5 0H12.5C13 5 12 10 10 16C8 10 7 5 7.5 0Z" fill="#fff" opacity=".85"/></svg>';
+  }
+  function svgHubble() {
+    var cells = '';
+    [0, 27].forEach(function (y) {
+      cells += '<rect x="27" y="' + y + '" width="16" height="9" fill="url(#fy-hp)" stroke="#c9a24e" stroke-width=".5"/>';
+      for (var i = 1; i < 4; i++) cells += '<line x1="' + (27 + i * 4) + '" y1="' + y + '" x2="' + (27 + i * 4) + '" y2="' + (y + 9) + '" stroke="#0f2246" stroke-width=".35"/>';
+      cells += '<line x1="27" y1="' + (y + 4.5) + '" x2="43" y2="' + (y + 4.5) + '" stroke="#0f2246" stroke-width=".35"/>';
+      cells += '<rect class="gl" x="27" y="' + y + '" width="16" height="9" fill="#bfe2ff"/>';
+    });
+    return '<svg viewBox="0 0 70 36" aria-hidden="true"><defs>' +
+      '<linearGradient id="fy-hb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f8fa"/><stop offset=".45" stop-color="#c3c9d1"/><stop offset="1" stop-color="#6c747e"/></linearGradient>' +
+      '<linearGradient id="fy-hp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2d5aa6"/><stop offset=".5" stop-color="#1b3a75"/><stop offset="1" stop-color="#28508f"/></linearGradient></defs>' +
+      '<line x1="35" y1="9" x2="35" y2="11" stroke="#9aa2ab" stroke-width=".8"/><line x1="35" y1="25" x2="35" y2="27" stroke="#9aa2ab" stroke-width=".8"/>' +
+      cells +
+      '<line x1="22" y1="24.5" x2="18.5" y2="31" stroke="#9aa2ab" stroke-width=".6"/><ellipse cx="18" cy="31.6" rx="2.6" ry="1" fill="#e6e9ed"/>' +
+      '<rect x="16" y="11" width="38" height="14" rx="2" fill="url(#fy-hb)"/>' +
+      '<rect x="16" y="11" width="10" height="14" rx="2" fill="#d9dee4" opacity=".55"/>' +
+      '<line x1="26" y1="11" x2="26" y2="25" stroke="#6d757f" stroke-width=".6"/><line x1="44" y1="11" x2="44" y2="25" stroke="#8a929c" stroke-width=".4"/>' +
+      '<rect x="54" y="10.4" width="3" height="15.2" fill="#8d949d"/>' +
+      '<ellipse cx="57" cy="18" rx="1" ry="7.2" fill="#0e1217"/>' +
+      '<path d="M57 10.4L66 4.2L67.1 5.4L58 11.6Z" fill="#e3e7eb" stroke="#8b929b" stroke-width=".35"/></svg>';
+  }
+  function svgVoyager() {
+    return '<svg viewBox="0 0 70 50" aria-hidden="true"><defs>' +
+      '<radialGradient id="fy-vd" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#dde1e6"/><stop offset="1" stop-color="#9aa2ac"/></radialGradient></defs>' +
+      '<line x1="37" y1="33" x2="69" y2="45" stroke="#b9c0c8" stroke-width=".45"/><rect x="66.5" y="43.3" width="2.4" height="1.2" fill="#c9ced5" transform="rotate(20 67.7 43.9)"/>' +
+      '<line x1="24" y1="34" x2="5" y2="45" stroke="#9aa2ab" stroke-width=".9"/>' +
+      '<circle cx="16" cy="38.6" r="1.3" fill="#6b727b"/><circle cx="12" cy="40.9" r="1.3" fill="#6b727b"/><circle cx="8" cy="43.2" r="1.3" fill="#6b727b"/>' +
+      '<line x1="36" y1="31" x2="52" y2="25" stroke="#9aa2ab" stroke-width=".8"/>' +
+      '<rect x="50.5" y="21.5" width="6" height="4.4" rx=".6" fill="#575d66"/><rect x="54.5" y="20.2" width="2.4" height="2.6" fill="#c8ced5"/>' +
+      '<path d="M24 30.5H36L38 33L36 35.5H24L22 33Z" fill="#454a52"/><rect x="24" y="30.5" width="12" height="1.5" fill="#c9a24e"/>' +
+      '<circle cx="26.6" cy="33.4" r="1.5" fill="#e3bb52" stroke="#a88430" stroke-width=".3"/>' +
+      '<line x1="30" y1="29" x2="30" y2="30.5" stroke="#8d949c" stroke-width="1.2"/>' +
+      '<ellipse cx="30" cy="16" rx="15.5" ry="12.5" fill="url(#fy-vd)" stroke="#7d858f" stroke-width=".5"/>' +
+      '<ellipse cx="30" cy="16" rx="12.5" ry="10" fill="none" stroke="#b5bcc4" stroke-width=".45"/>' +
+      '<line x1="18" y1="21" x2="30" y2="15" stroke="#8d949c" stroke-width=".4"/><line x1="42" y1="21" x2="30" y2="15" stroke="#8d949c" stroke-width=".4"/><line x1="30" y1="4" x2="30" y2="15" stroke="#8d949c" stroke-width=".4"/>' +
+      '<circle cx="30" cy="15" r="1.7" fill="#8d949c"/></svg>';
+  }
+  var FLY = {
+    ufo: { w: 62, h: 39, k: 3, svg: svgUfo },
+    sputnik: { w: 76, h: 28, k: 4, svg: svgSputnik, flip: true },
+    rocket: { w: 16, h: 64, k: 2, svg: svgRocket, turn: true, up: true },
+    hubble: { w: 76, h: 39, k: 4, svg: svgHubble },
+    voyager: { w: 78, h: 56, k: 5, svg: svgVoyager }
+  };
+  function objectPass(id, W, H) {
+    var o = FLY[id], gk = st.gk || 1, p = cometPath(W, H);
+    if (!p) return 0;
+    var w = Math.round(o.w * gk), h = Math.round(o.h * gk), m = Math.max(w, h);
+    var x0 = p.x - p.dx * m, y0 = p.y - p.dy * m, x1 = p.x + p.dx * (p.t + m), y1 = p.y + p.dy * (p.t + m);
+    if (o.up) { var tx = x0, ty = y0; x0 = x1; y0 = y1; x1 = tx; y1 = ty; }   // la fusée monte
+    var dist = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+    var dur = Math.round(U.clamp(dist / Math.max(W, H) * 2000, 1200, 2600) * o.k / speedPref(id));
+    var el = document.createElement('div'), b = document.createElement('b'), i = document.createElement('i');
+    el.className = 'fly fly-' + id;
+    b.style.width = w + 'px'; b.style.height = h + 'px'; b.style.margin = (-h / 2) + 'px 0 0 ' + (-w / 2) + 'px';
+    // Fusée : le nez dans le sens du trajet ; Spoutnik : les antennes toujours en arrière.
+    if (o.turn) setT(b, 'rotate(' + (Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI + 90).toFixed(1) + 'deg)');
+    else if (o.flip && x1 > x0) setT(b, 'scaleX(-1)');
+    i.innerHTML = o.svg() + (id === 'rocket' ? '<s>' + svgFlame() + '</s>' : id === 'sputnik' ? '<s></s>' : '');
+    b.appendChild(i); el.appendChild(b);
+    setT(el, 'translate3d(' + x0.toFixed(0) + 'px,' + y0.toFixed(0) + 'px,0)');
+    skyBehind(el);
+    void el.offsetWidth;
+    setDur(el, dur);
+    setT(el, 'translate3d(' + x1.toFixed(0) + 'px,' + y1.toFixed(0) + 'px,0)');
+    flyEnd(el, dur);
+    return dur;
+  }
+  // Étoile filante : un trait fin et bref, qui s'allume et s'éteint en chemin.
+  function meteorPass(W, H) {
+    var gk = st.gk || 1, dir = Math.random() < 0.5 ? 1 : -1, a = (20 + Math.random() * 30) * Math.PI / 180;
+    var x = W * (0.15 + Math.random() * 0.7), y = H * (0.05 + Math.random() * 0.45);
+    var len = Math.round((70 + Math.random() * 60) * gk), run = Math.round(Math.min(W, H) * (0.25 + Math.random() * 0.15));
+    var dur = Math.round((650 + Math.random() * 300) / speedPref('meteor'));
+    var el = document.createElement('div'), tr = document.createElement('i');
+    el.className = 'meteor';
+    el.style.left = x.toFixed(0) + 'px'; el.style.top = y.toFixed(0) + 'px';
+    setT(el, 'rotate(' + (Math.atan2(Math.sin(a), dir * Math.cos(a)) * 180 / Math.PI).toFixed(1) + 'deg)');
+    tr.style.width = len + 'px';
+    el.appendChild(tr);
+    skyBehind(el);
+    void tr.offsetWidth;
+    setDur(tr, dur, true);
+    tr.className = 'go';
+    setT(tr, 'translate3d(' + run + 'px,0,0)');
+    flyEnd(el, dur);
+    return dur;
+  }
+  // Rentrée atmosphérique : une boule de feu qui file le long du bord de la Terre, juste au-dessus, puis se défait.
+  function fireballPass(W, H) {
+    var c = st.spC, R = SM.globe.radius(), gk = st.gk || 1;
+    if (!c || R < 40) return 0;
+    for (var n = 0; n < 40; n++) {
+      var th = Math.random() * Math.PI * 2, px = c[0] + Math.cos(th) * R * 1.03, py = c[1] + Math.sin(th) * R * 1.03;
+      if (px > 50 && px < W - 50 && py > 50 && py < H - 50) break;
+      if (n === 39) return 0;
+    }
+    var sg = Math.random() < 0.5 ? 1 : -1, dx = -Math.sin(th) * sg, dy = Math.cos(th) * sg, L = R * 0.5;
+    var dur = Math.round(3400 / speedPref('fireball'));
+    var el = document.createElement('div'), b = document.createElement('b');
+    el.className = 'fireball';
+    var sz = Math.round(10 * gk);
+    b.innerHTML = '<i class="tr" style="width:' + Math.round(R * 0.5) + 'px;height:' + Math.max(4, Math.round(6 * gk)) + 'px"></i>' +
+      '<i class="hd" style="width:' + sz + 'px;height:' + sz + 'px;margin:' + (-sz / 2) + 'px 0 0 ' + (-sz / 2) + 'px"></i>' +
+      '<s style="left:' + Math.round(-14 * gk) + 'px"></s><s style="left:' + Math.round(-24 * gk) + 'px"></s><s style="left:' + Math.round(-35 * gk) + 'px"></s>';
+    setT(b, 'rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1) + 'deg)');
+    el.appendChild(b);
+    setT(el, 'translate3d(' + (px - dx * L).toFixed(0) + 'px,' + (py - dy * L).toFixed(0) + 'px,0)');
+    st.box.appendChild(el);
+    void el.offsetWidth;
+    setDur(el, dur);
+    setDur(b, dur, true);
+    b.className = 'go';
+    setT(el, 'translate3d(' + (px + dx * L * 0.7).toFixed(0) + 'px,' + (py + dy * L * 0.7).toFixed(0) + 'px,0)');
+    flyEnd(el, dur);
+    return dur;
+  }
+  M.flyFreq = flyFreq;
+  M.setFlyFreq = function (v) {
+    try { localStorage.setItem('sm.flyFreq', v); } catch (e) { /* rien */ }
+    flyLater();
+  };
+  M.fly = function (id) { flyPass(id || FLY_IDS[Math.floor(Math.random() * FLY_IDS.length)]); };   // pour les essais
+  flyLater();
+
+  /* Éclipses de Soleil (Réglages › Globe › Éclipses, Matt 01/12) : aux vraies dates, d'après le catalogue de la NASA
+     (heure du maximum, type, grandeur ; eclipse.gsfc.nasa.gov, décennies 2021 et 2031). Le soleil et la lune sont
+     dessinés bien plus grands que leur vrai diamètre ; leurs positions calculées les feraient se chevaucher à chaque
+     nouvelle lune. En dehors d'une éclipse, la lune est donc tenue à l'écart du disque du soleil ; pendant les 5 heures
+     d'une éclipse (2 h 30 de part et d'autre du maximum), elle traverse le disque dans le sens de son vrai mouvement,
+     à la taille que donne la grandeur : plus petite que le soleil pour une annulaire (un anneau reste), plus grande
+     pour une totale (seule la lueur, comme une couronne), décalée pour une partielle. */
+  var ECLIPSES = [
+    ['2027-02-06T16:00:47Z', 'A', 0.928], ['2027-08-02T10:07:49Z', 'T', 1.079], ['2028-01-26T15:08:58Z', 'A', 0.921],
+    ['2028-07-22T02:56:39Z', 'T', 1.056], ['2029-01-14T17:13:47Z', 'P', 0.871], ['2029-06-12T04:06:13Z', 'P', 0.458],
+    ['2029-07-11T15:37:18Z', 'P', 0.230], ['2029-12-05T15:03:57Z', 'P', 0.891], ['2030-06-01T06:29:13Z', 'A', 0.944],
+    ['2030-11-25T06:51:37Z', 'T', 1.047], ['2031-05-21T07:16:04Z', 'A', 0.959], ['2031-11-14T21:07:30Z', 'H', 1.011],
+    ['2032-05-09T13:26:42Z', 'A', 0.996], ['2032-11-03T05:34:12Z', 'P', 0.855], ['2033-03-30T18:02:35Z', 'T', 1.046],
+    ['2033-09-23T13:54:31Z', 'P', 0.689], ['2034-03-20T10:18:45Z', 'T', 1.046], ['2034-09-12T16:19:27Z', 'A', 0.974],
+    ['2035-03-09T23:05:53Z', 'A', 0.992], ['2035-09-02T01:56:46Z', 'T', 1.032], ['2036-02-27T04:46:49Z', 'P', 0.629],
+    ['2036-07-23T10:32:06Z', 'P', 0.199], ['2036-08-21T17:25:45Z', 'P', 0.862], ['2037-01-16T09:48:55Z', 'P', 0.705],
+    ['2037-07-13T02:40:35Z', 'T', 1.041], ['2038-01-05T13:47:10Z', 'A', 0.973], ['2038-07-02T13:32:54Z', 'A', 0.991],
+    ['2038-12-26T01:00:10Z', 'T', 1.027], ['2039-06-21T17:12:53Z', 'A', 0.945], ['2039-12-15T16:23:46Z', 'T', 1.036],
+    ['2040-05-11T03:43:02Z', 'P', 0.531], ['2040-11-04T19:09:01Z', 'P', 0.807]
+  ].map(function (e) { return { T: Date.parse(e[0]), type: e[1], mag: e[2] }; });
+  var ECL_W = 2.5 * 3600000, eclTest = null;
+  function eclipseNow() {
+    if (!onPref('eclipse', true)) return null;
+    var e = eclTest, now = e ? Date.now() : SM.app.nowMs(), W = e ? e.W : ECL_W;
+    if (!e) for (var i = 0; i < ECLIPSES.length; i++) if (Math.abs(now - ECLIPSES[i].T) < W) { e = ECLIPSES[i]; break; }
+    if (!e) return null;
+    var f = (now - e.T) / W;
+    if (Math.abs(f) >= 1) { if (e === eclTest) eclTest = null; return null; }
+    return { f: f, mag: e.mag, central: e.type !== 'P', ms: now };
+  }
+  function nextEclipse() {
+    var now = SM.app.nowMs();
+    for (var i = 0; i < ECLIPSES.length; i++) if (ECLIPSES[i].T + ECL_W > now) return ECLIPSES[i];
+    return null;
+  }
+  // Place la lune (b) par rapport au soleil (a) ; rend l'échelle de la lune pendant une éclipse.
+  // Pendant une éclipse, c'est la nouvelle lune : tout le disque est sombre (classe ecl) ; couronne à la totalité.
+  function eclState(on, tot) {
+    if (st.gmoon && st.gmoon._ecl !== on) { st.gmoon._ecl = on; st.gmoon.classList.toggle('ecl', on); }
+    if (st.gsun && st.gsun._tot !== tot) { st.gsun._tot = tot; st.gsun.classList.toggle('corona', tot); }
+  }
+  function eclipsePlace(a, b, R) {
+    var rs = st.spSun * 0.07, rm = st.spMoon / 2, gap = (rs + rm) * 1.15, e = eclipseNow();
+    if (e) {
+      var s = e.central ? e.mag * rs / rm : 1;
+      // Sens du vrai mouvement de la lune par rapport au soleil, vu d'ici : une heure plus tard.
+      var t1 = e.ms + 3600000, a1 = spaceXY(SM.astro.subSolar(t1), R), b1 = spaceXY(SM.astro.subLunar(t1), R);
+      var ux = (b1.x - a1.x) - (b.x - a.x), uy = (b1.y - a1.y) - (b.y - a.y), ul = Math.sqrt(ux * ux + uy * uy) || 1;
+      ux /= ul; uy /= ul;
+      var along = e.f * (rs + rm * s) * 1.15, perp = e.central ? rs * 0.05 : Math.max(0, rs + rm * s - e.mag * 2 * rs);
+      b.x = a.x + ux * along - uy * perp; b.y = a.y + uy * along + ux * perp;
+      // Totalité : le disque du soleil entièrement caché ; la couronne s'allume.
+      eclState(true, Math.sqrt(along * along + perp * perp) + rs <= rm * s);
+      return s;
+    }
+    eclState(false, false);
+    var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy);
+    if (d < gap) {
+      if (d < 1e-3) { dx = 0; dy = -1; d = 1; }
+      b.x = a.x + dx / d * gap; b.y = a.y + dy / d * gap;
+    }
+    return 1;
+  }
+  // Pour les essais : une éclipse de « sec » secondes de part et d'autre du maximum, commencée à la fraction f0 (-1 = début).
+  M.eclipseTest = function (type, mag, sec, f0) { var W = (sec || 20) * 1000; eclTest = { T: Date.now() - (f0 === undefined ? -1 : f0) * W, W: W, type: type || 'T', mag: mag || 1.05 }; };
+  M.nextEclipse = nextEclipse;
+
+  M.fxPrefs = function () {
+    var on = {}, sp = {};
+    ['twinkle', 'eclipse'].concat(FLY_IDS).forEach(function (k) { on[k] = onPref(k, true); });
+    ['twinkle', 'comet'].concat(FLY_IDS).forEach(function (k) { sp[k] = speedPref(k); });
+    return { freq: flyFreq(), on: on, speed: sp, ids: FLY_IDS };
+  };
+  M.setFx = function (id, on) {
+    try { localStorage.setItem('sm.on.' + id, on ? '1' : '0'); } catch (e) { /* rien */ }
+    if (st.root && st.view === 'globe') placeOnGlobe(true);
+  };
 
   function gclockPlace() { var tc = tour.t && tour.id; if (tc) return tc; var v = spinPref('sm.globeClock', ''); return v && SM.app.places.some(function (p) { return p.id === v; }) ? v : ''; }
   function gclockPos() { var v = spinPref('sm.globeClockPos', 'br'); return /^(tl|tr|bl|br)$/.test(v) ? v : 'br'; }

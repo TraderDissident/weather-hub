@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.56.0 · 01/12/2026 · Globe · Agréments visuels : objets volants, éclipses, vitesses
+
+- Réglages › Globe › Agréments visuels : étoiles, scintillement (vitesse), Voie lactée, constellations, aurores, comètes (vitesse), éclipses de Soleil aux vraies dates (catalogue NASA), objets volants (étoile filante, ovni, Spoutnik, fusée Saturn V, télescope Hubble, Voyager, rentrée atmosphérique) avec fréquence commune, et pour chacun activation et vitesse ; un seul passage à la fois dans le ciel ; Station spatiale et ses trajets.
+
 ## 1.55.0 · 01/12/2026 · Globe · Trajets passé et à venir de l'ISS
 
 - Réglages › Globe : « Trajet passé de la Station » et « Trajet à venir de la Station », chacun activable avec sa durée de 5 à 92 minutes (un tour complet) ; le trajet à venir en pointillés, tous deux suivent la courbe de la Terre et se cachent derrière elle.

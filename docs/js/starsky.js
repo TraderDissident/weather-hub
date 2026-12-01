@@ -193,6 +193,7 @@
     g.enableVertexAttribArray(loc.aTw); g.vertexAttribPointer(loc.aTw, 1, g.FLOAT, false, 32, 28);
   }
 
+  var twT = 0, twAt = 0;
   function common(L, o) {
     var g = L.gl, loc = L.loc, pr = L.pr;
     g.clearColor(0, 0, 0, 0);
@@ -201,7 +202,11 @@
     g.uniform1f(loc.uGmst, o.gmst);
     g.uniform1f(loc.uK, o.k);
     g.uniform1f(loc.uPr, pr);
-    g.uniform1f(loc.uTime, o.still ? 0 : (Date.now() % 600000) / 1000);
+    // Horloge du scintillement : elle avance à la vitesse choisie (Réglages › Scintillement), arrêtée s'il est éteint.
+    var tn = Date.now();
+    if (twAt) twT = (twT + (tn - twAt) / 1000 * (o.tw || 0)) % 600;
+    twAt = tn;
+    g.uniform1f(loc.uTime, o.still ? 0 : twT);
     g.uniform2f(loc.uC, o.cx, o.cy);
     g.uniform2f(loc.uWH, W, H);
     g.uniform3f(loc.uMoon, o.moon ? o.moon[0] * pr : 0, o.moon ? (H - o.moon[1]) * pr : 0, o.moon ? o.moon[2] * pr : 0);
@@ -229,7 +234,7 @@
   // Scintillement quand le globe ne bouge pas : seules les étoiles sont refaites, et seulement si personne ne l'a fait
   // depuis 90 ms.
   S.twinkle = function () {
-    if (!S.active() || !lastArgs || lastArgs.still || document.hidden || Date.now() - lastAt < 90) return;
+    if (!S.active() || !lastArgs || lastArgs.still || !lastArgs.tw || document.hidden || Date.now() - lastAt < 90) return;
     S.draw(lastArgs, true);
   };
 

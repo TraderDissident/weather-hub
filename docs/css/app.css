@@ -572,6 +572,11 @@ html.mapmode { background: radial-gradient(120% 90% at 50% 35%, #0d1a33 0%, #050
 .mapbox .gsun, .mapbox .gmoon { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; }
 .mapbox .gsun { border-radius: 50%;
   background: radial-gradient(circle closest-side, #fff 0, #fffbe6 9%, #ffe9a6 13%, rgba(255, 206, 112, .62) 16%, rgba(255, 182, 84, .24) 32%, rgba(255, 162, 62, .09) 58%, rgba(255, 160, 60, 0) 100%); }
+/* Éclipse (map.js, eclipsePlace) : la lune est nouvelle, son disque entier sombre ; à la totalité, la couronne du
+   soleil, nacrée et rayonnante, autour du disque caché. */
+.mapbox .gmoon.ecl::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 50%; background: #05070c; box-shadow: 0 0 1px 1px rgba(5, 7, 12, .9); }
+.mapbox .gsun.corona::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle closest-side, rgba(255, 255, 255, 0) 12%, rgba(245, 248, 255, .95) 14.5%, rgba(220, 232, 255, .55) 19%, rgba(200, 215, 255, .2) 28%, rgba(200, 215, 255, 0) 42%); }
 .mapbox .gmoon svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .mapbox .gmsurf, .mapbox .gmshade { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .mapbox .gmsurf { border-radius: 50%; }
@@ -597,6 +602,69 @@ html.mapmode { background: radial-gradient(120% 90% at 50% 35%, #0d1a33 0%, #050
   -webkit-transition: -webkit-transform linear; transition: transform linear; }
 .mapbox .comet i::after { content: ""; position: absolute; right: -2px; top: -1px; width: 4px; height: 4px; border-radius: 2px;
   background: #fff; box-shadow: 0 0 6px 2px rgba(200, 225, 255, .75); }
+/* Agréments du ciel (map.js, objectPass, meteorPass, fireballPass). Objets volants : derrière les astres, comme les
+   comètes ; le conteneur glisse d'un bord à l'autre (transition), le dessin s'anime à l'intérieur. */
+.mapbox .fly { position: absolute; left: 0; top: 0; z-index: 1; width: 0; height: 0; pointer-events: none; opacity: .92;
+  -webkit-transition: -webkit-transform linear; transition: transform linear; }
+.mapbox .fly b { position: absolute; display: block; -webkit-filter: drop-shadow(0 0 2px rgba(200, 220, 255, .45)); filter: drop-shadow(0 0 2px rgba(200, 220, 255, .45)); }
+.mapbox .fly i { position: relative; display: block; width: 100%; height: 100%; }
+.mapbox .fly svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mapbox .fly-ufo i { -webkit-animation: flyBob 1.8s ease-in-out infinite alternate; animation: flyBob 1.8s ease-in-out infinite alternate; }
+.mapbox .fly-ufo .lt { -webkit-animation: ufoLt 1.2s steps(1) infinite; animation: ufoLt 1.2s steps(1) infinite; }
+.mapbox .fly-ufo .beam { opacity: 0; -webkit-animation: ufoBeam 5s ease-in-out infinite; animation: ufoBeam 5s ease-in-out infinite; }
+.mapbox .fly-sputnik i { -webkit-animation: flyRock 4s ease-in-out infinite alternate; animation: flyRock 4s ease-in-out infinite alternate; }
+.mapbox .fly-sputnik s { position: absolute; left: 20%; top: 50%; width: 17.5%; height: 0; padding-bottom: 17.5%; margin: -8.75% 0 0 -8.75%;
+  border: 1px solid rgba(190, 225, 255, .9); border-radius: 50%; -webkit-box-sizing: border-box; box-sizing: border-box;
+  -webkit-animation: spPing 1.4s ease-out infinite; animation: spPing 1.4s ease-out infinite; }
+.mapbox .fly-rocket s { position: absolute; left: 0; top: 97%; width: 100%; height: 55%; -webkit-transform-origin: 50% 0; transform-origin: 50% 0;
+  -webkit-animation: rkFlame .11s ease-in-out infinite alternate; animation: rkFlame .11s ease-in-out infinite alternate; }
+.mapbox .fly-hubble i { -webkit-animation: flyTilt 9s ease-in-out infinite alternate; animation: flyTilt 9s ease-in-out infinite alternate; }
+.mapbox .fly-hubble .gl { opacity: 0; -webkit-animation: hbGlint 4s ease-in-out infinite; animation: hbGlint 4s ease-in-out infinite; }
+.mapbox .fly-voyager i { -webkit-animation: flySpin 45s linear infinite; animation: flySpin 45s linear infinite; }
+@-webkit-keyframes flyBob { from { -webkit-transform: translateY(-2px) rotate(-3deg); } to { -webkit-transform: translateY(2px) rotate(3deg); } }
+@keyframes flyBob { from { transform: translateY(-2px) rotate(-3deg); } to { transform: translateY(2px) rotate(3deg); } }
+@-webkit-keyframes ufoLt { 0% { opacity: 1; } 50% { opacity: .15; } }
+@keyframes ufoLt { 0% { opacity: 1; } 50% { opacity: .15; } }
+@-webkit-keyframes ufoBeam { 0%, 55% { opacity: 0; } 65%, 80% { opacity: .9; } 90%, 100% { opacity: 0; } }
+@keyframes ufoBeam { 0%, 55% { opacity: 0; } 65%, 80% { opacity: .9; } 90%, 100% { opacity: 0; } }
+@-webkit-keyframes flyRock { from { -webkit-transform: rotate(-8deg); } to { -webkit-transform: rotate(8deg); } }
+@keyframes flyRock { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+@-webkit-keyframes spPing { from { -webkit-transform: scale(1); opacity: .85; } to { -webkit-transform: scale(3.4); opacity: 0; } }
+@keyframes spPing { from { transform: scale(1); opacity: .85; } to { transform: scale(3.4); opacity: 0; } }
+@-webkit-keyframes rkFlame { from { -webkit-transform: scaleY(.82); opacity: .85; } to { -webkit-transform: scaleY(1.12); opacity: 1; } }
+@keyframes rkFlame { from { transform: scaleY(.82); opacity: .85; } to { transform: scaleY(1.12); opacity: 1; } }
+@-webkit-keyframes flyTilt { from { -webkit-transform: rotate(-12deg); } to { -webkit-transform: rotate(12deg); } }
+@keyframes flyTilt { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+@-webkit-keyframes hbGlint { 0%, 70%, 100% { opacity: 0; } 82% { opacity: .55; } }
+@keyframes hbGlint { 0%, 70%, 100% { opacity: 0; } 82% { opacity: .55; } }
+@-webkit-keyframes flySpin { from { -webkit-transform: rotate(0); } to { -webkit-transform: rotate(360deg); } }
+@keyframes flySpin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+/* Étoile filante : trait fin, la tête au bout droit ; elle s'allume puis s'éteint en glissant. */
+.mapbox .meteor { position: absolute; z-index: 1; width: 0; height: 0; pointer-events: none; }
+.mapbox .meteor i { position: absolute; right: 0; top: -.75px; height: 1.5px; border-radius: 1px; opacity: 0;
+  background: linear-gradient(to right, rgba(200, 220, 255, 0), rgba(235, 243, 255, .95));
+  -webkit-transition: -webkit-transform linear; transition: transform linear; }
+.mapbox .meteor i.go { -webkit-animation: meteorFade linear forwards; animation: meteorFade linear forwards; }
+@-webkit-keyframes meteorFade { 0% { opacity: 0; } 15% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes meteorFade { 0% { opacity: 0; } 15% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; } }
+/* Rentrée atmosphérique : devant le globe (dans l'atmosphère), sous les étiquettes. Tête blanc-jaune, plasma orange,
+   traînée qui s'allonge ; à la fin, les éclats se détachent et tout s'éteint. */
+.mapbox .fireball { position: absolute; left: 0; top: 0; z-index: 2; width: 0; height: 0; pointer-events: none;
+  -webkit-transition: -webkit-transform cubic-bezier(.3, .1, .6, 1); transition: transform cubic-bezier(.3, .1, .6, 1); }
+.mapbox .fireball b { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; }
+.mapbox .fireball b.go { -webkit-animation: fbLife linear forwards; animation: fbLife linear forwards; }
+.mapbox .fireball .hd { position: absolute; left: 0; top: 0; border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0, #fff4c2 35%, #ffb04a 70%, #ff7a2a 100%);
+  box-shadow: 0 0 10px 4px rgba(255, 160, 60, .9), 0 0 30px 12px rgba(255, 90, 20, .4); }
+.mapbox .fireball .tr { position: absolute; right: 0; top: 0; border-radius: 3px; -webkit-transform: translateY(-50%); transform: translateY(-50%);
+  background: linear-gradient(to right, rgba(255, 50, 20, 0), rgba(255, 110, 30, .55) 55%, rgba(255, 215, 140, .95)); }
+.mapbox .fireball s { position: absolute; top: -1px; width: 2px; height: 2px; border-radius: 50%; background: #ffd08a;
+  box-shadow: 0 0 4px 1px rgba(255, 140, 40, .8); opacity: 0; -webkit-animation: fbSpark .25s steps(2) infinite; animation: fbSpark .25s steps(2) infinite; }
+@-webkit-keyframes fbLife { 0% { opacity: 0; } 12% { opacity: 1; } 72% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fbLife { 0% { opacity: 0; } 12% { opacity: 1; } 72% { opacity: 1; } 100% { opacity: 0; } }
+@-webkit-keyframes fbSpark { 0% { opacity: .2; } 50% { opacity: 1; } }
+@keyframes fbSpark { 0% { opacity: .2; } 50% { opacity: 1; } }
+.mapbox:not(.globe) .fly, .mapbox:not(.globe) .meteor, .mapbox:not(.globe) .fireball { display: none !important; }
 .pulse .mk.act .mkd, .pulse .mkg.act .mkd { -webkit-animation: pulseDot 1.4s ease-in-out infinite alternate; animation: pulseDot 1.4s ease-in-out infinite alternate; }
 @-webkit-keyframes pulseDot { from { -webkit-transform: scale(1); } to { -webkit-transform: scale(1.55); } }
 @keyframes pulseDot { from { transform: scale(1); } to { transform: scale(1.55); } }
