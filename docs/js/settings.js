@@ -46,9 +46,9 @@
        monde, comètes, horloge plein écran et sa position, place pour l'heure de macOS) · Application.
      L'onglet choisi est gardé tant que l'app reste ouverte. */
   // La nuit est une rubrique de l'onglet Général (Matt, 30/11), sous un petit titre.
-  var STABS = ['general', 'dots', 'globe', 'fx', 'app'], stab = 'general', tabsScroll = 0;
+  var STABS = ['general', 'globe', 'fx', 'app'], stab = 'general', tabsScroll = 0;
   function tabsBar() {
-    var tt = t(), names = { general: tt.grpGeneral, night: tt.grpNight, dots: tt.grpDots, globe: tt.grpGlobe, fx: tt.grpFx, app: tt.grpApp };
+    var tt = t(), names = { general: tt.grpGeneral, night: tt.grpNight, dots: tt.grpDots, globe: tt.grpMapGlobe, fx: tt.grpFx, app: tt.grpApp };
     return '<div class="tabs stabs" role="tablist">' + STABS.map(function (k) {
       return '<button role="tab" data-stab="' + k + '"' + (k === stab ? ' class="on" aria-selected="true"' : '') + '>' + U.esc(names[k]) + '</button>';
     }).join('') + '</div>';
@@ -143,7 +143,7 @@
     var dk = M.dotScale ? M.dotScale() : 1;
     // Pas de phrase d'aide en tête (Matt, 30/11) : le premier réglage commence à la même hauteur que dans les autres onglets.
     // Taille, clignotement, halo, pulsation et couleur dans une seule rubrique « Aspect » (Matt, 30/11), puis l'aperçu réel.
-    if (stab === 'dots') html +=
+    var dotsHTML = stab !== 'globe' ? '' :
       field(tt.dotLook, '<input type="range" class="vrange" data-dot="1" min="0.4" max="3" step="0.1" value="' + dk + '">' +
         '<div class="vends"><span>' + U.esc(tt.sizeSmaller) + '</span><span>' + U.esc(tt.sizeBigger) + '</span></div>' +
         (M.dotsHTML ? M.dotsHTML() : '') + '<p class="about">' + U.esc(tt.pulseHint) + '</p>') +
@@ -152,12 +152,15 @@
     var vs = M.spinSpeed ? M.spinSpeed() : 1, cf = M.cometFreq ? M.cometFreq() : 'normal';
     var kp = M.skyPrefs ? M.skyPrefs() : { motion: 'normal', mwA: 1, issStyle: 'dot', issSize: 1, issLabel: true };
     var fp = M.fxPrefs ? M.fxPrefs() : { freq: 'normal', on: {}, speed: {}, ids: [] };
-    if (stab === 'globe') html +=
+    /* Onglet « Carte et globe » (Matt, 01/12 : l'onglet Globe renommé, les Points des villes y deviennent une rubrique,
+       puisqu'ils servent sur la carte comme sur le globe) : rubrique Globe, puis rubrique Points des villes. */
+    if (stab === 'globe') html += '<h3 class="ssub">' + U.esc(tt.grpGlobe) + '</h3>' +
       // Même réglage que les boutons 0,5× à 2× du globe.
       field(tt.spinSpeed, '<input type="range" class="vrange" data-spin="1" min="0.25" max="3" step="0.25" value="' + vs + '">' +
         '<div class="vends"><span>' + U.esc(tt.slower) + '</span><span>' + U.esc(tt.faster) + '</span></div>') +
       field(tt.tour, yesNo('data-tour', M.tourOn ? M.tourOn() : false) + '<p class="about">' + U.esc(tt.tourHint) + '</p>') +
-      field(tt.gclock, (M.gclockHTML ? M.gclockHTML() : '') + '<p class="about">' + U.esc(tt.gclockHint) + '</p>');
+      field(tt.gclock, (M.gclockHTML ? M.gclockHTML() : '') + '<p class="about">' + U.esc(tt.gclockHint) + '</p>') +
+      '<h3 class="ssub">' + U.esc(tt.grpDots) + '</h3>' + dotsHTML;
     /* ----- Agréments visuels (onglet à part, Matt 01/12) : tout ce qui décore le ciel du globe, en cinq rubriques.
        Chaque élément s'active ou se coupe ; ce qui bouge de lui-même a sa vitesse ; ce qui est réel va à sa vraie
        vitesse (éclipses, Station, Hubble). Comètes, étoiles filantes et rentrées partagent une fréquence. */

@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.59.8 · 01/12/2026 · Réglages : onglet Carte et globe
+
+- L'onglet Globe des Réglages s'appelle Carte et globe ; les Points des villes, qui servent sur la carte comme sur le globe, y deviennent une rubrique sous celle du Globe. Quatre onglets : Général, Carte et globe, Agréments visuels, Application.
+
 ## 1.59.7 · 01/12/2026 · Tous les lieux : grille régulière
 
 - En paysage, 4 ou 5 cartes par ligne, toutes de la même taille et alignées (5 dès que chaque carte garde 12,5 rem pour son contenu, sinon 4). Avant, au-delà de 20 lieux, la règle demandait 5 colonnes que la feuille de style ne connaissait pas, et chaque carte prenait la largeur de son texte. Chaque carte tient sur trois lignes : nom et température, heure et maximum/minimum, note et temps qu'il fait ; les rangées se partagent la hauteur, 24 lieux tiennent sans défiler sur l'iPad.
