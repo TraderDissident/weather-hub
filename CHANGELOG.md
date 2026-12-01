@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.55.0 · 01/12/2026 · Globe · Trajets passé et à venir de l'ISS
+
+- Réglages › Globe : « Trajet passé de la Station » et « Trajet à venir de la Station », chacun activable avec sa durée de 5 à 92 minutes (un tour complet) ; le trajet à venir en pointillés, tous deux suivent la courbe de la Terre et se cachent derrière elle.
+
 ## 1.54.0 · 01/12/2026 · Globe · Trace de l'orbite de l'ISS
 
 - Réglages › Globe › Station spatiale › Trace de l’orbite : les 15 dernières minutes du trajet de la Station, en traits fins qui s’estompent et se cachent derrière la Terre ; activée par défaut, désactivable.

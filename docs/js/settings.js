@@ -50,6 +50,11 @@
     var tt = t();
     return '<div class="seg"><button ' + attr + '="1"' + (on ? ' class="on"' : '') + '>' + U.esc(tt.yes) + '</button><button ' + attr + '="0"' + (!on ? ' class="on"' : '') + '>' + U.esc(tt.no) + '</button></div>';
   }
+  function trailField(label, hint, attr, rattr, on, min) {
+    var tt = t();
+    return field(label, yesNo(attr, on) + (on ? '<input type="range" class="vrange" ' + rattr + '="1" min="5" max="92" step="1" value="' + min + '">' +
+      '<div class="vends"><span>5 min</span><b>' + min + ' min</b><span>92 min</span></div>' : '') + '<p class="about">' + U.esc(hint) + '</p>');
+  }
   function settingsHTML() {
     var tt = t(), s = SM.app.settings, M = SM.map || {};
     var html = tabsBar();
@@ -104,10 +109,12 @@
       field(tt.iss, yesNo('data-iss', M.issOn ? M.issOn() : true) + '<p class="about">' + U.esc(tt.issHint) + '</p>' +
         (M.issOn && M.issOn() ? '<div class="seg">' + [['dot', tt.issDot], ['icon', tt.issIcon]].map(function (o) {
           return '<button data-isst="' + o[0] + '"' + (kp.issStyle === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
-        }).join('') + '<button data-issl="' + (kp.issLabel ? '0' : '1') + '"' + (kp.issLabel ? ' class="on"' : '') + '>' + U.esc(tt.issLabel) + '</button>' +
-        '<button data-isstr="' + (kp.issTrail ? '0' : '1') + '"' + (kp.issTrail ? ' class="on"' : '') + '>' + U.esc(tt.issTrail) + '</button></div>' +
+        }).join('') + '<button data-issl="' + (kp.issLabel ? '0' : '1') + '"' + (kp.issLabel ? ' class="on"' : '') + '>' + U.esc(tt.issLabel) + '</button></div>' +
         '<input type="range" class="vrange" data-issz="1" min="0.5" max="3" step="0.1" value="' + kp.issSize + '">' +
-        '<div class="vends"><span>' + U.esc(tt.sizeSmaller) + '</span><span>' + U.esc(tt.sizeBigger) + '</span></div>' : ''));
+        '<div class="vends"><span>' + U.esc(tt.sizeSmaller) + '</span><span>' + U.esc(tt.sizeBigger) + '</span></div>' : '')) +
+      // Traces de l'orbite (Matt, 01/12) : passé et à venir, chacun activable, de 5 à 92 minutes (un tour complet).
+      (M.issOn && M.issOn() ? trailField(tt.issTrail, tt.issTrailHint, 'data-isstr', 'data-isspm', kp.issTrail, kp.issTrailMin) +
+        trailField(tt.issNext, tt.issNextHint, 'data-issnx', 'data-issfm', kp.issNext, kp.issNextMin) : '');
     // ----- Application
     if (stab === 'app') html +=
       field(tt.comfort, '<p class="about">' + U.esc(tt.calibrationHint) + '</p>' +
@@ -144,7 +151,7 @@
         body.scrollTop = 0;
         return;
       }
-      var tp = e.target.closest('[data-tour], [data-osc], [data-savprev], [data-comets], [data-smot], [data-mway], [data-clines], [data-aur], [data-iss], [data-isst], [data-issl], [data-isstr]');
+      var tp = e.target.closest('[data-tour], [data-osc], [data-savprev], [data-comets], [data-smot], [data-mway], [data-clines], [data-aur], [data-iss], [data-isst], [data-issl], [data-isstr], [data-issnx]');
       if (tp && SM.map) {
         // La feuille est redessinée à la même hauteur de défilement.
         var top = body.scrollTop;
@@ -153,6 +160,7 @@
         else if (tp.hasAttribute('data-smot')) SM.map.setSkyValue('sm.starMotion', tp.getAttribute('data-smot'));
         else if (tp.hasAttribute('data-isst')) SM.map.setSkyValue('sm.issStyle', tp.getAttribute('data-isst'));
         else if (tp.hasAttribute('data-isstr')) SM.map.setSkyValue('sm.issTrail', tp.getAttribute('data-isstr') === '1' ? '1' : '0');
+        else if (tp.hasAttribute('data-issnx')) SM.map.setSkyValue('sm.issNext', tp.getAttribute('data-issnx') === '1' ? '1' : '0');
         else if (tp.hasAttribute('data-issl')) SM.map.setSkyValue('sm.issLabel', tp.getAttribute('data-issl') === '1' ? '1' : '0');
         else if (tp.hasAttribute('data-aur')) SM.map.setSkyPref('sm.aurora', tp.getAttribute('data-aur') === '1');
         else if (tp.hasAttribute('data-iss')) SM.map.setSkyPref('sm.iss', tp.getAttribute('data-iss') === '1');
@@ -211,6 +219,14 @@
       if (r.hasAttribute('data-mwop') || r.hasAttribute('data-issz')) {
         var sk = r.hasAttribute('data-mwop') ? 'sm.mwOpacity' : 'sm.issSize';
         r.oninput = r.onchange = function () { if (SM.map && SM.map.setSkyValue) SM.map.setSkyValue(sk, parseFloat(r.value)); };
+        return;
+      }
+      if (r.hasAttribute('data-isspm') || r.hasAttribute('data-issfm')) {
+        var tk = r.hasAttribute('data-isspm') ? 'sm.issTrailMin' : 'sm.issNextMin', lab = r.nextElementSibling && r.nextElementSibling.querySelector('b');
+        r.oninput = r.onchange = function () {
+          if (lab) lab.textContent = r.value + ' min';
+          if (SM.map && SM.map.setSkyValue) SM.map.setSkyValue(tk, parseInt(r.value, 10));
+        };
         return;
       }
       if (r.hasAttribute('data-dot')) {
