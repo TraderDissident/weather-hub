@@ -526,6 +526,43 @@
     if (mb && !mb.disabled) mdlAction(mb.getAttribute('data-mdl'), mb.getAttribute('data-id'));
   });
 
+  /* ---------- fenêtre de dialogue de l'app ----------
+     Matt, 01/12 : jamais les fenêtres du navigateur (alert, confirm, prompt), qui affichent « traderdissident.github.io
+     says » dans le style du système. o : { text, input (valeur de départ d'un champ), ok (libellé), cancel (libellé,
+     ou false pour un simple message), danger (bouton rouge) } ; done(valeur) n'est appelé que sur le bouton principal,
+     avec le texte saisi ou true. Entrée valide, Échap ou un appui hors de la carte annule. Les touches ne vont pas à
+     l'app tant que la fenêtre est ouverte (Échap fermerait sinon aussi les réglages). */
+  function dlg(o, done) {
+    var tt = t(), old = document.getElementById('dlg');
+    if (old) old.parentNode.removeChild(old);
+    var v = document.createElement('div');
+    v.id = 'dlg';
+    v.innerHTML = '<div class="dlg-in" role="dialog" aria-modal="true"><p>' + U.esc(o.text) + '</p>' +
+      (o.input !== undefined ? '<input type="text" class="dlg-f" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false">' : '') +
+      '<div class="dlg-b">' + (o.cancel === false ? '' : '<button data-d="no">' + U.esc(o.cancel || tt.mdlCancel) + '</button>') +
+      '<button data-d="ok" class="' + (o.danger ? 'danger' : 'ok') + '">' + U.esc(o.ok || tt.dlgOk) + '</button></div></div>';
+    document.body.appendChild(v);
+    var f = v.querySelector('.dlg-f');
+    if (f) f.value = o.input;
+    setTimeout(function () { if (f) { f.focus(); f.select(); } else v.querySelector('[data-d="ok"]').focus(); }, 40);
+    function key(e) {
+      e.stopPropagation();
+      if (e.keyCode === 27) { e.preventDefault(); end(false); } else if (e.keyCode === 13) { e.preventDefault(); end(true); }
+    }
+    function end(ok) {
+      document.removeEventListener('keydown', key, true);
+      if (v.parentNode) v.parentNode.removeChild(v);
+      if (ok && done) done(f ? f.value : true);
+    }
+    document.addEventListener('keydown', key, true);
+    v.onclick = function (e) {
+      e.stopPropagation();
+      if (e.target === v) { end(false); return; }
+      var b = e.target.closest('[data-d]');
+      if (b) end(b.getAttribute('data-d') === 'ok');
+    };
+  }
+
   /* ---------- modèles d'économiseur (Matt, 01/12) ----------
      « Utiliser comme économiseur d'écran » enregistre sous un nom TOUT l'affichage et tous les réglages du moment
      (lieux, vue, ville, plein écran, étiquettes, tailles, couleurs, halos, animations, agréments…), dans
@@ -557,7 +594,7 @@
     return m && m.list ? m : { active: null, list: [] };
   }
   function mdlSave(m) {
-    try { localStorage.setItem('sm.saverModels', JSON.stringify(m)); return true; } catch (e) { window.alert(t().mdlFull); return false; }
+    try { localStorage.setItem('sm.saverModels', JSON.stringify(m)); return true; } catch (e) { dlg({ text: t().mdlFull, cancel: false }); return false; }
   }
   function mdlEditing() { try { return JSON.parse(localStorage.getItem('sm.saverEdit') || 'null'); } catch (e) { return null; } }
   function mdlFind(m, id) { return m.list.filter(function (x) { return x.id === id; })[0]; }
@@ -597,36 +634,47 @@
   function mdlAction(act, id) {
     var tt = t(), m = mdlAll(), x = id ? mdlFind(m, id) : null, name;
     if (act === 'new') {
-      name = window.prompt(tt.mdlName, mdlDefaultName());
-      if (name === null) return;
-      name = name.trim() || mdlDefaultName();
-      var nid = 'm' + Date.now().toString(36);
-      m.list.push({ id: nid, name: name, at: Date.now(), data: mdlSnapshot() });
-      m.active = nid;
-      if (mdlSave(m)) SM.app.toast(tt.mdlSaved.replace('%1', name));
+      dlg({ text: tt.mdlName, input: mdlDefaultName(), ok: tt.dlgSave }, function (name) {
+        var m2 = mdlAll(), nid = 'm' + Date.now().toString(36);
+        name = name.trim() || mdlDefaultName();
+        m2.list.push({ id: nid, name: name, at: Date.now(), data: mdlSnapshot() });
+        m2.active = nid;
+        if (mdlSave(m2)) SM.app.toast(tt.mdlSaved.replace('%1', name));
+        refresh();
+      });
+      return;
     } else if (act === 'pick') {
       m.active = x ? x.id : null;
       mdlSave(m);
     } else if (!x) {
       return;
     } else if (act === 'replace') {
-      if (!window.confirm(tt.mdlReplaceQ.replace('%1', x.name))) return;
-      x.data = mdlSnapshot(); x.at = Date.now();
-      if (mdlSave(m)) SM.app.toast(tt.mdlSaved.replace('%1', x.name));
+      dlg({ text: tt.mdlReplaceQ.replace('%1', x.name), ok: tt.mdlReplace }, function () {
+        x.data = mdlSnapshot(); x.at = Date.now();
+        if (mdlSave(m)) SM.app.toast(tt.mdlSaved.replace('%1', x.name));
+        refresh();
+      });
+      return;
     } else if (act === 'rename') {
-      name = window.prompt(tt.mdlName, x.name);
-      if (name === null || !name.trim()) return;
-      x.name = name.trim();
-      mdlSave(m);
+      dlg({ text: tt.mdlName, input: x.name, ok: tt.mdlRename }, function (name) {
+        if (!name.trim()) return;
+        x.name = name.trim();
+        mdlSave(m);
+        refresh();
+      });
+      return;
     } else if (act === 'del') {
-      if (!window.confirm(tt.mdlDeleteQ.replace('%1', x.name))) return;
-      m.list = m.list.filter(function (y) { return y.id !== x.id; });
-      if (m.active === x.id) m.active = null;
-      mdlSave(m);
+      dlg({ text: tt.mdlDeleteQ.replace('%1', x.name), ok: tt.mdlDelete, danger: true }, function () {
+        m.list = m.list.filter(function (y) { return y.id !== x.id; });
+        if (m.active === x.id) m.active = null;
+        mdlSave(m);
+        refresh();
+      });
+      return;
     } else if (act === 'edit') {
       if (mdlEditing()) return;
       // Les réglages du navigateur sont mis de côté avant de charger le modèle ; ils reviennent à la fin.
-      try { localStorage.setItem('sm.saverEdit', JSON.stringify({ id: x.id, backup: mdlSnapshot() })); } catch (e) { window.alert(tt.mdlFull); return; }
+      try { localStorage.setItem('sm.saverEdit', JSON.stringify({ id: x.id, backup: mdlSnapshot() })); } catch (e) { dlg({ text: tt.mdlFull, cancel: false }); return; }
       mdlRestore(x.data);
       location.reload();
       return;
@@ -648,12 +696,11 @@
       var b = e.target.closest('[data-mb]');
       if (!b) return;
       var m = mdlAll(), y = mdlFind(m, ed.id);
+      var back = function () { mdlRestore(ed.backup); localStorage.removeItem('sm.saverEdit'); location.reload(); };
       if (b.getAttribute('data-mb') === 'save') {
         if (y) { y.data = mdlSnapshot(); y.at = Date.now(); if (!mdlSave(m)) return; }
-      } else if (!window.confirm(tt.mdlCancelQ.replace('%1', y ? y.name : '?'))) return;
-      mdlRestore(ed.backup);
-      localStorage.removeItem('sm.saverEdit');
-      location.reload();
+        back();
+      } else dlg({ text: tt.mdlCancelQ.replace('%1', y ? y.name : '?'), ok: tt.dlgDiscard, cancel: tt.dlgKeep, danger: true }, back);
     };
     document.body.appendChild(bar);
   }
@@ -720,13 +767,14 @@
     var places = null;
     try { places = JSON.parse(data['sm.places'] || 'null'); } catch (e) { places = null; }
     if (data['sm.places'] && !(places && places.length)) { btn.textContent = tt.importBad; setTimeout(function () { btn.textContent = tt.importApply; }, 2500); return; }
-    if (!window.confirm(tt.importConfirm)) return;
-    // Les réglages de la sauvegarde remplacent ceux de l'appareil ; la météo en mémoire et le journal restent.
-    backupKeys().forEach(function (k) { localStorage.removeItem(k); });
-    keys.forEach(function (k) { localStorage.setItem(k, data[k]); });
-    SM.diag.info('backup imported · ' + keys.length + ' keys · from v' + (obj.version || '?'));
-    SM.diag.flush();
-    location.reload();
+    dlg({ text: tt.importConfirm, ok: tt.importApply, danger: true }, function () {
+      // Les réglages de la sauvegarde remplacent ceux de l'appareil ; la météo en mémoire et le journal restent.
+      backupKeys().forEach(function (k) { localStorage.removeItem(k); });
+      keys.forEach(function (k) { localStorage.setItem(k, data[k]); });
+      SM.diag.info('backup imported · ' + keys.length + ' keys · from v' + (obj.version || '?'));
+      SM.diag.flush();
+      location.reload();
+    });
   }
   function showLatest() {
     var tt = t();

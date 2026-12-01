@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.59.1 · 01/12/2026 · Fenêtres de dialogue de l'app
+
+- Plus aucune fenêtre du navigateur (« traderdissident.github.io says ») : les demandes de nom, confirmations et messages des modèles d'économiseur et de l'import de sauvegarde passent par une fenêtre de l'app, aux couleurs des réglages. Entrée valide, Échap ou un appui à côté annule ; la suppression et l'abandon ont un bouton rouge.
+
 ## 1.59.0 · 01/12/2026 · Modèles d'économiseur d'écran
 
 - Réglages › Général › Économiseur d'écran › Modèles : « Utiliser comme économiseur d'écran » enregistre sous un nom tout l'affichage et tous les réglages du moment (lieux, vue, étiquettes, tailles, couleurs, halos, animations, agréments). La liste permet de choisir le modèle que montre l'économiseur (ou « Comme dans le navigateur », le comportement d'avant), de le modifier, le remplacer par l'affichage actuel, le renommer ou le supprimer. Modifier un modèle met de côté les réglages du navigateur, charge le modèle et affiche une barre « Enregistrer le modèle · Annuler » ; dans les deux cas, les réglages du navigateur reviennent. L'économiseur applique le modèle choisi à son démarrage : ce que l'on fait ensuite dans le navigateur ne le touche plus.
