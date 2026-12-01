@@ -2013,32 +2013,41 @@
     flyEnd(el, dur);
     return dur;
   }
-  // Rentrée atmosphérique : une boule de feu qui file le long du bord de la Terre, juste au-dessus, puis se défait.
+  /* Rentrée atmosphérique (refaite le 01/12 à la demande de Matt : elle filait le long du bord puis ressortait de
+     l'atmosphère). Le bolide arrive de l'espace juste au-delà du bord de la Terre, s'allume en entrant dans
+     l'atmosphère, puis plonge en biais vers la Terre, devant le globe : sa distance au centre ne fait que diminuer
+     (r1 < r0·cos dθ, voir plus bas). Freiné par l'air, il ralentit, rapetisse en se consumant, et s'éteint au-dessus
+     du globe. */
   function fireballPass(W, H) {
     var c = st.spC, R = SM.globe.radius(), gk = st.gk || 1;
     if (!c || R < 40) return 0;
+    var r0 = R * 1.1, r1 = R * 0.84, dth = (18 + Math.random() * 14) * Math.PI / 180, sg = Math.random() < 0.5 ? 1 : -1;
+    // r1 < r0·cos(dθ) : le point d'arrivée est atteint avant le point le plus proche du centre sur la droite, donc
+    // le bolide se rapproche de la Terre du début à la fin (0,84 < 1,1 × cos 32° = 0,93).
     for (var n = 0; n < 40; n++) {
-      var th = Math.random() * Math.PI * 2, px = c[0] + Math.cos(th) * R * 1.03, py = c[1] + Math.sin(th) * R * 1.03;
+      var th = Math.random() * Math.PI * 2, px = c[0] + Math.cos(th) * r0, py = c[1] + Math.sin(th) * r0;
       if (px > 50 && px < W - 50 && py > 50 && py < H - 50) break;
       if (n === 39) return 0;
     }
-    var sg = Math.random() < 0.5 ? 1 : -1, dx = -Math.sin(th) * sg, dy = Math.cos(th) * sg, L = R * 0.5;
+    var th1 = th + sg * dth, ex = c[0] + Math.cos(th1) * r1, ey = c[1] + Math.sin(th1) * r1;
     var dur = Math.round(3400 / speedPref('fireball'));
-    var el = document.createElement('div'), b = document.createElement('b');
+    var el = document.createElement('div'), b = document.createElement('b'), u = document.createElement('u');
     el.className = 'fireball';
-    var sz = Math.round(10 * gk);
-    b.innerHTML = '<i class="tr" style="width:' + Math.round(R * 0.5) + 'px;height:' + Math.max(4, Math.round(6 * gk)) + 'px"></i>' +
+    var sz = Math.round(11 * gk);
+    u.innerHTML = '<i class="tr" style="width:' + Math.round(R * 0.34) + 'px;height:' + Math.max(4, Math.round(6 * gk)) + 'px"></i>' +
       '<i class="hd" style="width:' + sz + 'px;height:' + sz + 'px;margin:' + (-sz / 2) + 'px 0 0 ' + (-sz / 2) + 'px"></i>' +
       '<s style="left:' + Math.round(-14 * gk) + 'px"></s><s style="left:' + Math.round(-24 * gk) + 'px"></s><s style="left:' + Math.round(-35 * gk) + 'px"></s>';
-    setT(b, 'rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1) + 'deg)');
+    setT(b, 'rotate(' + (Math.atan2(ey - py, ex - px) * 180 / Math.PI).toFixed(1) + 'deg)');
+    b.appendChild(u);
     el.appendChild(b);
-    setT(el, 'translate3d(' + (px - dx * L).toFixed(0) + 'px,' + (py - dy * L).toFixed(0) + 'px,0)');
+    setT(el, 'translate3d(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px,0)');
     st.box.appendChild(el);
     void el.offsetWidth;
     setDur(el, dur);
-    setDur(b, dur, true);
-    b.className = 'go';
-    setT(el, 'translate3d(' + (px + dx * L * 0.7).toFixed(0) + 'px,' + (py + dy * L * 0.7).toFixed(0) + 'px,0)');
+    setDur(u, dur, true);
+    [].forEach.call(u.querySelectorAll('.tr'), function (t) { setDur(t, dur, true); });
+    u.className = 'go';
+    setT(el, 'translate3d(' + ex.toFixed(0) + 'px,' + ey.toFixed(0) + 'px,0)');
     flyEnd(el, dur);
     return dur;
   }

@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.58.3 · 01/12/2026 · Rentrée atmosphérique plus réaliste
+
+- Le bolide ne file plus le long du bord de la Terre pour ressortir de l'atmosphère. Il arrive de l'espace juste au-delà du bord, s'embrase en entrant dans l'atmosphère, plonge en biais vers la Terre (sa distance au centre ne fait que diminuer), ralentit, rapetisse en se consumant et s'éteint au-dessus du globe.
+
 ## 1.58.2 · 01/12/2026 · Constellations : tracés coupés au bord du ciel
 
 - Un trait dont une étoile sortait du ciel visible (en tournant le globe) filait jusqu'au coin de l'écran en haut à droite. Il s'arrête désormais net au bord du ciel visible, et disparaît si ses deux étoiles sont cachées.

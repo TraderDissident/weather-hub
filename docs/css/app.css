@@ -682,20 +682,29 @@ html.mapmode { background: radial-gradient(120% 90% at 50% 35%, #0d1a33 0%, #050
 @-webkit-keyframes meteorFade { 0% { opacity: 0; } 15% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes meteorFade { 0% { opacity: 0; } 15% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; } }
 /* Rentrée atmosphérique : devant le globe (dans l'atmosphère), sous les étiquettes. Tête blanc-jaune, plasma orange,
-   traînée qui s'allonge ; à la fin, les éclats se détachent et tout s'éteint. */
+   traînée qui s'allonge en entrant dans l'air ; freinée (le trajet ralentit), elle rapetisse en se consumant puis
+   s'éteint au-dessus de la Terre. b porte l'orientation, u la vie (taille, éclat) autour de la tête. */
 .mapbox .fireball { position: absolute; left: 0; top: 0; z-index: 2; width: 0; height: 0; pointer-events: none;
-  -webkit-transition: -webkit-transform cubic-bezier(.3, .1, .6, 1); transition: transform cubic-bezier(.3, .1, .6, 1); }
-.mapbox .fireball b { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; }
-.mapbox .fireball b.go { -webkit-animation: fbLife linear forwards; animation: fbLife linear forwards; }
+  -webkit-transition: -webkit-transform cubic-bezier(.25, .35, .45, 1); transition: transform cubic-bezier(.25, .35, .45, 1); }
+.mapbox .fireball b { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.mapbox .fireball u { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; text-decoration: none;
+  -webkit-transform-origin: 0 0; transform-origin: 0 0; }
+.mapbox .fireball u.go { -webkit-animation: fbLife linear forwards; animation: fbLife linear forwards; }
+.mapbox .fireball u.go .tr { -webkit-animation: fbTrail ease-out forwards; animation: fbTrail ease-out forwards; }
 .mapbox .fireball .hd { position: absolute; left: 0; top: 0; border-radius: 50%;
   background: radial-gradient(circle, #ffffff 0, #fff4c2 35%, #ffb04a 70%, #ff7a2a 100%);
   box-shadow: 0 0 10px 4px rgba(255, 160, 60, .9), 0 0 30px 12px rgba(255, 90, 20, .4); }
 .mapbox .fireball .tr { position: absolute; right: 0; top: 0; border-radius: 3px; -webkit-transform: translateY(-50%); transform: translateY(-50%);
+  -webkit-transform-origin: 100% 50%; transform-origin: 100% 50%;
   background: linear-gradient(to right, rgba(255, 50, 20, 0), rgba(255, 110, 30, .55) 55%, rgba(255, 215, 140, .95)); }
 .mapbox .fireball s { position: absolute; top: -1px; width: 2px; height: 2px; border-radius: 50%; background: #ffd08a;
   box-shadow: 0 0 4px 1px rgba(255, 140, 40, .8); opacity: 0; -webkit-animation: fbSpark .25s steps(2) infinite; animation: fbSpark .25s steps(2) infinite; }
-@-webkit-keyframes fbLife { 0% { opacity: 0; } 12% { opacity: 1; } 72% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes fbLife { 0% { opacity: 0; } 12% { opacity: 1; } 72% { opacity: 1; } 100% { opacity: 0; } }
+@-webkit-keyframes fbLife { 0% { opacity: .15; -webkit-transform: scale(.35); } 14% { opacity: 1; -webkit-transform: scale(1); }
+  50% { opacity: 1; -webkit-transform: scale(1); } 88% { opacity: .85; -webkit-transform: scale(.35); } 100% { opacity: 0; -webkit-transform: scale(.12); } }
+@keyframes fbLife { 0% { opacity: .15; transform: scale(.35); } 14% { opacity: 1; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1); } 88% { opacity: .85; transform: scale(.35); } 100% { opacity: 0; transform: scale(.12); } }
+@-webkit-keyframes fbTrail { 0% { -webkit-transform: translateY(-50%) scaleX(.08); } 45% { -webkit-transform: translateY(-50%) scaleX(1); } 100% { -webkit-transform: translateY(-50%) scaleX(.6); } }
+@keyframes fbTrail { 0% { transform: translateY(-50%) scaleX(.08); } 45% { transform: translateY(-50%) scaleX(1); } 100% { transform: translateY(-50%) scaleX(.6); } }
 @-webkit-keyframes fbSpark { 0% { opacity: .2; } 50% { opacity: 1; } }
 @keyframes fbSpark { 0% { opacity: .2; } 50% { opacity: 1; } }
 .mapbox:not(.globe) .fly, .mapbox:not(.globe) .meteor, .mapbox:not(.globe) .fireball { display: none !important; }
