@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.57.4 · 01/12/2026 · Hubble · une seule fois, à sa vraie position
+
+- Le télescope Hubble ne fait plus partie des passages au hasard : il n'est plus montré qu'à sa vraie position (Objets volants › Télescope Hubble).
+
 ## 1.57.3 · 01/12/2026 · Constellations · Combien à la fois, à tour de rôle
 
 - Constellations en Aléatoire : réglage « Combien à la fois » (de 1 à la liste choisie moins une) ; elles passent à tour de rôle dans la liste mélangée, sans revenir avant que toute la liste ait défilé ; au moins 2 constellations choisies.

@@ -1831,7 +1831,8 @@
   /* Objets volants : fréquence commune, chacun activable avec sa vitesse. Mêmes trajectoires que les comètes (d'un
      bord à l'autre, derrière la Terre), 2 à 5 fois plus lents ; l'étoile filante est plus vive qu'une comète, la
      boule de feu frôle le bord de la Terre, devant elle. */
-  var FLY_IDS = ['ufo', 'sputnik', 'rocket', 'hubble', 'voyager'], METEOR_IDS = ['comet', 'meteor', 'fireball'];
+  // Hubble n'en fait plus partie (Matt, 01/12) : il est montré à sa vraie position (Objets volants › Télescope Hubble).
+  var FLY_IDS = ['ufo', 'sputnik', 'rocket', 'voyager'], METEOR_IDS = ['comet', 'meteor', 'fireball'];
   var FLY_GAP = { rare: [480, 1200], normal: [180, 480], often: [60, 180] };
   function flyFreq() { var v = spinPref('sm.flyFreq', 'normal'); return v === 'off' || FLY_GAP[v] ? v : 'normal'; }
   var fly = { t: 0, el: null };
