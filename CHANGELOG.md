@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.61.1 · 01/12/2026 · Noms des constellations : ordre et écart
+
+- Les boutons des Noms vont dans l'ordre Aucun, Au passage, Au survol, Toujours. L'intitulé « Noms » n'est plus collé à ses boutons : même écart que sous les autres intitulés.
+
 ## 1.61.0 · 01/12/2026 · Noms des constellations
 
 - Réglages › Agréments visuels › Constellations › Noms : Aucun, Au passage ou Toujours, et Au survol qui s'y ajoute. Au passage, pour l'économiseur : les noms apparaissent seuls quelques secondes, deux au plus à la fois, d'abord ceux des constellations qui viennent d'apparaître, puis à tour de rôle dans un ordre mélangé, jamais derrière la Terre ni au bord de l'écran. Au survol : le nom de la constellation la plus proche de la souris. Petites capitales espacées au centre du tracé, sous le globe, estompées au bord du ciel visible.

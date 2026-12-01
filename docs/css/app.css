@@ -397,6 +397,8 @@ svg.wx.big { width: 5.6rem; height: 5.6rem; }
 .btn.cpick { margin-top: .7rem; }
 /* Petit intitulé au-dessus d'un curseur, dans un réglage (Constellations : combien à la fois, toutes les combien). */
 .vlabel { margin: 1rem 0 0; font-size: .85rem; color: rgba(255, 255, 255, .78); }
+/* Intitulé suivi de boutons (Noms des constellations) : même écart que sous un titre de réglage (Matt, 01/12 : « collé »). */
+.vlabel + .seg { margin-top: .5rem; }
 .cchips { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: .5rem -.2rem 0; }
 .cchips button { margin: .2rem; padding: .35rem .7rem; border: 0; border-radius: 1rem; font: inherit; font-size: .82rem; color: rgba(255, 255, 255, .8); background: rgba(255, 255, 255, .08); }
 .cchips button.on { color: #0d1424; background: #fff; }

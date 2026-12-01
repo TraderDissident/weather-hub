@@ -110,9 +110,11 @@
     if (c.mode === 'random' && c.chosen.length >= 2) h += '<div class="btnrow"><button class="btn" data-cnext="1">▶ ' + U.esc(tt.constNext) + '</button></div>';
     // Noms (Matt, 01/12) : Aucun, Au passage ou Toujours ; Au survol s'y ajoute (cumulable avec Au passage).
     var cnm = SM.map && SM.map.constNames ? SM.map.constNames() : { mode: 'off', hover: false };
-    h += '<p class="vlabel">' + U.esc(tt.constNames) + '</p><div class="seg">' + [['off', tt.constNamesOff], ['pass', tt.constNamesPass], ['always', tt.constNamesAlways]].map(function (o) {
-      return '<button data-cnames="' + o[0] + '"' + (cnm.mode === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
-    }).join('') + '<button data-chover="' + (cnm.hover ? '0' : '1') + '"' + (cnm.hover ? ' class="on"' : '') + '>' + U.esc(tt.constNamesHover) + '</button></div>' +
+    // Ordre (Matt, 01/12) : Aucun, Au passage, Au survol, Toujours.
+    var cnb = function (o) { return '<button data-cnames="' + o[0] + '"' + (cnm.mode === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>'; };
+    h += '<p class="vlabel">' + U.esc(tt.constNames) + '</p><div class="seg">' + cnb(['off', tt.constNamesOff]) + cnb(['pass', tt.constNamesPass]) +
+      '<button data-chover="' + (cnm.hover ? '0' : '1') + '"' + (cnm.hover ? ' class="on"' : '') + '>' + U.esc(tt.constNamesHover) + '</button>' +
+      cnb(['always', tt.constNamesAlways]) + '</div>' +
       '<p class="about">' + U.esc(tt.constNamesHint) + '</p>';
     h += '<button class="btn cpick" data-cpick="1">' + U.esc(tt.constPick) + ' · ' + c.chosen.length + ' ' + U.esc(tt.of) + ' ' + c.ids.length + (constOpen ? ' ▴' : ' ▾') + '</button>';
     if (constOpen) h += '<div class="cchips"><button class="call" data-call="1">' + U.esc(tt.constAll) + '</button><button class="call" data-call="0">' + U.esc(tt.constNone) + '</button>' +
