@@ -755,15 +755,19 @@ html.mapmode { background: radial-gradient(120% 90% at 50% 35%, #0d1a33 0%, #050
 .mkp { position: absolute; width: calc(1.8rem * var(--dotk, 1)); height: calc(1.8rem * var(--dotk, 1));
   margin: calc(-.9rem * var(--dotk, 1)) 0 0 calc(-.9rem * var(--dotk, 1)); border-radius: 50%; border: 2px solid #fff; opacity: 0;
   -webkit-animation: ping 2.6s ease-out infinite; animation: ping 2.6s ease-out infinite; }
-.mkl { position: absolute; left: .75rem; top: -1.3rem; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
-  padding: .22rem .54rem .22rem .27rem; border-radius: .72rem; white-space: nowrap;
+.mkl { position: absolute; left: .75em; top: -1.3em; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+  /* Taille réglable (Réglages › Carte et globe › Étiquettes) : tout le contenu est en em, sous cette taille de police.
+     --lk vaut le réglage de la carte sur la carte ; sur le globe, 1 (l'échelle y passe par la transformation, gkLab). */
+  font-size: calc(1rem * var(--lk, 1));
+  padding: .22em .54em .22em .27em; border-radius: .72em; white-space: nowrap;
   /* Étiquettes opaques (demande de Matt) : même teinte qu'avant, sans transparence. */
   background: #121a2c; border: 1px solid var(--line); box-shadow: 0 .4rem 1.2rem rgba(0, 0, 0, .4); }
-.mkl .wx.mki { width: 1.8rem; height: 1.8rem; margin-right: .27rem; }
+.mapbox:not(.globe) .mkl { --lk: var(--lblkmap, 1); }
+.mkl .wx.mki { width: 1.8em; height: 1.8em; margin-right: .27em; }
 .mkt { line-height: 1.15; }
-.mkt b { font-size: .95rem; font-weight: 600; margin-right: .32rem; }
-.mkt span { font-size: .77rem; font-weight: 600; }
-.mkt small { display: block; font-size: .65rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mkt b { font-size: .95em; font-weight: 600; margin-right: .337em; }
+.mkt span { font-size: .77em; font-weight: 600; }
+.mkt small { display: block; font-size: .65em; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* Sélecteur et cartes de villes */
 .mbottom { width: 100%; -webkit-flex: none; flex: none; padding: .55rem 0 .8rem; }
@@ -910,11 +914,11 @@ html.mapmode { background: radial-gradient(120% 90% at 50% 35%, #0d1a33 0%, #050
 .drange { text-align: right; font-size: 1rem; font-weight: 600; white-space: nowrap; }
 .drange small { font-size: .85rem; font-weight: 400; color: var(--muted); }
 /* Portrait : la carte est moitié moins haute, les étiquettes se resserrent pour garder leur écart. */
-.port .mkl { padding: .16rem .45rem .16rem .2rem; border-radius: .6rem; }
-.port .mkl .wx.mki { width: 1.45rem; height: 1.45rem; margin-right: .2rem; }
-.port .mkt b { font-size: .8rem; margin-right: .25rem; }
-.port .mkt span { font-size: .68rem; }
-.port .mkt small { font-size: .58rem; }
+.port .mkl { padding: .16em .45em .16em .2em; border-radius: .6em; }
+.port .mkl .wx.mki { width: 1.45em; height: 1.45em; margin-right: .2em; }
+.port .mkt b { font-size: .8em; margin-right: .3125em; }
+.port .mkt span { font-size: .68em; }
+.port .mkt small { font-size: .58em; }
 /* Étiquettes de la carte déplaçables à la main */
 .mapbox:not(.globe) .mkl { cursor: grab; touch-action: none; }
 /* Globe : écartement des étiquettes qui se chevauchent (voir globeSpread dans map.js), en glissant. */
@@ -1151,9 +1155,9 @@ html.phone pre.log { font-size: 13px; }
 html.phone #toast { font-size: 15px; }
 html.phone .zones span { font-size: 13px; }
 html.phone .mapcredit { font-size: 13px; }
-html.phone .mkt b { font-size: 15px; }
-html.phone .mkt span { font-size: 13px; }
-html.phone .mkt small { font-size: 13px; }
+html.phone .mkt b { font-size: calc(15px * var(--lk, 1)); }
+html.phone .mkt span { font-size: calc(13px * var(--lk, 1)); }
+html.phone .mkt small { font-size: calc(13px * var(--lk, 1)); }
 html.phone .mview button { font-size: 13px; }
 html.phone .mstyle button { font-size: 13px; }
 html.phone .mswitch button { font-size: 13px; }
@@ -1179,9 +1183,9 @@ html.phone .dmm { font-size: 15px; }
 html.phone .dpop { font-size: 17px; }
 html.phone .drange { font-size: 17px; }
 html.phone .drange small { font-size: 15px; }
-html.phone .port .mkt b { font-size: 13px; }
-html.phone .port .mkt span { font-size: 13px; }
-html.phone .port .mkt small { font-size: 13px; }
+html.phone .port .mkt b { font-size: calc(13px * var(--lk, 1)); }
+html.phone .port .mkt span { font-size: calc(13px * var(--lk, 1)); }
+html.phone .port .mkt small { font-size: calc(13px * var(--lk, 1)); }
 html.phone .tpbtn { font-size: 17px; }
 html.phone .tpcol p { font-size: 13px; }
 html.phone .tplist button { font-size: 15px; }

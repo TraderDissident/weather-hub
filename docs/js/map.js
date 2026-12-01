@@ -977,7 +977,7 @@
       if (mk.style.display === 'none') return;
       if (!lab._w || lab._pos !== 'g') { lab.style.display = ''; lab._w = lab.offsetWidth; lab._h = lab.offsetHeight; lab._pos = 'g'; }
       var held = drag && drag.p.lab === lab, m = saved[id];
-      var gk = st.gk || 1, off = held ? drag.p.off : (m ? [m[0] * gk, m[1] * gk] : [12 * gk, -lab._h * gk / 2]);
+      var gk = gkLab(), off = held ? drag.p.off : (m ? [m[0] * gk, m[1] * gk] : [12 * gk, -lab._h * gk / 2]);
       var x = mk._x, y = mk._y;
       // Étiquette tenue : son point continue de tourner, le trait le suit.
       if (held) { drag.p.x = x; drag.p.y = y; drag.p.box = [x + drag.p.off[0], y + drag.p.off[1], drag.p.w, drag.p.h]; }
@@ -1061,7 +1061,7 @@
          sautait d'un point en arrière à chaque changement d'arrondi (va-et-vient d'un ou deux points, Matt 30/11).
          Petit déplacement d'une image à l'autre (suivi continu) : posé directement, sans transition qui traîne.
          Grand déplacement (une gêne qui apparaît ou disparaît) : glissé en un quart de seconde, comme avant. */
-      var gk = st.gk || 1, tr = (o.dx || o.dy ? 'translate3d(' + o.dx.toFixed(2) + 'px,' + o.dy.toFixed(2) + 'px,0)' : '') + (gk !== 1 ? ' scale(' + gk.toFixed(3) + ')' : '');
+      var gk = gkLab(), tr = (o.dx || o.dy ? 'translate3d(' + o.dx.toFixed(2) + 'px,' + o.dy.toFixed(2) + 'px,0)' : '') + (gk !== 1 ? ' scale(' + gk.toFixed(3) + ')' : '');
       if (lab.style.transform !== tr) {
         var saut = Math.abs(o.dx - (lab._dx || 0)) + Math.abs(o.dy - (lab._dy || 0)) > 3, trn = saut ? '' : 'opacity .25s';   // l'estompage garde sa transition
         if (lab._pose && lab.style.transition !== trn && neuves.indexOf(lab) < 0) lab.style.webkitTransition = lab.style.transition = trn;
@@ -1097,7 +1097,7 @@
     if (!mks.length) { U.$('.mklines', st.box).innerHTML = ''; return; }
     // Positions choisies à la main (carte à plat seulement) : fixes, les autres étiquettes s'arrangent autour.
     var saved = st.view === 'map' ? manualPos() : {};
-    var autoKey = st.view === 'map' ? W + 'x' + H + '|' + I.lang : '';
+    var autoKey = st.view === 'map' ? W + 'x' + H + '|' + I.lang + '|' + labelSize('map') : '';
     if (!st.autoPos) st.autoPos = {};
     var pts = mks.map(function (mk) {
       var lab = U.$('.mkl', mk), id = mk.getAttribute('data-place');
@@ -1323,7 +1323,7 @@
     var b = d.p.box, ax = U.clamp(d.p.x, b[0], b[0] + b[2]), ay = U.clamp(d.p.y, b[1], b[1] + b[3]);
     var near = Math.abs(ax - d.p.x) + Math.abs(ay - d.p.y) < 6;
     if (st.view === 'globe') {
-      var gk0 = st.gk || 1;
+      var gk0 = gkLab();
       saveGlobe(d.p.id, near ? null : [Math.round(d.p.off[0] / gk0 * 10) / 10, Math.round(d.p.off[1] / gk0 * 10) / 10]);
       globeLabels();
     } else {
@@ -2775,7 +2775,26 @@
     k *= st.view === 'globe' ? (st.gk || 1) : 1;
     st.box.style.setProperty('--dot', Math.max(3, Math.round(U.clamp(st.w * 0.0121, 6, 14) * k)) + 'px');
     st.box.style.setProperty('--dotk', String(k));
+    st.box.style.setProperty('--lblkmap', String(labelSize('map')));
   }
+  /* Taille des étiquettes (Matt, 01/12), deux réglages séparés, de ×0,6 à ×2 : tout le contenu d'une étiquette
+     (icône, textes, marges, coins) grandit ou rétrécit d'un bloc. Carte : la taille de police de l'étiquette
+     (--lblkmap, CSS en em), le placement automatique est refait à la nouvelle taille. Globe : le facteur d'échelle
+     des étiquettes (gkLab), qui s'ajoute à celui de l'économiseur (st.gk) ; les écarts réglés à la main suivent. Comme
+     la taille des points, propre à l'appareil : hors de la sauvegarde, mais dans les modèles d'économiseur. */
+  var LBL_MIN = 0.6, LBL_MAX = 2;
+  function labelSize(v) {
+    var x = parseFloat(spinPref(v === 'globe' ? 'sm.labelSizeGlobe' : 'sm.labelSizeMap', '1'));
+    return x >= LBL_MIN && x <= LBL_MAX ? x : 1;
+  }
+  function gkLab() { return (st.gk || 1) * labelSize('globe'); }
+  M.labelSize = labelSize;
+  M.setLabelSize = function (v, k) {
+    try { localStorage.setItem(v === 'globe' ? 'sm.labelSizeGlobe' : 'sm.labelSizeMap', String(U.clamp(Math.round(k * 100) / 100, LBL_MIN, LBL_MAX))); } catch (e) { /* rien */ }
+    if (!st.root || !st.w) return;
+    dotSize();
+    if (st.view === 'globe') placeOnGlobe(true); else layoutLabels();
+  };
   // Clignotement, halo et couleur des points : affichés dans les Réglages, à côté de la taille (demande de Matt, 26/11).
   M.dotsHTML = dotsHTML;
   M.dotScale = dotScale;

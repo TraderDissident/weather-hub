@@ -160,6 +160,12 @@
         '<div class="vends"><span>' + U.esc(tt.slower) + '</span><span>' + U.esc(tt.faster) + '</span></div>') +
       field(tt.tour, yesNo('data-tour', M.tourOn ? M.tourOn() : false) + '<p class="about">' + U.esc(tt.tourHint) + '</p>') +
       field(tt.gclock, (M.gclockHTML ? M.gclockHTML() : '') + '<p class="about">' + U.esc(tt.gclockHint) + '</p>') +
+      // Étiquettes (Matt, 01/12) : une taille pour la carte, une pour le globe ; tout le contenu suit.
+      '<h3 class="ssub">' + U.esc(tt.grpLabels) + '</h3>' +
+      ['map', 'globe'].map(function (v) {
+        return field(v === 'map' ? tt.labelSizeMap : tt.labelSizeGlobe, '<input type="range" class="vrange" data-lsize="' + v + '" min="0.6" max="2" step="0.05" value="' + (M.labelSize ? M.labelSize(v) : 1) + '">' +
+          '<div class="vends"><span>' + U.esc(tt.sizeSmaller) + '</span><span>' + U.esc(tt.sizeBigger) + '</span></div>');
+      }).join('') + '<p class="about">' + U.esc(tt.labelSizeHint) + '</p>' +
       '<h3 class="ssub">' + U.esc(tt.grpDots) + '</h3>' + dotsHTML;
     /* ----- Agréments visuels (onglet à part, Matt 01/12) : tout ce qui décore le ciel du globe, en cinq rubriques.
        Chaque élément s'active ou se coupe ; ce qui bouge de lui-même a sa vitesse ; ce qui est réel va à sa vraie
@@ -389,6 +395,10 @@
           if (lab) lab.textContent = r.value + ' min';
           if (SM.map && SM.map.setSkyValue) SM.map.setSkyValue(tk, parseInt(r.value, 10));
         };
+        return;
+      }
+      if (r.hasAttribute('data-lsize')) {
+        r.oninput = r.onchange = function () { if (SM.map && SM.map.setLabelSize) SM.map.setLabelSize(r.getAttribute('data-lsize'), parseFloat(r.value)); };
         return;
       }
       if (r.hasAttribute('data-dot')) {
@@ -719,7 +729,7 @@
     var out = [];
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i);
-      if (k && k.indexOf('sm.') === 0 && !/^sm\.(w\.|log|alive|mapSize|dotScale|saverEdit)/.test(k)) out.push(k);
+      if (k && k.indexOf('sm.') === 0 && !/^sm\.(w\.|log|alive|mapSize|dotScale|labelSize|saverEdit)/.test(k)) out.push(k);
     }
     return out.sort();
   }
@@ -765,7 +775,7 @@
     try { obj = JSON.parse(text); } catch (e) { obj = null; }
     // Les sauvegardes d'avant le nouveau nom (« station-meteo ») restent lisibles.
     var data = obj && (obj.app === 'weather-hub' || obj.app === 'station-meteo') && obj.data;
-    var keys = data ? Object.keys(data).filter(function (k) { return k.indexOf('sm.') === 0 && !/^sm\.(w\.|log|alive|mapSize|dotScale)/.test(k) && typeof data[k] === 'string'; }) : [];
+    var keys = data ? Object.keys(data).filter(function (k) { return k.indexOf('sm.') === 0 && !/^sm\.(w\.|log|alive|mapSize|dotScale|labelSize)/.test(k) && typeof data[k] === 'string'; }) : [];
     if (!keys.length) { btn.textContent = tt.importBad; setTimeout(function () { btn.textContent = tt.importApply; }, 2500); return; }
     var places = null;
     try { places = JSON.parse(data['sm.places'] || 'null'); } catch (e) { places = null; }

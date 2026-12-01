@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.60.0 · 01/12/2026 · Taille des étiquettes, carte et globe
+
+- Réglages › Carte et globe › Étiquettes : une taille pour les étiquettes de la carte, une pour celles du globe, de ×0,6 à ×2. Toute l'étiquette suit d'un bloc (icône, température, nom, heure, marges) ; sur la carte, le placement automatique est refait à la nouvelle taille ; sur le globe, l'écart à son point suit aussi. Propre à l'appareil comme la taille des points (hors sauvegarde, mais dans les modèles d'économiseur).
+
 ## 1.59.8 · 01/12/2026 · Réglages : onglet Carte et globe
 
 - L'onglet Globe des Réglages s'appelle Carte et globe ; les Points des villes, qui servent sur la carte comme sur le globe, y deviennent une rubrique sous celle du Globe. Quatre onglets : Général, Carte et globe, Agréments visuels, Application.
