@@ -326,12 +326,7 @@
     bg.addColorStop(0, '#0a1430'); bg.addColorStop(0.6, '#03060f'); bg.addColorStop(1, '#000000');
     c.globalCompositeOperation = 'source-over';
     c.fillStyle = bg; c.fillRect(0, 0, cw, ch);
-    if (realSky()) return;   // ciel réel (starsky.js) : les vraies étoiles remplacent le semis au hasard
-    var rnd = U.seeded('espace');
-    for (var i = 0; i < 380; i++) {
-      c.fillStyle = 'rgba(225,232,255,' + (0.12 + rnd() * 0.7).toFixed(2) + ')';
-      c.beginPath(); c.arc(rnd() * cw, rnd() * ch, (0.25 + rnd() * rnd() * 1.4) * pr, 0, 6.283); c.fill();
-    }
+    // Plus de semis d'étoiles au hasard : le ciel réel (starsky.js) est le seul fond étoilé (Matt, 01/12).
   }
 
   function drawGlobeSky(ms) {
@@ -645,7 +640,7 @@
       st.spKey = ''; space.mn = -1;
     }
     var R = Math.max(SM.globe.radius(), 1), W = st.w, H = st.h;
-    var key = W + ',' + H + ',' + cx.toFixed(0) + ',' + cy.toFixed(0) + ',' + R.toFixed(1) + (realSky() ? 'r' : '');
+    var key = W + ',' + H + ',' + cx.toFixed(0) + ',' + cy.toFixed(0) + ',' + R.toFixed(1);
     if (st.spKey !== key) {
       st.spKey = key;
       if (SM.starsky && SM.starsky.active()) SM.starsky.resize(W, H);
@@ -661,7 +656,7 @@
          jusqu'au bout du halo visible (1,06 rayon), puis il s'efface en douceur jusqu'à 1,32 rayon : le soleil
          disparaît derrière la Terre progressivement. Avant, l'effacement tenait sur 0,1 rayon et coupait net la lueur
          du soleil (Matt, 30/11). Les étoiles étant copiées, l'anneau ne se voit pas. Un pixel par point CSS. */
-      var s = Math.ceil(R * 2.7), q = 1, c = st.gback, x0 = cx - s / 2, y0 = cy - s / 2, pr = st.pr || 1;
+      var s = Math.ceil(R * 2.7), q = 1, c = st.gback, x0 = cx - s / 2, y0 = cy - s / 2;
       c.width = c.height = Math.max(2, Math.round(s * q));
       c.style.width = c.style.height = s + 'px';
       c.style.left = x0.toFixed(1) + 'px'; c.style.top = y0.toFixed(1) + 'px';
@@ -671,13 +666,6 @@
       bg.addColorStop(0, '#0a1430'); bg.addColorStop(0.6, '#03060f'); bg.addColorStop(1, '#000000');
       g.globalCompositeOperation = 'source-over';
       g.fillStyle = bg; g.fillRect(x0, y0, s, s);
-      var rnd = U.seeded('espace'), cw = st.cv.width, ch = st.cv.height;
-      for (var i = 0; i < (realSky() ? 0 : 380); i++) {
-        var al = (0.12 + rnd() * 0.7).toFixed(2), sx = rnd() * cw / pr, sy = rnd() * ch / pr, sr = 0.25 + rnd() * rnd() * 1.4;
-        if (sx < x0 - 3 || sx > x0 + s + 3 || sy < y0 - 3 || sy > y0 + s + 3) continue;
-        g.fillStyle = 'rgba(225,232,255,' + al + ')';
-        g.beginPath(); g.arc(sx, sy, sr, 0, 6.283); g.fill();
-      }
       var cut = g.createRadialGradient(cx, cy, R * 1.06, cx, cy, R * 1.32);
       // Effacement adouci (courbe en S) : ni bord net à l'intérieur, ni à l'extérieur.
       [[0, 1], [0.15, 0.94], [0.3, 0.8], [0.5, 0.5], [0.7, 0.2], [0.85, 0.06], [1, 0]].forEach(function (k) { cut.addColorStop(k[0], 'rgba(0,0,0,' + k[1] + ')'); });
@@ -730,6 +718,13 @@
      7,7 km/s). Un point et « ISS », à 420 km d'altitude : cachée quand elle passe derrière la Terre. */
   var iss = { el: null, a: null, b: null, at: 0, busy: false };
   function issOn() { return spinPref('sm.iss', '1') === '1'; }
+  function issStyle() { return spinPref('sm.issStyle', 'dot') === 'icon' ? 'icon' : 'dot'; }
+  function issSize() { var v = parseFloat(spinPref('sm.issSize', '1')); return v >= 0.5 && v <= 3 ? v : 1; }
+  function issLabel() { return spinPref('sm.issLabel', '1') === '1'; }
+  // La Station vue de dessus : la poutre, quatre paires de panneaux solaires, les modules au centre.
+  var ISS_SVG = '<svg viewBox="0 0 32 16" aria-hidden="true"><rect x="1" y="7.3" width="30" height="1.4" fill="#d9dee8"/>' +
+    [2, 8, 20, 26].map(function (x) { return '<rect x="' + x + '" y="0.8" width="4" height="5.8" fill="#c9a24e" stroke="#f2d58a" stroke-width=".4"/><rect x="' + x + '" y="9.4" width="4" height="5.8" fill="#c9a24e" stroke="#f2d58a" stroke-width=".4"/>'; }).join('') +
+    '<rect x="13.5" y="4.5" width="5" height="7" rx="1" fill="#f1f3f7"/><rect x="15" y="2.5" width="2" height="11" rx=".6" fill="#e1e5ec"/></svg>';
   function issFetch() {
     if (iss.busy || Date.now() - iss.at < 5000 || !navigator.onLine || document.hidden) return;
     iss.busy = true; iss.at = Date.now();
@@ -748,8 +743,17 @@
     if (!iss.b) return;
     if (!iss.el || iss.el.parentNode !== st.box) {
       iss.el = document.createElement('div'); iss.el.className = 'giss';
-      iss.el.innerHTML = '<i></i><span>ISS</span>';
       st.box.appendChild(iss.el);
+      iss.key = '';
+    }
+    // Aspect (Réglages › Globe › Station spatiale, Matt 01/12) : point ou icône de la Station, taille, étiquette « ISS ».
+    var ik = issStyle() + '|' + issSize() + '|' + issLabel();
+    if (iss.key !== ik) {
+      iss.key = ik;
+      var z = issSize();
+      iss.el.innerHTML = (issStyle() === 'icon' ? '<b style="width:' + Math.round(30 * z) + 'px;height:' + Math.round(15 * z) + 'px;margin:' + (-7.5 * z).toFixed(1) + 'px 0 0 ' + (-15 * z).toFixed(1) + 'px">' + ISS_SVG + '</b>'
+        : '<i style="width:' + Math.round(6 * z) + 'px;height:' + Math.round(6 * z) + 'px;margin:' + (-3 * z).toFixed(1) + 'px 0 0 ' + (-3 * z).toFixed(1) + 'px"></i>') +
+        (issLabel() ? '<span style="left:' + Math.round((issStyle() === 'icon' ? 17 : 5) * z + 3) + 'px">ISS</span>' : '');
     }
     var p = iss.b, now = Date.now();
     if (iss.a && iss.b.t > iss.a.t) {
@@ -766,7 +770,10 @@
   /* Ciel réel (starsky.js) : un canevas WebGL entre le cache du globe et le globe. Les étoiles passent devant le soleil
      et la lune dans l'ordre des calques, mais le ciel efface les étoiles autour du soleil et derrière le disque de la
      lune (uniformes uSun, uMoon). Réglages : Réglages › Globe › Ciel réel, Voie lactée. */
-  function realSky() { return spinPref('sm.realSky', '1') === '1' && !!SM.starsky; }
+  function realSky() { return !!SM.starsky; }
+  var sky = { v: false, f: 1, lon: 0, lat: 0, plon: 0, plat: 0 };
+  function starMotion() { var v = spinPref('sm.starMotion', 'normal'); return /^(fixed|vslow|slow|normal)$/.test(v) ? v : 'normal'; }
+  function mwOpacity() { var v = parseFloat(spinPref('sm.mwOpacity', '1')); return v >= 0 && v <= 2 ? v : 1; }
   function milkyWay() { return spinPref('sm.milkyWay', '1') === '1'; }
   function skyDraw(cx, cy, a, b) {
     var K = SM.starsky, gcv = U.$('.gcv', st.box);
@@ -780,8 +787,16 @@
     var kcs = K.canvases();
     if (kcs.length === 2 && (kcs[1].nextSibling !== gcv || kcs[0].nextSibling !== kcs[1])) { st.box.insertBefore(kcs[0], gcv); st.box.insertBefore(kcs[1], gcv); }
     var moonOn = st.gmoon && st.gmoon.style.display !== 'none', sunOn = st.gsun && st.gsun.style.display !== 'none';
+    /* Mouvement des étoiles (Réglages › Globe › Étoiles, Matt 01/12) : elles suivent la rotation de la Terre à la vitesse
+       normale (vrai ciel), ou plus lentement (ciel désynchronisé, moins de « mal de mer »), ou restent fixes. Le regard
+       du ciel avance d'une fraction de chaque pas du globe ; il part du regard du globe à l'ouverture. */
+    var f = { fixed: 0, vslow: 0.15, slow: 0.4 }[starMotion()], G = SM.globe;
+    if (f === undefined) f = 1;
+    if (!sky.v || sky.f !== f) { sky.v = true; sky.f = f; sky.lon = G.lon; sky.lat = G.lat; }
+    else { sky.lon = ((sky.lon + (((G.lon - sky.plon + 540) % 360) - 180) * f + 540) % 360) - 180; sky.lat += (G.lat - sky.plat) * f; }
+    sky.plon = G.lon; sky.plat = G.lat;
     K.draw({
-      m: SM.globe.viewMatrix(), gmst: SM.astro.gmst(SM.app.nowMs()), cx: cx, cy: cy, k: st.spK,
+      m: f === 1 ? G.viewMatrix() : G.viewMatrix(sky.lon, sky.lat), mwA: mwOpacity(), gmst: SM.astro.gmst(SM.app.nowMs()), cx: cx, cy: cy, k: st.spK,
       moon: moonOn ? [cx + b.x, cy + b.y, st.spMoon / 2] : null,
       sun: sunOn ? [cx + a.x, cy + a.y, st.spSun / 2] : null,
       mw: milkyWay(), lines: spinPref('sm.constLines', '') === '1', still: SM.app.settings.motion === 'off'
@@ -1660,6 +1675,11 @@
   M.milkyWayOn = milkyWay;
   M.auroraOn = function () { return auroraOn(); };
   M.issOn = function () { return issOn(); };
+  M.skyPrefs = function () { return { motion: starMotion(), mwA: mwOpacity(), issStyle: issStyle(), issSize: issSize(), issLabel: issLabel() }; };
+  M.setSkyValue = function (key, v) {
+    try { localStorage.setItem(key, String(v)); } catch (e) { /* rien */ }
+    if (st.root && st.view === 'globe') placeOnGlobe(true);
+  };
   M.constLinesOn = function () { return spinPref('sm.constLines', '') === '1'; };
   M.setSkyPref = function (key, on) {
     try { localStorage.setItem(key, on ? '1' : '0'); } catch (e) { /* rien */ }

@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## 1.53.1 · 01/12/2026 · Réglages · Barre d'onglets sans filet
+
+- Sur l'iPad, en faisant défiler un onglet des Réglages, un bouton blanc dépassait d'un pixel au-dessus de la barre d'onglets ; l'interstice est bouché.
+
+## 1.53.0 · 01/12/2026 · Globe · Réglages du ciel
+
+- Étoiles : le ciel réel est désormais le seul fond (l'ancien semis d'étoiles au hasard est supprimé). Réglage de leur mouvement : Fixes, Très lentes, Lentes ou Suivent la Terre (vrai ciel, par défaut). Plus lentes, elles se désynchronisent du soleil et de la lune mais donnent moins le mal de mer.
+- Voie lactée : curseur d'opacité, de plus discrète à plus visible.
+- Station spatiale : point ou icône de la Station, curseur de taille, étiquette « ISS » affichée ou non.
+
 ## 1.52.0 · 30/11/2026 · Globe · Aurores et Station spatiale
 
 - Aurores boréales et australes côté nuit, autour des pôles magnétiques : leur taille et leur éclat suivent l'activité solaire du moment (indice Kp de la NOAA, lu toutes les 30 minutes). Discrètes par temps calme, elles descendent vers les latitudes moyennes lors des tempêtes.

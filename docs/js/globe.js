@@ -147,8 +147,9 @@
   };
 
   /* Rotation vue → monde : Ry(longitude du centre) · Rx(−latitude du centre). */
-  function rot() {
-    var a = -G.lat * RAD, b = G.lon * RAD, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+  function rot() { return rotFor(G.lon, G.lat); }
+  function rotFor(lon, lat) {
+    var a = -lat * RAD, b = lon * RAD, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
     // Ligne par ligne : Ry · Rx
     return [
       [cb, sb * sa, sb * ca],
@@ -192,8 +193,9 @@
   G.radius = function () { return size / 2 * R; };
   // Matrice monde → vue du moment, dans la disposition passée au shader (ciel réel, starsky.js).
   var VM = new Float32Array(9);
-  G.viewMatrix = function () {
-    var m = rot();
+  G.viewMatrix = function (lon, lat) {
+    // Sans argument : le regard du globe. Avec : un autre regard (ciel qui tourne plus lentement que la Terre).
+    var m = lon === undefined ? rot() : rotFor(lon, lat);
     VM[0] = m[0][0]; VM[1] = m[1][0]; VM[2] = m[2][0]; VM[3] = m[0][1]; VM[4] = m[1][1]; VM[5] = m[2][1]; VM[6] = m[0][2]; VM[7] = m[1][2]; VM[8] = m[2][2];
     return VM;
   };

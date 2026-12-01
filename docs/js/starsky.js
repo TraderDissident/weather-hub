@@ -218,7 +218,7 @@
     if (!starsOnly) {
       L = layers.mw;
       common(L, o);
-      if (o.mw) { bind(L, 'mw'); L.gl.uniform1f(L.loc.uSoft, 1); L.gl.drawArrays(L.gl.POINTS, 0, L.cnt.mw); }
+      if (o.mw) { bind(L, 'mw'); L.gl.uniform1f(L.loc.uSoft, 1); L.gl.uniform1f(L.loc.uAlpha, o.mwA === undefined ? 1 : o.mwA); L.gl.drawArrays(L.gl.POINTS, 0, L.cnt.mw); }
     }
     L = layers.st;
     common(L, o);
