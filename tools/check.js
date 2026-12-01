@@ -49,7 +49,10 @@ const BANNED_JS = [
   [/AbortController/, 'AbortController'], [/\bimport\s*\(/, 'import()'], [/^\s*(import|export)\s/m, 'module ES'],
   [/\.padStart\(|\.padEnd\(/, 'padStart/padEnd (OK en 12, mais à éviter)'], [/new Date\(\s*['"]\d{4}-/, 'new Date(chaîne ISO)'],
   [/\.toSorted\(|\.findLast\(/, 'API récente de tableau'], [/\.hasOwn\(/, 'Object.hasOwn'],
-  [/queueMicrotask/, 'queueMicrotask'], [/\.scrollTo\(\{/, 'scrollTo avec options']
+  [/queueMicrotask/, 'queueMicrotask'], [/\.scrollTo\(\{/, 'scrollTo avec options'],
+  /* Matt, 01/12 : jamais les fenêtres natives du navigateur (« traderdissident.github.io says »). Appel direct ou par
+     window. ; une méthode d'un autre objet (deferredPrompt.prompt(), x.confirm()) n'est pas visée. */
+  [/(?:\bwindow\s*\.\s*|(?:^|[^.\w$]))(?:alert|confirm|prompt)\s*\(/m, 'fenêtre native du navigateur (alert, confirm, prompt) : passer par dlg() de settings.js']
 ];
 for (const [name, src] of jsFiles.map((f) => [rel(f), fs.readFileSync(f, 'utf8')]).concat(inline)) {
   try {
