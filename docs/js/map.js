@@ -569,8 +569,9 @@
        n'avaient pas la même inclinaison). Même soleil, même point de vue : le côté éclairé regarde dans la direction du
        soleil projetée à l'écran, et la part éclairée est (1 + z) / 2, z étant la part du soleil vers l'observateur.
        Quand la lune passe près de la Terre à l'écran, c'est presque sa phase du jour vue d'ici-bas.
-     - Toujours derrière la Terre et son halo (règle des comètes) : le halo du globe est translucide, donc un cache
-       (st.gback) est posé entre les astres et le globe. C'est une copie du fond du ciel, sans les étoiles, estompée
+     - La lune reste derrière la Terre et son halo (règle des comètes) : le halo du globe est translucide, donc un cache
+       (st.gback) est posé entre elle et le globe. Le soleil passe au-dessus de ce cache depuis le 01/12 : seul le
+       disque de la Terre le cache (sunVisible). C'est une copie du fond du ciel, sans les étoiles, estompée
        de 1,06 à 1,16 rayon ; petit canevas fixe en demi-définition, dessiné une fois par taille, aucun masque CSS.
      - Chaque image : deux transformations, rien d'autre (les calculs d'astronomie ne tournent qu'une fois par minute). */
   var space = { mn: -1, sun: null, moon: null };
@@ -634,6 +635,18 @@
     var a = Math.acos(U.clamp(-p.z, -1, 1));
     return h < 1e-6 ? { x: 0, y: 0 } : { x: x / h * st.spK * a, y: y / h * st.spK * a };
   }
+  /* Part visible du disque du Soleil (Matt, 01/12 : « est-ce physique ? ») : dans l'espace, seul le disque de la Terre
+     cache le Soleil. Son éclat et son halo (lumière diffusée dans l'œil, pas un objet autour de lui) baissent comme la
+     part du disque solaire encore visible : entiers tant qu'il est à côté de la Terre, nuls quand il est derrière.
+     Aire commune de deux disques (rayon rs du soleil, R de la Terre, centres à d). */
+  function sunVisible(a, R) {
+    var rs = st.spSun * 0.07, d = Math.sqrt(a.x * a.x + a.y * a.y);
+    if (d >= R + rs) return 1;
+    if (d <= R - rs) return 0;
+    var c1 = U.clamp((d * d + rs * rs - R * R) / (2 * d * rs), -1, 1), c2 = U.clamp((d * d + R * R - rs * rs) / (2 * d * R), -1, 1);
+    var inter = rs * rs * Math.acos(c1) + R * R * Math.acos(c2) - 0.5 * Math.sqrt(Math.max(0, (-d + rs + R) * (d + rs - R) * (d - rs + R) * (d + rs + R)));
+    return U.clamp(1 - inter / (Math.PI * rs * rs), 0, 1);
+  }
   function spaceBodies(cx, cy) {
     var gcv = U.$('.gcv', st.box);
     if (!gcv) return;
@@ -644,7 +657,9 @@
       st.gmoon.innerHTML = '<div class="gmsurf">' + moonSurfaceSVG() + '</div><div class="gmshade"></div>';
       st.gmshade = st.gmoon.lastChild;
       st.gback = document.createElement('canvas'); st.gback.className = 'gback';
-      st.box.insertBefore(st.gsun, gcv); st.box.insertBefore(st.gmoon, gcv); st.box.insertBefore(st.gback, gcv);
+      // Ordre : lune, cache, soleil, globe. Le soleil passe au-dessus du cache (Matt, 01/12 : son halo était coupé par
+      // un anneau sombre autour de la Terre) ; seule la Terre le cache, voir sunVisible.
+      st.box.insertBefore(st.gmoon, gcv); st.box.insertBefore(st.gback, gcv); st.box.insertBefore(st.gsun, gcv);
       st.spKey = ''; space.mn = -1;
     }
     var R = Math.max(SM.globe.radius(), 1), W = st.w, H = st.h;
@@ -692,6 +707,8 @@
     var ms2 = eclipsePlace(a, b, R);
     st.spC = [cx, cy];
     spacePut(st.gsun, cx + a.x, cy + a.y, st.spSun / 2, '');
+    var sv = sunVisible(a, R), so = sv >= 0.999 ? '' : sv.toFixed(3);
+    if (st.gsun.style.opacity !== so) st.gsun.style.opacity = so;
     // Direction du soleil vue d'ici : la même que celle qui éclaire le globe.
     var sp = SM.globe.project(space.sun.lat, space.sun.lon);
     spacePut(st.gmoon, cx + b.x, cy + b.y, st.spMoon / 2 * ms2 + 4, ms2 !== 1 ? ' scale(' + ms2.toFixed(3) + ')' : '');
@@ -1855,7 +1872,7 @@
     /* Toujours derrière TOUS les astres (Matt, 30/11) : la Terre, son halo (translucide, d'où le cache st.gback, voir
        spaceBodies), le soleil et la lune. Soleil, lune, cache et globe sont au même niveau (z-index 1) et se
        superposent dans l'ordre du document : la comète est donc insérée avant le premier d'entre eux, le soleil. */
-    var gcv = U.$('.gcv', st.box), devant = [st.gsun, st.gmoon, st.gback, gcv].filter(function (n) { return n && n.parentNode === st.box; })[0];
+    var gcv = U.$('.gcv', st.box), devant = [st.gmoon, st.gback, st.gsun, gcv].filter(function (n) { return n && n.parentNode === st.box; })[0];
     st.box.insertBefore(el, devant || null);
     comet.el = el;
     laneTake(dur);
@@ -1880,7 +1897,7 @@
   function skyReady() { return !!st.root && st.view === 'globe' && SM.globe.active() && !document.hidden && !SM.app.mapHidden && SM.app.settings.motion !== 'off'; }
   // Toujours derrière tous les astres, comme les comètes : inséré avant le soleil (voir cometPass).
   function skyBehind(el) {
-    var gcv = U.$('.gcv', st.box), devant = [st.gsun, st.gmoon, st.gback, gcv].filter(function (n) { return n && n.parentNode === st.box; })[0];
+    var gcv = U.$('.gcv', st.box), devant = [st.gmoon, st.gback, st.gsun, gcv].filter(function (n) { return n && n.parentNode === st.box; })[0];
     st.box.insertBefore(el, devant || null);
   }
   function setT(el, tr) { el.style.webkitTransform = el.style.transform = tr; }

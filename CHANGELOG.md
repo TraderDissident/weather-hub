@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.59.6 · 01/12/2026 · Soleil caché par la seule Terre
+
+- Le halo du Soleil n'est plus coupé par un anneau sombre autour de la Terre : le Soleil passe au-dessus du cache du globe, et son éclat comme son halo baissent selon la part de son disque que la Terre cache vraiment (entiers à côté d'elle, éteints derrière). La lune et les passages restent derrière la Terre et son halo.
+
 ## 1.59.5 · 01/12/2026 · Halo du Soleil lissé
 
 - La lueur autour du Soleil, et la couronne d'une éclipse, s'estompent maintenant de façon continue : avec quatre repères seulement, la pente du dégradé cassait à 32 % puis à 58 % du rayon, et l'œil y voyait deux zones.
