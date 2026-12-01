@@ -370,10 +370,13 @@ svg.wx.big { width: 5.6rem; height: 5.6rem; }
 .tabs { display: -webkit-flex; display: flex; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none;
   border-bottom: 1px solid var(--line); margin: 0; }
 .tabs::-webkit-scrollbar { display: none; }
-.tabs button { -webkit-flex: none; flex: none; margin: 0 0 -1px; padding: .75rem .95rem .65rem; background: none; border: 0; border-bottom: 2px solid transparent;
+.tabs button { position: relative; -webkit-flex: none; flex: none; margin: 0 0 -1px; padding: .75rem .95rem .65rem; background: none; border: 0; border-bottom: 2px solid transparent;
   border-radius: 0; color: var(--muted); font-size: .95rem; font-weight: 600; white-space: nowrap; }
 .tabs button:first-child { padding-left: 0; }
-.tabs button.on { color: #fff; border-bottom-color: #fff; }
+/* Soulignement de l'onglet actif : exactement sous le mot, marges intérieures exclues (Matt, 01/12). */
+.tabs button.on { color: #fff; }
+.tabs button.on::after { content: ""; position: absolute; left: .95rem; right: .95rem; bottom: -2px; height: 2px; border-radius: 1px; background: #fff; }
+.tabs button.on:first-child::after { left: 0; }
 /* Réglages : la barre d'onglets reste en haut de la feuille quand on fait défiler un onglet long. */
 .stabs { position: -webkit-sticky; position: sticky; top: -.4rem; z-index: 3; margin: -.4rem -1.3rem 0; padding: .2rem 1.3rem 0; background: rgb(16, 24, 44);
   /* Bouche l'interstice d'un pixel au-dessus de la barre, où le contenu qui défile dépassait sur l'iPad (filet blanc). */

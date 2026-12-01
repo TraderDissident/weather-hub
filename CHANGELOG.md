@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.57.1 · 01/12/2026 · Réglages · Onglets immobiles, soulignement sous le mot
+
+- Réglages : la barre d'onglets ne bouge plus quand on change d'onglet (elle garde sa position et ne défile que si l'onglet choisi dépasse du bord) ; le trait de l'onglet actif est exactement sous le mot.
+
 ## 1.57.0 · 01/12/2026 · Onglet Agréments visuels, vrai Hubble, constellations au choix
 
 - Réglages : onglet « Agréments visuels » en cinq rubriques (Ciel étoilé, Soleil et Lune, Comètes et météores, Objets volants, Satellites réels) ; comètes, étoiles filantes et rentrées partagent une fréquence ; télescope Hubble à sa vraie position (éléments CelesTrak, calcul local) avec point ou icône, étiquette, taille, trajets passé et à venir ; constellations : Toutes, Aucune, Aléatoire (8, renouvelées de 5 min à 24 h) ou au choix dans la liste.

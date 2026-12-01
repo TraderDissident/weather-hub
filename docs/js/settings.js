@@ -42,7 +42,7 @@
        monde, comètes, horloge plein écran et sa position, place pour l'heure de macOS) · Application.
      L'onglet choisi est gardé tant que l'app reste ouverte. */
   // La nuit est une rubrique de l'onglet Général (Matt, 30/11), sous un petit titre.
-  var STABS = ['general', 'dots', 'globe', 'fx', 'app'], stab = 'general';
+  var STABS = ['general', 'dots', 'globe', 'fx', 'app'], stab = 'general', tabsScroll = 0;
   function tabsBar() {
     var tt = t(), names = { general: tt.grpGeneral, night: tt.grpNight, dots: tt.grpDots, globe: tt.grpGlobe, fx: tt.grpFx, app: tt.grpApp };
     return '<div class="tabs stabs" role="tablist">' + STABS.map(function (k) {
@@ -212,9 +212,19 @@
   function bindSettings(body) {
     body.innerHTML = settingsHTML();
     showLatest();
-    // Onglet actif toujours visible dans la barre, même quand elle défile de côté.
+    /* Barre d'onglets immobile (Matt, 01/12 : « tous les titres des onglets bougent selon la sélection ») : la feuille
+       est redessinée à chaque choix ; la barre reprend sa position de défilement, et ne bouge que si l'onglet actif
+       dépasse du bord, juste assez pour le montrer en entier. */
     var bar = U.$('.stabs', body), on = bar && U.$('.on', bar);
-    if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2);
+    if (bar) {
+      bar.scrollLeft = tabsScroll;
+      if (on && bar.scrollWidth > bar.clientWidth) {
+        if (on.offsetLeft < bar.scrollLeft) bar.scrollLeft = on.offsetLeft;
+        else if (on.offsetLeft + on.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = on.offsetLeft + on.offsetWidth - bar.clientWidth;
+      }
+      tabsScroll = bar.scrollLeft;
+      bar.onscroll = function () { tabsScroll = bar.scrollLeft; };
+    }
     body.onclick = function (e) {
       var sb = e.target.closest('[data-stab]');
       if (sb) {
