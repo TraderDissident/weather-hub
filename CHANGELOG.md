@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.58.1 · 01/12/2026 · Objets volants · Taille réglable, image qui suit
+
+- Ovni, Spoutnik, fusée et Voyager ont un curseur de taille (0,5 à 2 fois) ; l'image à côté du titre de la Station, de Hubble et de chaque objet volant suit son curseur de taille en direct.
+
 ## 1.58.0 · 01/12/2026 · Démo du ciel : voir tout de suite
 
 - Agréments visuels : bouton ▶ Voir à côté de chaque élément animé (comète, étoile filante, rentrée, ovni, Spoutnik, fusée, Voyager), éclipse de démonstration de 20 s (annulaire, totale, partielle), « Suivantes » pour les constellations en aléatoire ; Diagnostic › Démo · Ciel : chaque élément, et « Tout défiler » en boucle jusqu'à l'arrêt. Rien n'est enregistré.

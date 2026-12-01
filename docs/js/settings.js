@@ -9,8 +9,12 @@
     }).join('') + '</div>';
   }
   function field(label, html, icon) {
-    return '<div class="field"><label>' + U.esc(label) + (icon ? '<span class="ficon" aria-hidden="true">' + icon + '</span>' : '') + '</label>' + html + '</div>';
+    return '<div class="field"><label>' + U.esc(label) + (icon ? (icon.charAt(0) === '<' && icon.indexOf('class="ficon') > 0 ? icon : '<span class="ficon" aria-hidden="true">' + icon + '</span>') : '') + '</label>' + html + '</div>';
   }
+  /* Image d'un objet à taille réglable : elle suit le curseur de taille (Matt, 01/12). key : repère pour la mise à jour en direct. */
+  function icz(key, svg, z) { return '<span class="ficon" aria-hidden="true" data-ficon="' + key + '" style="' + iczStyle(z) + '">' + svg + '</span>'; }
+  function iczStyle(z) { return 'width:' + (2.6 * z).toFixed(2) + 'rem;height:' + (1.6 * z).toFixed(2) + 'rem'; }
+  function iczSet(key, z) { var e = document.querySelector('[data-ficon="' + key + '"]'); if (e) e.setAttribute('style', iczStyle(z)); }
   function ic(id) { return SM.map && SM.map.fxIcon ? SM.map.fxIcon(id) : ''; }
 
   /* Champ d'heure de Travel Hub (TimePickerField) : un bouton avec une horloge, qui ouvre deux colonnes,
@@ -78,7 +82,10 @@
   function fxField(label, id, fp, speed, hint) {
     var on = fp.on[id] !== false;
     var row = PLAYABLE[id] ? '<div class="playrow">' + onOff(id, on) + playBtn(id) + '</div>' : onOff(id, on);
-    return field(label, row + (on && speed ? speedRange(id, fp.speed[id]) : '') + (hint ? '<p class="about">' + U.esc(hint) + '</p>' : ''), ic(id));
+    var z = fp.size && fp.size[id], sized = z !== undefined;
+    var size = on && sized ? '<input type="range" class="vrange" data-fxsz="' + id + '" min="0.5" max="2" step="0.1" value="' + z + '">' +
+      '<div class="vends"><span>' + U.esc(t().sizeSmaller) + '</span><span>' + U.esc(t().sizeBigger) + '</span></div>' : '';
+    return field(label, row + (on && speed ? speedRange(id, fp.speed[id]) : '') + size + (hint ? '<p class="about">' + U.esc(hint) + '</p>' : ''), sized ? icz(id, ic(id), z) : ic(id));
   }
   function eclipseText(e) {
     var tt = t(), d = new Date(e.T), m = tt.months[d.getMonth()];
@@ -161,7 +168,7 @@
     }
     /* Trois niveaux de titres (Matt, 01/12) : rubrique (Astres, Objets volants), sous-rubrique (Ciel étoilé, Station
        spatiale…), puis le réglage. Station et Hubble : Afficher, Apparence, Trajet passé, Trajet à venir. */
-    function sub(title, icon) { return '<h4 class="ssub2">' + U.esc(title) + (icon ? '<span class="ficon" aria-hidden="true">' + icon + '</span>' : '') + '</h4>'; }
+    function sub(title, icon) { return '<h4 class="ssub2">' + U.esc(title) + (icon || '') + '</h4>'; }
     function look(attrStyle, style, attrLabel, label, labelText, attrSize, size) {
       return field(tt.look, '<div class="seg">' + [['dot', tt.issDot], ['icon', tt.issIcon]].map(function (o) {
         return '<button ' + attrStyle + '="' + o[0] + '"' + (style === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
@@ -196,12 +203,12 @@
         fxField(tt.fly_fireball, 'fireball', fp, true, tt.fly_fireballHint) : '') +
       // ===== Objets volants
       '<h3 class="ssub">' + U.esc(tt.grpFlyers) + '</h3>' +
-      sub(tt.grpIss, ic('iss')) +
+      sub(tt.grpIss, icz('iss', ic('iss'), kp.issSize)) +
       field(tt.show, yesNo('data-iss', issOn) + '<p class="about">' + U.esc(tt.issHint) + '</p>') +
       (issOn ? look('data-isst', kp.issStyle, 'data-issl', kp.issLabel, tt.issLabel, 'data-issz', kp.issSize) +
         trailField(tt.pathPast, tt.issTrailHint, 'data-isstr', 'data-isspm', kp.issTrail, kp.issTrailMin, ic('trailPast'), 92) +
         trailField(tt.pathNext, tt.issNextHint, 'data-issnx', 'data-issfm', kp.issNext, kp.issNextMin, ic('trailNext'), 92) : '') +
-      sub(tt.grpHst, ic('hubble')) +
+      sub(tt.grpHst, icz('hubble', ic('hubble'), hp.size)) +
       field(tt.show, onOff('hubbleReal', fp.on.hubbleReal) + '<p class="about">' + U.esc(tt.hstHint) + '</p>') +
       (fp.on.hubbleReal ? look('data-hsts', hp.style, 'data-hstl', hp.label, tt.hstLabel, 'data-hstz', hp.size) +
         trailField(tt.pathPast, tt.hstTrailHint, 'data-hsttr', 'data-hstpm', hp.trail, hp.trailMin, ic('trailPast'), 94) +
@@ -337,7 +344,7 @@
       }
       if (r.hasAttribute('data-mwop') || r.hasAttribute('data-issz')) {
         var sk = r.hasAttribute('data-mwop') ? 'sm.mwOpacity' : 'sm.issSize';
-        r.oninput = r.onchange = function () { if (SM.map && SM.map.setSkyValue) SM.map.setSkyValue(sk, parseFloat(r.value)); };
+        r.oninput = r.onchange = function () { if (sk === 'sm.issSize') iczSet('iss', parseFloat(r.value)); if (SM.map && SM.map.setSkyValue) SM.map.setSkyValue(sk, parseFloat(r.value)); };
         return;
       }
       if (r.hasAttribute('data-ccount')) {
@@ -357,9 +364,14 @@
       if (r.hasAttribute('data-hstz') || r.hasAttribute('data-hstpm') || r.hasAttribute('data-hstfm')) {
         var hk = r.hasAttribute('data-hstz') ? 'sm.hstSize' : r.hasAttribute('data-hstpm') ? 'sm.hstTrailMin' : 'sm.hstNextMin', hl = r.nextElementSibling && r.nextElementSibling.querySelector('b');
         r.oninput = r.onchange = function () {
-          if (hl) hl.textContent = r.value + ' min';
+          if (hk === 'sm.hstSize') iczSet('hubble', parseFloat(r.value)); else if (hl) hl.textContent = r.value + ' min';
           if (SM.map && SM.map.setSkyValue) SM.map.setSkyValue(hk, parseFloat(r.value));
         };
+        return;
+      }
+      if (r.hasAttribute('data-fxsz')) {
+        var zid = r.getAttribute('data-fxsz');
+        r.oninput = r.onchange = function () { iczSet(zid, parseFloat(r.value)); if (SM.map && SM.map.setSkyValue) SM.map.setSkyValue('sm.size.' + zid, parseFloat(r.value)); };
         return;
       }
       if (r.hasAttribute('data-fxsp')) {

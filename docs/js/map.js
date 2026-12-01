@@ -1818,6 +1818,7 @@
   function laneFree() { return Date.now() > lane.until + 1500; }
   function laneTake(ms) { lane.until = Math.max(lane.until, Date.now() + ms); }
   function onPref(id, d) { return spinPref('sm.on.' + id, d ? '1' : '0') === '1'; }
+  function sizePref(id) { var v = parseFloat(spinPref('sm.size.' + id, '1')); return v >= 0.5 && v <= 2 ? v : 1; }
   function speedPref(id) { var v = parseFloat(spinPref('sm.speed.' + id, '1')); return v >= 0.25 && v <= 3 ? v : 1; }
   function skyReady() { return !!st.root && st.view === 'globe' && SM.globe.active() && !document.hidden && !SM.app.mapHidden && SM.app.settings.motion !== 'off'; }
   // Toujours derrière tous les astres, comme les comètes : inséré avant le soleil (voir cometPass).
@@ -1970,7 +1971,8 @@
   function objectPass(id, W, H) {
     var o = FLY[id], gk = st.gk || 1, p = cometPath(W, H);
     if (!p) return 0;
-    var w = Math.round(o.w * gk), h = Math.round(o.h * gk), m = Math.max(w, h);
+    // Taille réglable (Réglages › Agréments visuels, Matt 01/12), de 0,5 à 2 fois.
+    var zk = sizePref(id), w = Math.round(o.w * gk * zk), h = Math.round(o.h * gk * zk), m = Math.max(w, h);
     var x0 = p.x - p.dx * m, y0 = p.y - p.dy * m, x1 = p.x + p.dx * (p.t + m), y1 = p.y + p.dy * (p.t + m);
     if (o.up) { var tx = x0, ty = y0; x0 = x1; y0 = y1; x1 = tx; y1 = ty; }   // la fusée monte
     var dist = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
@@ -2460,7 +2462,9 @@
     var on = {}, sp = {};
     ['twinkle', 'eclipse', 'hubbleReal'].concat(METEOR_IDS, FLY_IDS).forEach(function (k) { on[k] = onPref(k, true); });
     ['twinkle'].concat(METEOR_IDS, FLY_IDS).forEach(function (k) { sp[k] = speedPref(k); });
-    return { freq: flyFreq(), on: on, speed: sp, ids: FLY_IDS, meteors: METEOR_IDS };
+    var sz = {};
+    FLY_IDS.forEach(function (k) { sz[k] = sizePref(k); });
+    return { freq: flyFreq(), on: on, speed: sp, size: sz, ids: FLY_IDS, meteors: METEOR_IDS };
   };
   M.setFx = function (id, on) {
     try { localStorage.setItem('sm.on.' + id, on ? '1' : '0'); } catch (e) { /* rien */ }
