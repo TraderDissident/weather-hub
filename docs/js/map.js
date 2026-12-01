@@ -1743,6 +1743,52 @@
   }
   M.tourCity = function () { return tour.t ? tour.id : ''; };
 
+  /* Pause du ciel (Matt, 01/12 : « elle reprend là où elle serait si je n'avais rien touché ») : le bouton pause du
+     globe arrête aussi tout ce qui passe dans le ciel. Une horloge propre (simNow) ne compte pas le temps de pause :
+     l'éclipse, la boucle de simulation, les comètes et objets volants (en vol et à venir) reprennent exactement là où
+     ils étaient. Les vrais objets (Station, Hubble, soleil, lune, vraies éclipses) restent à l'heure réelle. */
+  var pz = { on: false, since: 0, lost: 0, timers: [] };
+  function simNow() { return (pz.on ? pz.since : Date.now()) - pz.lost; }
+  function simArm(t) { t.id = setTimeout(function () { var k = pz.timers.indexOf(t); if (k >= 0) pz.timers.splice(k, 1); t.fn(); }, Math.max(0, t.due - simNow())); }
+  // Minuterie qui s'arrête pendant la pause ; rend un objet à passer à simCancel.
+  function simLater(fn, ms) { var t = { fn: fn, due: simNow() + ms, id: 0 }; pz.timers.push(t); if (!pz.on) simArm(t); return t; }
+  function simCancel(t) { if (!t) return; clearTimeout(t.id); var k = pz.timers.indexOf(t); if (k >= 0) pz.timers.splice(k, 1); }
+  // Passages en vol : transitions figées à leur position du moment, animations CSS suspendues ; reprise du reste.
+  function pzNodes() {
+    var out = [];
+    [comet && comet.el, fly && fly.el].forEach(function (el) { if (el) { out.push(el); [].push.apply(out, el.querySelectorAll('*')); } });
+    return out;
+  }
+  function pzSet(on) {
+    if (on === pz.on) return;
+    var nodes = pzNodes();
+    if (on) {
+      pz.since = Date.now(); pz.on = true;
+      pz.timers.forEach(function (t) { clearTimeout(t.id); });
+      nodes.forEach(function (n) {
+        n.style.webkitAnimationPlayState = n.style.animationPlayState = 'paused';
+        if (!n._dur) return;
+        var cs = getComputedStyle(n), tr = cs.transform || cs.webkitTransform;
+        n._to = n.style.transform || n.style.webkitTransform || '';
+        n._left = Math.max(0, n._dur - (simNow() - n._t0));
+        n.style.webkitTransitionDuration = n.style.transitionDuration = '0ms';
+        setT(n, tr && tr !== 'none' ? tr : n._to);
+      });
+    } else {
+      pz.lost += Date.now() - pz.since; pz.on = false;
+      pz.timers.forEach(simArm);
+      nodes.forEach(function (n) { if (n._dur) void n.offsetWidth; });
+      nodes.forEach(function (n) {
+        n.style.webkitAnimationPlayState = n.style.animationPlayState = '';
+        if (!n._dur || n._left === undefined) return;
+        n._t0 = simNow(); n._dur = n._left; n._left = undefined;
+        n.style.webkitTransitionDuration = n.style.transitionDuration = n._dur + 'ms';
+        setT(n, n._to);
+      });
+      if (eclTest && st.root) placeOnGlobe(true);
+    }
+  }
+
   /* Comètes du globe (Matt, 30/11 : « de temps en temps, assez rarement, entre 40 s et 3 min, pas abusif ») : une
      traînée fine entre par un bord du cadre et sort par un autre, d'un seul trait (Matt, 30/11 : « elles doivent
      systématiquement passer d'un bord à l'autre ») : si elle passe derrière le globe, elle ressort de l'autre côté
@@ -1755,9 +1801,9 @@
   var COMET_GAP = { rare: [120, 360], normal: [40, 180], often: [15, 60] };
   function cometFreq() { var v = spinPref('sm.comets', 'normal'); return v === 'off' || COMET_GAP[v] ? v : 'normal'; }
   function cometLater() {
-    clearTimeout(comet.t); comet.t = 0;
+    simCancel(comet.t); comet.t = 0;
     var g = COMET_GAP[cometFreq()];
-    if (g) comet.t = setTimeout(cometPass, (g[0] + Math.random() * (g[1] - g[0])) * 1000);
+    if (g) comet.t = simLater(cometPass, (g[0] + Math.random() * (g[1] - g[0])) * 1000);
   }
   M.cometFreq = cometFreq;
   M.setCometFreq = function (v) {
@@ -1783,7 +1829,7 @@
     if (!force) cometLater();
     if (comet.el || !st.root || st.view !== 'globe' || !SM.globe.active() || document.hidden || SM.app.mapHidden) return;
     if (SM.app.settings.motion === 'off' || (!force && cometFreq() === 'off')) return;
-    if (!force && (!laneFree() || fly.el)) { clearTimeout(comet.t); comet.t = setTimeout(cometPass, Math.max(lane.until - Date.now(), 0) + 2500); return; }
+    if (!force && (!laneFree() || fly.el)) { simCancel(comet.t); comet.t = simLater(cometPass, Math.max(lane.until - simNow(), 0) + 2500); return; }
     var W = st.box.clientWidth, H = st.box.clientHeight, gk = st.gk || 1;
     if (W < 200 || H < 200) return;
     /* Comètes et météores (Réglages › Agréments visuels, Matt 01/12) : à chaque passage, au hasard parmi ceux qui
@@ -1804,7 +1850,7 @@
     el.style.left = (p.x - p.dx * 6).toFixed(0) + 'px'; el.style.top = (p.y - p.dy * 6).toFixed(0) + 'px';
     el.style.webkitTransform = el.style.transform = 'rotate(' + (Math.atan2(p.dy, p.dx) * 180 / Math.PI).toFixed(1) + 'deg)';
     tr.style.width = len + 'px';
-    tr.style.webkitTransitionDuration = tr.style.transitionDuration = dur + 'ms';
+    setDur(tr, dur);
     el.appendChild(tr);
     /* Toujours derrière TOUS les astres (Matt, 30/11) : la Terre, son halo (translucide, d'où le cache st.gback, voir
        spaceBodies), le soleil et la lune. Soleil, lune, cache et globe sont au même niveau (z-index 1) et se
@@ -1815,9 +1861,10 @@
     laneTake(dur);
     void tr.offsetWidth;   // pose de l'état de départ avant la transition
     tr.style.webkitTransform = tr.style.transform = 'translate3d(' + dist.toFixed(0) + 'px,0,0)';
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); if (comet.el === el) comet.el = null; }, dur + 100);
+    simLater(function () { if (el.parentNode) el.parentNode.removeChild(el); if (comet.el === el) comet.el = null; }, dur + 100);
   }
   M.comet = function () { cometPass(true); };   // pour les essais
+  pzSet(!spinOn());   // globe laissé en pause : le ciel l'est aussi dès l'ouverture
   cometLater();
 
   /* Agréments du ciel (Réglages › Globe › Agréments visuels, Matt 01/12). Une seule « voie » pour tout ce qui traverse
@@ -1825,8 +1872,8 @@
      1,5 s), aucun autre ne part : deux objets ne sont jamais sur une trajectoire en même temps ; celui qui devait
      partir attend que le ciel soit libre. */
   var lane = { until: 0 };
-  function laneFree() { return Date.now() > lane.until + 1500; }
-  function laneTake(ms) { lane.until = Math.max(lane.until, Date.now() + ms); }
+  function laneFree() { return simNow() > lane.until + 1500; }
+  function laneTake(ms) { lane.until = Math.max(lane.until, simNow() + ms); }
   function onPref(id, d) { return spinPref('sm.on.' + id, d ? '1' : '0') === '1'; }
   function sizePref(id) { var v = parseFloat(spinPref('sm.size.' + id, '1')); return v >= 0.5 && v <= 2 ? v : 1; }
   function speedPref(id) { var v = parseFloat(spinPref('sm.speed.' + id, '1')); return v >= 0.25 && v <= 3 ? v : 1; }
@@ -1838,6 +1885,7 @@
   }
   function setT(el, tr) { el.style.webkitTransform = el.style.transform = tr; }
   function setDur(el, ms, anim) {
+    el._t0 = simNow(); el._dur = ms;   // pour la pause du ciel (pzSet)
     el.style.webkitTransitionDuration = el.style.transitionDuration = ms + 'ms';
     if (anim) el.style.webkitAnimationDuration = el.style.animationDuration = ms + 'ms';
   }
@@ -1851,13 +1899,13 @@
   function flyFreq() { var v = spinPref('sm.flyFreq', 'normal'); return v === 'off' || FLY_GAP[v] ? v : 'normal'; }
   var fly = { t: 0, el: null };
   function flyLater(wait) {
-    clearTimeout(fly.t); fly.t = 0;
+    simCancel(fly.t); fly.t = 0;
     var g = FLY_GAP[flyFreq()];
-    if (g) fly.t = setTimeout(flyPass, wait || (g[0] + Math.random() * (g[1] - g[0])) * 1000);
+    if (g) fly.t = simLater(flyPass, wait || (g[0] + Math.random() * (g[1] - g[0])) * 1000);
   }
   function flyEnd(el, ms) {
     fly.el = el;
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); if (fly.el === el) fly.el = null; }, ms + 150);
+    simLater(function () { if (el.parentNode) el.parentNode.removeChild(el); if (fly.el === el) fly.el = null; }, ms + 150);
   }
   function flyPass(force) {
     var id = typeof force === 'string' ? force : '';
@@ -1867,7 +1915,7 @@
       if (flyFreq() === 'off') return;
       var ids = FLY_IDS.filter(function (k) { return onPref(k, true); });
       if (!ids.length) return;
-      if (!laneFree() || comet.el) { flyLater(Math.max(lane.until - Date.now(), 0) + 2500); return; }
+      if (!laneFree() || comet.el) { flyLater(Math.max(lane.until - simNow(), 0) + 2500); return; }
       id = ids[Math.floor(Math.random() * ids.length)];
     }
     var W = st.box.clientWidth, H = st.box.clientHeight;
@@ -2092,7 +2140,7 @@
   var ECL_W = 2.5 * 3600000, eclTest = null;
   function eclipseNow() {
     if (!onPref('eclipse', true)) return null;
-    var e = eclTest, now = e ? Date.now() : SM.app.nowMs(), W = e ? e.W : ECL_W;
+    var e = eclTest, now = e ? simNow() : SM.app.nowMs(), W = e ? e.W : ECL_W;
     if (!e) for (var i = 0; i < ECLIPSES.length; i++) if (Math.abs(now - ECLIPSES[i].T) < W) { e = ECLIPSES[i]; break; }
     if (!e) return null;
     var f = (now - e.T) / W;
@@ -2137,7 +2185,7 @@
     return 1;
   }
   // Pour les essais : une éclipse de « sec » secondes de part et d'autre du maximum, commencée à la fraction f0 (-1 = début).
-  M.eclipseTest = function (type, mag, sec, f0) { var W = (sec || 20) * 1000; eclTest = { T: Date.now() - (f0 === undefined ? -1 : f0) * W, W: W, type: type || 'T', mag: mag || 1.05 }; };
+  M.eclipseTest = function (type, mag, sec, f0) { var W = (sec || 20) * 1000; eclTest = { T: simNow() - (f0 === undefined ? -1 : f0) * W, W: W, type: type || 'T', mag: mag || 1.05 }; };
   M.nextEclipse = nextEclipse;
 
   /* Images des réglages du ciel (Réglages › Globe › Agréments visuels, Matt 01/12) : chaque réglage montre l'élément
@@ -2420,19 +2468,19 @@
     var c = st.spC || [st.w / 2, st.h / 2], R = SM.globe.radius(), vx = st.w - c[0], vy = -c[1], cd = Math.sqrt(vx * vx + vy * vy) || 1;
     var d = Math.max(R * 1.45, (R * 1.32 + cd * 0.82) / 2), mag = { A: 0.93, T: 1.05, P: 0.6 }[type] || 1.05;
     // Départ juste à l'intérieur de la fenêtre : au bord exact, le premier dessin (même milliseconde) la croyait finie.
-    eclTest = { T: Date.now() + 9700, W: 10000, type: type, mag: mag, u: [0.97, 0.24], place: [vx / cd * d, vy / cd * d] };
+    eclTest = { T: simNow() + 9700, W: 10000, type: type, mag: mag, u: [0.97, 0.24], place: [vx / cd * d, vy / cd * d] };
     placeOnGlobe(true);
     return 21000;
   }
   function simStep() {
-    clearTimeout(sim.t); sim.t = 0;
+    simCancel(sim.t); sim.t = 0;
     if (!sim.set.length) return;
     var id = sim.set[sim.i % sim.set.length];
     sim.i++;
     // Globe pas encore prêt (il vient de s'ouvrir) : on réessaie un peu plus tard, sans sauter l'élément.
     var ms = demoReady() ? demoRun(id) : 0;
     if (!ms) sim.i--;
-    sim.t = setTimeout(simStep, ms ? ms + 1500 : 800);
+    sim.t = simLater(simStep, ms ? ms + 1500 : 800);
   }
   function simButton() {
     var tt = SM.i18n.t();
@@ -2458,20 +2506,20 @@
       sim.set.push(id);
       // Le nouvel élément passe tout de suite, puis la boucle reprend.
       sim.i = sim.set.length - 1;
-      clearTimeout(sim.t); sim.t = setTimeout(simStep, demoReady() ? 300 : 1500);
+      simCancel(sim.t); sim.t = simLater(simStep, demoReady() ? 300 : 1500);
     }
-    if (!sim.set.length) { clearTimeout(sim.t); sim.t = 0; }
+    if (!sim.set.length) { simCancel(sim.t); sim.t = 0; }
     simChanged();
   };
   // Tout défiler : tous les éléments allumés.
   M.simAll = function () {
     sim.set = DEMO_IDS.filter(function (k) { return onPref(k.split(':')[0], true); });
     sim.i = 0;
-    clearTimeout(sim.t); sim.t = setTimeout(simStep, demoReady() ? 300 : 1500);
+    simCancel(sim.t); sim.t = simLater(simStep, demoReady() ? 300 : 1500);
     simChanged();
   };
   M.simStop = function () {
-    sim.set = []; clearTimeout(sim.t); sim.t = 0;
+    sim.set = []; simCancel(sim.t); sim.t = 0;
     if (eclTest && eclTest.place) { eclTest = null; placeOnGlobe(true); }
     simChanged();
   };
@@ -2615,6 +2663,7 @@
   function applySpin() {
     var motion = SM.app.settings.motion, base = motion === 'off' ? 0 : (motion === 'reduced' ? 0.6 : 2);
     SM.globe.spin = spinOn() ? base * spinSpeed() : 0;
+    pzSet(!spinOn());
   }
   function spinHTML() {
     var on = spinOn(), sp = spinSpeed(), tt = I.t();
