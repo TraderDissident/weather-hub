@@ -1915,7 +1915,7 @@
       cells += '<rect x="27" y="' + y + '" width="16" height="9" fill="url(#fy-hp)" stroke="#c9a24e" stroke-width=".5"/>';
       for (var i = 1; i < 4; i++) cells += '<line x1="' + (27 + i * 4) + '" y1="' + y + '" x2="' + (27 + i * 4) + '" y2="' + (y + 9) + '" stroke="#0f2246" stroke-width=".35"/>';
       cells += '<line x1="27" y1="' + (y + 4.5) + '" x2="43" y2="' + (y + 4.5) + '" stroke="#0f2246" stroke-width=".35"/>';
-      cells += '<rect class="gl" x="27" y="' + y + '" width="16" height="9" fill="#bfe2ff"/>';
+      cells += '<rect class="gl" x="27" y="' + y + '" width="16" height="9" fill="#bfe2ff" opacity="0"/>';
     });
     return '<svg viewBox="0 0 70 36" aria-hidden="true"><defs>' +
       '<linearGradient id="fy-hb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f8fa"/><stop offset=".45" stop-color="#c3c9d1"/><stop offset="1" stop-color="#6c747e"/></linearGradient>' +
@@ -2100,6 +2100,80 @@
   // Pour les essais : une éclipse de « sec » secondes de part et d'autre du maximum, commencée à la fraction f0 (-1 = début).
   M.eclipseTest = function (type, mag, sec, f0) { var W = (sec || 20) * 1000; eclTest = { T: Date.now() - (f0 === undefined ? -1 : f0) * W, W: W, type: type || 'T', mag: mag || 1.05 }; };
   M.nextEclipse = nextEclipse;
+
+  /* Images des réglages du ciel (Réglages › Globe › Agréments visuels, Matt 01/12) : chaque réglage montre l'élément
+     qu'il règle, à côté de son nom. Les objets volants reprennent leur dessin du ciel, avec des identifiants de
+     dégradés propres (aucun conflit avec un objet en vol). */
+  function dots(list, fill) {
+    return list.map(function (c) { return '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="' + (fill || '#fff') + '"/>'; }).join('');
+  }
+  var FX_ICONS = {
+    stars: function () {
+      return '<svg viewBox="0 0 34 22"><defs><radialGradient id="fx-sg"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>' +
+        '<circle cx="22" cy="6" r="4" fill="url(#fx-sg)"/>' + dots([[6, 7, 1.2], [14, 15, .9], [22, 6, 1.5], [28, 16, 1.1], [16, 4, .6], [9, 17, .7], [31, 8, .7], [3, 13, .6]], '#f4f7ff') + '</svg>';
+    },
+    twinkle: function () {
+      return '<svg viewBox="0 0 34 22"><defs><radialGradient id="fx-tg"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></radialGradient></defs>' +
+        '<circle cx="17" cy="11" r="8" fill="url(#fx-tg)"/><path d="M17 1.5L18.3 9.7L26.5 11L18.3 12.3L17 20.5L15.7 12.3L7.5 11L15.7 9.7Z" fill="#fff"/>' +
+        dots([[5, 5, .8], [29, 17, .9], [28, 4, .6]], '#dfe8ff') + '</svg>';
+    },
+    milkyway: function () {
+      return '<svg viewBox="0 0 34 22"><defs><radialGradient id="fx-mg"><stop offset="0" stop-color="#e8eeff" stop-opacity=".75"/><stop offset=".6" stop-color="#b9c8f0" stop-opacity=".25"/><stop offset="1" stop-color="#b9c8f0" stop-opacity="0"/></radialGradient></defs>' +
+        '<ellipse cx="17" cy="11" rx="18" ry="5.5" transform="rotate(-28 17 11)" fill="url(#fx-mg)"/>' +
+        dots([[10, 14, .5], [13, 11, .6], [17, 10, .5], [21, 8, .7], [24, 6, .5], [15, 13, .4], [20, 11, .4], [6, 5, .6], [29, 17, .6]], '#fff') + '</svg>';
+    },
+    constellations: function () {
+      var p = [[3, 16], [9, 13], [15, 14], [20, 10], [26, 11], [30, 4], [24, 3]];
+      return '<svg viewBox="0 0 34 22"><polyline points="' + p.map(function (q) { return q.join(','); }).join(' ') + ' 20,10" fill="none" stroke="#9fb4ff" stroke-width=".8" opacity=".85"/>' +
+        dots(p.map(function (q, i) { return [q[0], q[1], i === 3 ? 1.4 : 1.1]; }), '#fff') + '</svg>';
+    },
+    aurora: function () {
+      return '<svg viewBox="0 0 34 22"><defs><linearGradient id="fx-ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a7dff" stop-opacity="0"/><stop offset=".45" stop-color="#5dffa8" stop-opacity=".55"/><stop offset="1" stop-color="#5dffa8" stop-opacity="0"/></linearGradient></defs>' +
+        '<path d="M1 17C7 6 11 13 17 7S27 12 33 4V22H1Z" fill="url(#fx-ag)"/><path d="M1 17C7 6 11 13 17 7S27 12 33 4" fill="none" stroke="#b9ffd9" stroke-width="1.2"/>' +
+        '<path d="M2 20C8 12 12 17 18 12S27 15 32 10" fill="none" stroke="#7dffc0" stroke-width=".7" opacity=".6"/></svg>';
+    },
+    comet: function () {
+      return '<svg viewBox="0 0 34 22"><defs><linearGradient id="fx-cg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#96beff" stop-opacity="0"/><stop offset=".7" stop-color="#bed7ff" stop-opacity=".55"/><stop offset="1" stop-color="#fff"/></linearGradient>' +
+        '<radialGradient id="fx-ch"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#d6e6ff" stop-opacity=".6"/><stop offset="1" stop-color="#d6e6ff" stop-opacity="0"/></radialGradient></defs>' +
+        '<path d="M2 20L27 6.2L28.8 9Z" fill="url(#fx-cg)"/><circle cx="28" cy="7.5" r="4.5" fill="url(#fx-ch)"/><circle cx="28" cy="7.5" r="1.4" fill="#fff"/></svg>';
+    },
+    eclipse: function () {
+      return '<svg viewBox="0 0 34 22"><defs><radialGradient id="fx-eg"><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset=".62" stop-color="#e4ecff" stop-opacity=".55"/><stop offset="1" stop-color="#c8d7ff" stop-opacity="0"/></radialGradient></defs>' +
+        '<circle cx="17" cy="11" r="11" fill="url(#fx-eg)"/><circle cx="17" cy="11" r="5.6" fill="#05070c"/></svg>';
+    },
+    flyers: function () {
+      return '<svg viewBox="0 0 34 22"><path d="M2 18Q16 0 30 10" fill="none" stroke="#9fb4ff" stroke-width=".9" stroke-dasharray="2 2"/><circle cx="30" cy="10" r="1.8" fill="#fff"/>' +
+        dots([[8, 5, .6], [24, 18, .7], [15, 16, .5]], '#dfe8ff') + '</svg>';
+    },
+    meteor: function () {
+      return '<svg viewBox="0 0 34 22"><defs><linearGradient id="fx-mt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8dcff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>' +
+        '<path d="M3 3L28 17" stroke="url(#fx-mt)" stroke-width="1.4" stroke-linecap="round"/><circle cx="28" cy="17" r="1.2" fill="#fff"/>' + dots([[8, 16, .6], [26, 4, .7]], '#dfe8ff') + '</svg>';
+    },
+    fireball: function () {
+      return '<svg viewBox="0 0 34 22"><defs><linearGradient id="fx-ft" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff3214" stop-opacity="0"/><stop offset=".55" stop-color="#ff6e1e" stop-opacity=".6"/><stop offset="1" stop-color="#ffd78c"/></linearGradient>' +
+        '<radialGradient id="fx-fh"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff4c2"/><stop offset=".7" stop-color="#ffb04a"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient></defs>' +
+        '<path d="M1 9.6L25 9.2V12.8L1 12.4Z" fill="url(#fx-ft)" transform="rotate(-12 17 11)"/><circle cx="26" cy="8.6" r="6" fill="url(#fx-fh)"/>' +
+        '<circle cx="15" cy="12.6" r=".8" fill="#ffd08a"/><circle cx="9" cy="14" r=".6" fill="#ffd08a"/></svg>';
+    },
+    iss: function () { return ISS_SVG; },
+    trailPast: function () {
+      return '<svg viewBox="0 0 34 22"><defs><linearGradient id="fx-tp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfe0ff" stop-opacity="0"/><stop offset="1" stop-color="#cfe0ff"/></linearGradient></defs>' +
+        '<path d="M2 18Q14 2 28 9" fill="none" stroke="url(#fx-tp)" stroke-width="1.4" stroke-linecap="round"/><circle cx="29" cy="9.6" r="2" fill="#fff"/></svg>';
+    },
+    trailNext: function () {
+      return '<svg viewBox="0 0 34 22"><path d="M8 13Q20 3 32 12" fill="none" stroke="#cfe0ff" stroke-width="1.3" stroke-dasharray="2.2 2.4" opacity=".8"/><circle cx="7" cy="13.5" r="2" fill="#fff"/></svg>';
+    },
+    rocket: function () {
+      // Couchée, le nez à droite, flamme comprise.
+      return '<svg viewBox="0 0 130 30"><g transform="translate(118 5) rotate(90)">' +
+        svgRocket().replace('<svg ', '<svg x="0" y="0" width="20" height="80" ').replace(/fy-/g, 'fi-rocket-') +
+        svgFlame().replace('<svg ', '<svg x="0" y="77" width="20" height="30" ').replace(/fy-/g, 'fi-rocket-') + '</g></svg>';
+    }
+  };
+  M.fxIcon = function (id) {
+    if (FX_ICONS[id]) return FX_ICONS[id]();
+    return FLY[id] ? FLY[id].svg().replace(/fy-/g, 'fi-' + id + '-') : '';
+  };
 
   M.fxPrefs = function () {
     var on = {}, sp = {};

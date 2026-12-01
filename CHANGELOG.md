@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.56.1 · 01/12/2026 · Réglages · Image de chaque agrément du ciel
+
+- Réglages › Globe › Agréments visuels : chaque réglage montre l'élément qu'il règle à côté de son nom (étoiles, scintillement, Voie lactée, constellations, aurores, comètes, éclipses, objets volants, Station et ses trajets).
+
 ## 1.56.0 · 01/12/2026 · Globe · Agréments visuels : objets volants, éclipses, vitesses
 
 - Réglages › Globe › Agréments visuels : étoiles, scintillement (vitesse), Voie lactée, constellations, aurores, comètes (vitesse), éclipses de Soleil aux vraies dates (catalogue NASA), objets volants (étoile filante, ovni, Spoutnik, fusée Saturn V, télescope Hubble, Voyager, rentrée atmosphérique) avec fréquence commune, et pour chacun activation et vitesse ; un seul passage à la fois dans le ciel ; Station spatiale et ses trajets.

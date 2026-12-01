@@ -8,7 +8,10 @@
       return '<button data-v="' + U.esc(String(o[0])) + '"' + (String(o[0]) === String(value) ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
     }).join('') + '</div>';
   }
-  function field(label, html) { return '<div class="field"><label>' + U.esc(label) + '</label>' + html + '</div>'; }
+  function field(label, html, icon) {
+    return '<div class="field"><label>' + U.esc(label) + (icon ? '<span class="ficon" aria-hidden="true">' + icon + '</span>' : '') + '</label>' + html + '</div>';
+  }
+  function ic(id) { return SM.map && SM.map.fxIcon ? SM.map.fxIcon(id) : ''; }
 
   /* Champ d'heure de Travel Hub (TimePickerField) : un bouton avec une horloge, qui ouvre deux colonnes,
      heures puis minutes, avec « Maintenant ». Choisir l'heure garde les minutes ; choisir les minutes referme. */
@@ -50,10 +53,10 @@
     var tt = t();
     return '<div class="seg"><button ' + attr + '="1"' + (on ? ' class="on"' : '') + '>' + U.esc(tt.yes) + '</button><button ' + attr + '="0"' + (!on ? ' class="on"' : '') + '>' + U.esc(tt.no) + '</button></div>';
   }
-  function trailField(label, hint, attr, rattr, on, min) {
+  function trailField(label, hint, attr, rattr, on, min, icon) {
     var tt = t();
     return field(label, yesNo(attr, on) + (on ? '<input type="range" class="vrange" ' + rattr + '="1" min="5" max="92" step="1" value="' + min + '">' +
-      '<div class="vends"><span>5 min</span><b>' + min + ' min</b><span>92 min</span></div>' : '') + '<p class="about">' + U.esc(hint) + '</p>');
+      '<div class="vends"><span>5 min</span><b>' + min + ' min</b><span>92 min</span></div>' : '') + '<p class="about">' + U.esc(hint) + '</p>', icon);
   }
   // Agréments visuels : Oui / Non, puis la vitesse quand c'est allumé.
   function onOff(id, on) {
@@ -67,7 +70,7 @@
   }
   function fxField(label, id, fp, speed, hint) {
     var on = fp.on[id] !== false;
-    return field(label, onOff(id, on) + (on && speed ? speedRange(id, fp.speed[id]) : '') + (hint ? '<p class="about">' + U.esc(hint) + '</p>' : ''));
+    return field(label, onOff(id, on) + (on && speed ? speedRange(id, fp.speed[id]) : '') + (hint ? '<p class="about">' + U.esc(hint) + '</p>' : ''), ic(id));
   }
   function eclipseText(e) {
     var tt = t(), d = new Date(e.T), m = tt.months[d.getMonth()];
@@ -121,30 +124,30 @@
       '<h3 class="ssub">' + U.esc(tt.grpExtras) + '</h3>' +
       field(tt.starMotion, '<div class="seg">' + [['fixed', tt.smFixed], ['vslow', tt.smVslow], ['slow', tt.smSlow], ['normal', tt.smNormal]].map(function (o) {
         return '<button data-smot="' + o[0] + '"' + (kp.motion === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
-      }).join('') + '</div><p class="about">' + U.esc(tt.starMotionHint) + '</p>') +
+      }).join('') + '</div><p class="about">' + U.esc(tt.starMotionHint) + '</p>', ic('stars')) +
       fxField(tt.twinkle, 'twinkle', fp, true, tt.twinkleHint) +
       field(tt.milkyWay, yesNo('data-mway', M.milkyWayOn ? M.milkyWayOn() : true) +
         (M.milkyWayOn && M.milkyWayOn() ? '<input type="range" class="vrange" data-mwop="1" min="0.2" max="2" step="0.1" value="' + kp.mwA + '">' +
-          '<div class="vends"><span>' + U.esc(tt.fainter) + '</span><span>' + U.esc(tt.brighter) + '</span></div>' : '')) +
-      field(tt.constLines, yesNo('data-clines', M.constLinesOn ? M.constLinesOn() : false) + '<p class="about">' + U.esc(tt.constLinesHint) + '</p>') +
-      field(tt.aurora, yesNo('data-aur', M.auroraOn ? M.auroraOn() : true) + '<p class="about">' + U.esc(tt.auroraHint) + '</p>') +
+          '<div class="vends"><span>' + U.esc(tt.fainter) + '</span><span>' + U.esc(tt.brighter) + '</span></div>' : ''), ic('milkyway')) +
+      field(tt.constLines, yesNo('data-clines', M.constLinesOn ? M.constLinesOn() : false) + '<p class="about">' + U.esc(tt.constLinesHint) + '</p>', ic('constellations')) +
+      field(tt.aurora, yesNo('data-aur', M.auroraOn ? M.auroraOn() : true) + '<p class="about">' + U.esc(tt.auroraHint) + '</p>', ic('aurora')) +
       field(tt.comets, '<div class="seg">' + [['off', tt.cometsOff], ['rare', tt.cometsRare], ['normal', tt.cometsNormal], ['often', tt.cometsOften]].map(function (o) {
         return '<button data-comets="' + o[0] + '"' + (cf === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
-      }).join('') + '</div>' + (cf !== 'off' ? speedRange('comet', fp.speed.comet) : '') + '<p class="about">' + U.esc(tt.cometsHint) + '</p>') +
-      field(tt.eclipse, onOff('eclipse', fp.on.eclipse) + '<p class="about">' + U.esc(tt.eclipseHint) + (M.nextEclipse && M.nextEclipse() ? ' ' + U.esc(eclipseText(M.nextEclipse())) : '') + '</p>') +
+      }).join('') + '</div>' + (cf !== 'off' ? speedRange('comet', fp.speed.comet) : '') + '<p class="about">' + U.esc(tt.cometsHint) + '</p>', ic('comet')) +
+      field(tt.eclipse, onOff('eclipse', fp.on.eclipse) + '<p class="about">' + U.esc(tt.eclipseHint) + (M.nextEclipse && M.nextEclipse() ? ' ' + U.esc(eclipseText(M.nextEclipse())) : '') + '</p>', ic('eclipse')) +
       field(tt.flyers, '<div class="seg">' + [['off', tt.flyOff], ['rare', tt.flyRare], ['normal', tt.flyNormal], ['often', tt.flyOften]].map(function (o) {
         return '<button data-flyf="' + o[0] + '"' + (fp.freq === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
-      }).join('') + '</div><p class="about">' + U.esc(tt.flyersHint) + '</p>') +
+      }).join('') + '</div><p class="about">' + U.esc(tt.flyersHint) + '</p>', ic('flyers')) +
       (fp.freq !== 'off' ? fp.ids.map(function (id) { return fxField(tt['fly_' + id], id, fp, true, tt['fly_' + id + 'Hint']); }).join('') : '') +
       field(tt.iss, yesNo('data-iss', M.issOn ? M.issOn() : true) + '<p class="about">' + U.esc(tt.issHint) + '</p>' +
         (M.issOn && M.issOn() ? '<div class="seg">' + [['dot', tt.issDot], ['icon', tt.issIcon]].map(function (o) {
           return '<button data-isst="' + o[0] + '"' + (kp.issStyle === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
         }).join('') + '<button data-issl="' + (kp.issLabel ? '0' : '1') + '"' + (kp.issLabel ? ' class="on"' : '') + '>' + U.esc(tt.issLabel) + '</button></div>' +
         '<input type="range" class="vrange" data-issz="1" min="0.5" max="3" step="0.1" value="' + kp.issSize + '">' +
-        '<div class="vends"><span>' + U.esc(tt.sizeSmaller) + '</span><span>' + U.esc(tt.sizeBigger) + '</span></div>' : '')) +
+        '<div class="vends"><span>' + U.esc(tt.sizeSmaller) + '</span><span>' + U.esc(tt.sizeBigger) + '</span></div>' : ''), ic('iss')) +
       // Traces de l'orbite (Matt, 01/12) : passé et à venir, chacun activable, de 5 à 92 minutes (un tour complet).
-      (M.issOn && M.issOn() ? trailField(tt.issTrail, tt.issTrailHint, 'data-isstr', 'data-isspm', kp.issTrail, kp.issTrailMin) +
-        trailField(tt.issNext, tt.issNextHint, 'data-issnx', 'data-issfm', kp.issNext, kp.issNextMin) : '');
+      (M.issOn && M.issOn() ? trailField(tt.issTrail, tt.issTrailHint, 'data-isstr', 'data-isspm', kp.issTrail, kp.issTrailMin, ic('trailPast')) +
+        trailField(tt.issNext, tt.issNextHint, 'data-issnx', 'data-issfm', kp.issNext, kp.issNextMin, ic('trailNext')) : '');
     // ----- Application
     if (stab === 'app') html +=
       field(tt.comfort, '<p class="about">' + U.esc(tt.calibrationHint) + '</p>' +
