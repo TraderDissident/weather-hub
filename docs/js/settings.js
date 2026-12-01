@@ -125,13 +125,7 @@
       field(tt.seconds, seg('seconds', [[true, tt.yes], [false, tt.no]], s.seconds)) +
       field(tt.motion, seg('motion', [['auto', tt.auto], ['reduced', tt.reduced], ['off', tt.motionOff]], s.motion)) +
       field(tt.carousel, seg('carousel', [[0, tt.off], [30, tt.every(30)], [60, tt.every(60)], [300, tt.every(300)]], s.carousel));
-    /* ----- Économiseur d'écran (rubrique de Général) : la place pour l'heure de macOS vaut pour la carte et le globe,
-       et seulement dans l'économiseur ; l'aperçu permet de la voir sans lancer l'économiseur. */
-    if (stab === 'general') html += '<h3 class="ssub">' + U.esc(tt.grpSaver) + '</h3>' +
-      field(tt.osClock, yesNo('data-osc', M.osClockOn ? M.osClockOn() : false) + '<p class="about">' + U.esc(tt.osClockHint) + '</p>') +
-      field(tt.saverPreview, yesNo('data-savprev', M.saverPreview ? M.saverPreview() : false) + '<p class="about">' + U.esc(tt.saverPreviewHint) + '</p>') +
-      field(tt.mdlTitle, modelsHTML());
-    // ----- Nuit
+    // ----- Nuit (avant l'économiseur, Matt 01/12 : l'économiseur et ses réglages restent en bas de Général)
     if (stab === 'general') html += '<h3 class="ssub">' + U.esc(tt.grpNight) + '</h3>' + field(tt.veil, seg('veil', [['off', tt.off], ['auto', tt.auto], ['hours', tt.hours]], s.veil));
     if (stab === 'general' && s.veil === 'hours') {
       html += '<div class="twocol">' + field(tt.from, timeField('veilFrom', s.veilFrom)) + field(tt.to, timeField('veilTo', s.veilTo)) + '</div>';
@@ -139,6 +133,12 @@
     // Opacité du voile noir posé sur l'écran la nuit : à gauche l'écran reste plus clair, à droite il s'assombrit.
     if (stab === 'general' && s.veil !== 'off') html += field(tt.level, '<input type="range" class="vrange" data-key="veilLevel" min="0.2" max="0.85" step="0.05" value="' + s.veilLevel + '">' +
       '<div class="vends"><span>' + U.esc(tt.lighter) + '</span><span>' + U.esc(tt.darker) + '</span></div>');
+    /* ----- Économiseur d'écran (rubrique de Général) : la place pour l'heure de macOS vaut pour la carte et le globe,
+       et seulement dans l'économiseur ; l'aperçu permet de la voir sans lancer l'économiseur. */
+    if (stab === 'general') html += '<h3 class="ssub">' + U.esc(tt.grpSaver) + '</h3>' +
+      field(tt.osClock, yesNo('data-osc', M.osClockOn ? M.osClockOn() : false) + '<p class="about">' + U.esc(tt.osClockHint) + '</p>') +
+      field(tt.saverPreview, yesNo('data-savprev', M.saverPreview ? M.saverPreview() : false) + '<p class="about">' + U.esc(tt.saverPreviewHint) + '</p>') +
+      field(tt.mdlTitle, modelsHTML());
     // ----- Points des villes, sur la carte et le globe. Taille propre à cet appareil (voir dotSize() dans map.js).
     var dk = M.dotScale ? M.dotScale() : 1;
     // Pas de phrase d'aide en tête (Matt, 30/11) : le premier réglage commence à la même hauteur que dans les autres onglets.

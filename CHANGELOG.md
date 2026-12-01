@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.60.1 · 01/12/2026 · Réglages : Nuit avant l'économiseur
+
+- Dans Réglages › Général, la rubrique Nuit passe au-dessus de l'Économiseur d'écran, qui reste en bas avec ses réglages et ses modèles.
+
 ## 1.60.0 · 01/12/2026 · Taille des étiquettes, carte et globe
 
 - Réglages › Carte et globe › Étiquettes : une taille pour les étiquettes de la carte, une pour celles du globe, de ×0,6 à ×2. Toute l'étiquette suit d'un bloc (icône, température, nom, heure, marges) ; sur la carte, le placement automatique est refait à la nouvelle taille ; sur le globe, l'écart à son point suit aussi. Propre à l'appareil comme la taille des points (hors sauvegarde, mais dans les modèles d'économiseur).
