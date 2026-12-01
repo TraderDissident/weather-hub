@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.59.5 · 01/12/2026 · Halo du Soleil lissé
+
+- La lueur autour du Soleil, et la couronne d'une éclipse, s'estompent maintenant de façon continue : avec quatre repères seulement, la pente du dégradé cassait à 32 % puis à 58 % du rayon, et l'œil y voyait deux zones.
+
 ## 1.59.4 · 01/12/2026 · Éclipse ralentie au maximum
 
 - La Lune ralentit en approchant du centre du Soleil (15 % de sa vitesse au maximum, la couronne reste allumée 2,3 s dans la démonstration), puis accélère en s'éloignant pour rattraper son retard : à la sortie, sa position et sa vitesse sont exactement les vraies.
