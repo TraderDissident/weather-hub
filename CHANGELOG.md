@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.54.0 · 01/12/2026 · Globe · Trace de l'orbite de l'ISS
+
+- Réglages › Globe › Station spatiale › Trace de l’orbite : les 15 dernières minutes du trajet de la Station, en traits fins qui s’estompent et se cachent derrière la Terre ; activée par défaut, désactivable.
+
 ## 1.53.1 · 01/12/2026 · Réglages · Barre d'onglets sans filet
 
 - Sur l'iPad, en faisant défiler un onglet des Réglages, un bouton blanc dépassait d'un pixel au-dessus de la barre d'onglets ; l'interstice est bouché.

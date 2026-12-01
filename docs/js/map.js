@@ -734,11 +734,64 @@
     }).then(function (d) {
       if (typeof d.latitude !== 'number') return;
       iss.a = iss.b; iss.b = { lat: d.latitude, lon: d.longitude, alt: d.altitude || 420, t: (d.timestamp || Date.now() / 1000) * 1000 };
+      trailAdd(iss.b);
     }).catch(function (e) { SM.diag.warn('iss: ' + e.message); iss.at = Date.now() + 25000; })
       .then(function () { iss.busy = false; });
   }
+  /* Trace de l'orbite (Réglages › Globe › Station spatiale › Trace, Matt 01/12) : les 15 dernières minutes du trajet,
+     en traits fins qui s'estompent vers l'arrière, cachés là où la trace passe derrière la Terre. À l'ouverture, les
+     positions passées sont demandées d'un coup (10 instants sur 15 minutes) ; ensuite, une position toutes les 30 s. */
+  var trail = { pts: [], asked: false, svg: null, segs: [] }, TRAIL_MS = 15 * 60000, TRAIL_N = 40;
+  function issTrail() { return spinPref('sm.issTrail', '1') === '1'; }
+  function trailAdd(p) {
+    var last = trail.pts[trail.pts.length - 1];
+    if (last && p.t - last.t < 30000) return;
+    trail.pts.push({ lat: p.lat, lon: p.lon, alt: p.alt, t: p.t });
+    while (trail.pts.length && trail.pts[0].t < p.t - TRAIL_MS) trail.pts.shift();
+  }
+  function trailHistory() {
+    if (trail.asked || !navigator.onLine) return;
+    trail.asked = true;
+    var now = Math.floor(Date.now() / 1000), ts = [];
+    for (var k = 10; k >= 1; k--) ts.push(now - k * 90);
+    fetch('https://api.wheretheiss.at/v1/satellites/25544/positions?timestamps=' + ts.join(','), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (rows) {
+      var old = (rows || []).filter(function (d) { return typeof d.latitude === 'number'; }).map(function (d) {
+        return { lat: d.latitude, lon: d.longitude, alt: d.altitude || 420, t: d.timestamp * 1000 };
+      });
+      var first = trail.pts.length ? trail.pts[0].t : Infinity;
+      trail.pts = old.filter(function (p) { return p.t < first; }).concat(trail.pts);
+    }).catch(function (e) { SM.diag.warn('iss trail: ' + e.message); trail.asked = false; });
+  }
+  function trailDraw(cx, cy, head, hiddenHead) {
+    var on = issTrail() && trail.pts.length;
+    if (!on) { if (trail.svg) trail.svg.style.display = 'none'; return; }
+    if (!trail.svg || trail.svg.parentNode !== st.box) {
+      trail.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      trail.svg.setAttribute('class', 'gisstrail');
+      trail.segs = [];
+      for (var i = 0; i < TRAIL_N; i++) { var l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); trail.svg.appendChild(l); trail.segs.push(l); }
+      st.box.insertBefore(trail.svg, iss.el && iss.el.parentNode === st.box ? iss.el : null);
+    }
+    trail.svg.style.display = '';
+    var R = SM.globe.radius(), pts = trail.pts.concat([head]), xy = pts.map(function (p) {
+      var q = SM.globe.project(p.lat, p.lon), k = 1 + (p.alt || 420) / 6371, x = q.x * k, y = q.y * k;
+      return { x: cx + x, y: cy + y, hid: q.z < 0 && Math.sqrt(x * x + y * y) < R };
+    });
+    var n = xy.length - 1;
+    for (var j = 0; j < TRAIL_N; j++) {
+      var seg = trail.segs[j], a = xy[n - j - 1], b = xy[n - j];
+      if (!a || a.hid || b.hid) { if (seg.getAttribute('opacity') !== '0') seg.setAttribute('opacity', '0'); continue; }
+      seg.setAttribute('x1', a.x.toFixed(1)); seg.setAttribute('y1', a.y.toFixed(1));
+      seg.setAttribute('x2', b.x.toFixed(1)); seg.setAttribute('y2', b.y.toFixed(1));
+      seg.setAttribute('opacity', (0.75 * (1 - j / Math.max(n, 1))).toFixed(2));
+    }
+  }
   function issPlace(cx, cy) {
-    if (!issOn()) { if (iss.el) iss.el.style.display = 'none'; return; }
+    if (!issOn()) { if (iss.el) iss.el.style.display = 'none'; if (trail.svg) trail.svg.style.display = 'none'; return; }
+    if (issTrail()) trailHistory();
     issFetch();
     if (!iss.b) return;
     if (!iss.el || iss.el.parentNode !== st.box) {
@@ -765,6 +818,7 @@
     var disp = hidden ? 'none' : '';
     if (iss.el.style.display !== disp) iss.el.style.display = disp;
     if (!hidden) iss.el.style.webkitTransform = iss.el.style.transform = 'translate3d(' + (cx + x).toFixed(1) + 'px,' + (cy + y).toFixed(1) + 'px,0)';
+    trailDraw(cx, cy, p, hidden);
   }
 
   /* Ciel réel (starsky.js) : un canevas WebGL entre le cache du globe et le globe. Les étoiles passent devant le soleil
@@ -1675,7 +1729,7 @@
   M.milkyWayOn = milkyWay;
   M.auroraOn = function () { return auroraOn(); };
   M.issOn = function () { return issOn(); };
-  M.skyPrefs = function () { return { motion: starMotion(), mwA: mwOpacity(), issStyle: issStyle(), issSize: issSize(), issLabel: issLabel() }; };
+  M.skyPrefs = function () { return { motion: starMotion(), mwA: mwOpacity(), issStyle: issStyle(), issSize: issSize(), issLabel: issLabel(), issTrail: issTrail() }; };
   M.setSkyValue = function (key, v) {
     try { localStorage.setItem(key, String(v)); } catch (e) { /* rien */ }
     if (st.root && st.view === 'globe') placeOnGlobe(true);

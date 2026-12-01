@@ -104,7 +104,8 @@
       field(tt.iss, yesNo('data-iss', M.issOn ? M.issOn() : true) + '<p class="about">' + U.esc(tt.issHint) + '</p>' +
         (M.issOn && M.issOn() ? '<div class="seg">' + [['dot', tt.issDot], ['icon', tt.issIcon]].map(function (o) {
           return '<button data-isst="' + o[0] + '"' + (kp.issStyle === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
-        }).join('') + '<button data-issl="' + (kp.issLabel ? '0' : '1') + '"' + (kp.issLabel ? ' class="on"' : '') + '>' + U.esc(tt.issLabel) + '</button></div>' +
+        }).join('') + '<button data-issl="' + (kp.issLabel ? '0' : '1') + '"' + (kp.issLabel ? ' class="on"' : '') + '>' + U.esc(tt.issLabel) + '</button>' +
+        '<button data-isstr="' + (kp.issTrail ? '0' : '1') + '"' + (kp.issTrail ? ' class="on"' : '') + '>' + U.esc(tt.issTrail) + '</button></div>' +
         '<input type="range" class="vrange" data-issz="1" min="0.5" max="3" step="0.1" value="' + kp.issSize + '">' +
         '<div class="vends"><span>' + U.esc(tt.sizeSmaller) + '</span><span>' + U.esc(tt.sizeBigger) + '</span></div>' : ''));
     // ----- Application
@@ -143,7 +144,7 @@
         body.scrollTop = 0;
         return;
       }
-      var tp = e.target.closest('[data-tour], [data-osc], [data-savprev], [data-comets], [data-smot], [data-mway], [data-clines], [data-aur], [data-iss], [data-isst], [data-issl]');
+      var tp = e.target.closest('[data-tour], [data-osc], [data-savprev], [data-comets], [data-smot], [data-mway], [data-clines], [data-aur], [data-iss], [data-isst], [data-issl], [data-isstr]');
       if (tp && SM.map) {
         // La feuille est redessinée à la même hauteur de défilement.
         var top = body.scrollTop;
@@ -151,6 +152,7 @@
         else if (tp.hasAttribute('data-tour')) SM.map.setTour(tp.getAttribute('data-tour') === '1');
         else if (tp.hasAttribute('data-smot')) SM.map.setSkyValue('sm.starMotion', tp.getAttribute('data-smot'));
         else if (tp.hasAttribute('data-isst')) SM.map.setSkyValue('sm.issStyle', tp.getAttribute('data-isst'));
+        else if (tp.hasAttribute('data-isstr')) SM.map.setSkyValue('sm.issTrail', tp.getAttribute('data-isstr') === '1' ? '1' : '0');
         else if (tp.hasAttribute('data-issl')) SM.map.setSkyValue('sm.issLabel', tp.getAttribute('data-issl') === '1' ? '1' : '0');
         else if (tp.hasAttribute('data-aur')) SM.map.setSkyPref('sm.aurora', tp.getAttribute('data-aur') === '1');
         else if (tp.hasAttribute('data-iss')) SM.map.setSkyPref('sm.iss', tp.getAttribute('data-iss') === '1');
