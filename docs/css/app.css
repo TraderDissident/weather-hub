@@ -398,6 +398,7 @@ svg.wx.big { width: 5.6rem; height: 5.6rem; }
 .cchips { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: .5rem -.2rem 0; }
 .cchips button { margin: .2rem; padding: .35rem .7rem; border: 0; border-radius: 1rem; font: inherit; font-size: .82rem; color: rgba(255, 255, 255, .8); background: rgba(255, 255, 255, .08); }
 .cchips button.on { color: #0d1424; background: #fff; }
+.cchips button.call { color: #fff; background: rgba(120, 150, 220, .28); font-weight: 600; }
 .stabs + .field > label { margin-top: 1rem; }
 /* Phrase d'aide juste sous une barre d'onglets : même écart que le premier réglage (Matt, 30/11 : texte collé au filet). */
 .tabs + .about, .tabs + .hint { margin-top: 1rem; }

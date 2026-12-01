@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.57.2 · 01/12/2026 · Constellations · Permanent ou Aléatoire
+
+- Constellations : deux modes d'affichage, Permanent (toute la liste choisie) ou Aléatoire (8 tirées dans la liste choisie, renouvelées de 5 min à 24 h) ; une seule liste à choisir, avec Toutes et Aucune en tête.
+
 ## 1.57.1 · 01/12/2026 · Réglages · Onglets immobiles, soulignement sous le mot
 
 - Réglages : la barre d'onglets ne bouge plus quand on change d'onglet (elle garde sa position et ne défile que si l'onglet choisi dépasse du bord) ; le trait de l'onglet actif est exactement sous le mot.

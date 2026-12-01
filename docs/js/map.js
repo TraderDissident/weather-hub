@@ -2290,45 +2290,49 @@
     return { style: hstStyle(), size: hstSize(), label: hstLabel(), trail: hstTrail(), trailMin: hstMin('sm.hstTrailMin', 15), next: hstNext(), nextMin: hstMin('sm.hstNextMin', 30) };
   };
 
-  /* Choix des constellations (Réglages › Agréments visuels › Constellations, Matt 01/12) : toutes, aucune, au hasard
-     (8 tirées au sort, renouvelées toutes les 5 min à 24 h), ou à la carte en touchant leurs noms. */
+  /* Constellations (Réglages › Agréments visuels › Constellations, Matt 01/12) : une liste choisie (toutes par défaut),
+     et deux façons de l'afficher : Permanent (toute la liste) ou Aléatoire (8 tirées dans la liste, renouvelées toutes
+     les 5 min à 24 h). */
   var CONST_EVERY = [5, 10, 15, 30, 60, 120, 240, 480, 720, 1440], CONST_N = 8, cst = { key: null, at: 0 };
-  function constMode() { var v = spinPref('sm.constMode', 'all'); return /^(all|none|random|custom)$/.test(v) ? v : 'all'; }
+  function constMode() { return spinPref('sm.constMode', 'fixed') === 'random' ? 'random' : 'fixed'; }
   function constEvery() { var v = parseInt(spinPref('sm.constEvery', '3'), 10); return v >= 0 && v < CONST_EVERY.length ? v : 3; }
   function constIds() {
     var seen = {}, out = [];
     (SM.SKYDATA ? SM.SKYDATA.lineIds : []).forEach(function (k) { if (!seen[k]) { seen[k] = true; out.push(k); } });
     return out;
   }
+  function constChosen() {
+    var all = constIds(), v = spinPref('sm.constPick', null);
+    return v === null ? all : v.split(',').filter(function (k) { return all.indexOf(k) >= 0; });
+  }
   function constRandom(force) {
-    var r = null;
+    var pool = constChosen(), pk = pool.join(','), r = null;
     try { r = JSON.parse(localStorage.getItem('sm.constRnd') || 'null'); } catch (e) { /* rien */ }
-    if (force || !r || !r.ids || Date.now() - r.at > CONST_EVERY[constEvery()] * 60000) {
-      var all = constIds(), ids = [];
-      while (ids.length < Math.min(CONST_N, all.length)) { var k = all[Math.floor(Math.random() * all.length)]; if (ids.indexOf(k) < 0) ids.push(k); }
-      r = { at: Date.now(), ids: ids };
+    if (force || !r || !r.ids || r.pool !== pk || Date.now() - r.at > CONST_EVERY[constEvery()] * 60000) {
+      var ids = pool.slice();
+      while (ids.length > CONST_N) ids.splice(Math.floor(Math.random() * ids.length), 1);
+      r = { at: Date.now(), ids: ids, pool: pk };
       try { localStorage.setItem('sm.constRnd', JSON.stringify(r)); } catch (e) { /* rien */ }
     }
     return r.ids;
   }
-  function constSelection() {
-    var m = constMode(), all = constIds();
-    if (m === 'all') return all;
-    if (m === 'none') return [];
-    if (m === 'random') return constRandom(false);
-    return spinPref('sm.constSel', '').split(',').filter(function (k) { return all.indexOf(k) >= 0; });
-  }
-  // Appelé par skyDraw : au plus une fois par seconde, et seulement si le choix a changé.
+  function constSelection() { return constMode() === 'random' ? constRandom(false) : constChosen(); }
+  // Appelé par skyDraw : au plus une fois par seconde, et seulement si l'affichage a changé.
   function constApply(force) {
     if (!SM.starsky || !SM.starsky.setConstellations || (!force && Date.now() - cst.at < 1000)) return;
     cst.at = Date.now();
     var sel = constSelection(), key = sel.join(',');
     if (force || cst.key !== key) { cst.key = key; SM.starsky.setConstellations(sel); }
   }
+  function constSave(list) {
+    try { localStorage.setItem('sm.constPick', list.join(',')); } catch (e) { /* rien */ }
+    constApply(true);
+    if (st.root && st.view === 'globe') placeOnGlobe(true);
+  }
   M.constPrefs = function () {
     var N = SM.starsky && SM.starsky.NAMES || {}, fr = SM.i18n.lang === 'fr';
     var ids = constIds().sort(function (a, b) { var x = N[a] ? N[a][fr ? 0 : 1] : a, y = N[b] ? N[b][fr ? 0 : 1] : b; return x.localeCompare(y, fr ? 'fr' : 'en'); });
-    return { mode: constMode(), every: constEvery(), everyMin: CONST_EVERY[constEvery()], sel: constSelection(), ids: ids,
+    return { mode: constMode(), every: constEvery(), everyMin: CONST_EVERY[constEvery()], chosen: constChosen(), ids: ids,
       names: ids.map(function (k) { return N[k] ? N[k][fr ? 0 : 1] : k; }) };
   };
   M.setConstMode = function (m) {
@@ -2337,18 +2341,16 @@
     constApply(true);
     if (st.root && st.view === 'globe') placeOnGlobe(true);
   };
+  M.setConstAll = function (on) { constSave(on ? constIds() : []); };
   M.toggleConst = function (id) {
-    var sel = constSelection(), i = sel.indexOf(id);
+    var sel = constChosen(), i = sel.indexOf(id);
     if (i >= 0) sel.splice(i, 1); else sel.push(id);
-    try { localStorage.setItem('sm.constSel', sel.join(',')); localStorage.setItem('sm.constMode', 'custom'); } catch (e) { /* rien */ }
-    constApply(true);
-    if (st.root && st.view === 'globe') placeOnGlobe(true);
+    constSave(sel);
   };
   M.setConstEvery = function (i) {
     try { localStorage.setItem('sm.constEvery', String(i)); } catch (e) { /* rien */ }
     constApply(true);
   };
-
   M.fxPrefs = function () {
     var on = {}, sp = {};
     ['twinkle', 'eclipse', 'hubbleReal'].concat(METEOR_IDS, FLY_IDS).forEach(function (k) { on[k] = onPref(k, true); });

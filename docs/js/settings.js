@@ -77,18 +77,19 @@
     var day = SM.i18n.lang === 'fr' ? d.getDate() + ' ' + m + ' ' + d.getFullYear() : m + ' ' + d.getDate() + ', ' + d.getFullYear();
     return tt.eclNext + ' ' + day + ', ' + tt['ecl' + e.type] + '.';
   }
-  /* Choix des constellations : filtres rapides, minuterie du tirage au hasard, puis la liste à la carte (repliée). */
+  /* Constellations : Permanent ou Aléatoire (minuterie), puis la liste choisie, repliée, avec Toutes / Aucune. */
   var constOpen = false;
   function constHTML(c) {
-    var tt = t(), h = '<div class="seg">' + [['all', tt.constAll], ['none', tt.constNone], ['random', tt.constRandom]].map(function (o) {
+    var tt = t(), h = '<div class="seg">' + [['fixed', tt.constFixed], ['random', tt.constRandom]].map(function (o) {
       return '<button data-cmode="' + o[0] + '"' + (c.mode === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
     }).join('') + '</div>';
     if (c.mode === 'random') h += '<input type="range" class="vrange" data-cevery="1" min="0" max="9" step="1" value="' + c.every + '">' +
       '<div class="vends"><span>5 min</span><b>' + U.esc(everyText(c.everyMin)) + '</b><span>24 h</span></div><p class="about">' + U.esc(tt.constRandomHint) + '</p>';
-    h += '<button class="btn cpick" data-cpick="1">' + U.esc(tt.constPick) + ' · ' + c.sel.length + ' ' + U.esc(tt.of) + ' ' + c.ids.length + (constOpen ? ' ▴' : ' ▾') + '</button>';
-    if (constOpen) h += '<div class="cchips">' + c.ids.map(function (k, i) {
-      return '<button data-cst="' + k + '"' + (c.sel.indexOf(k) >= 0 ? ' class="on"' : '') + '>' + U.esc(c.names[i]) + '</button>';
-    }).join('') + '</div>';
+    h += '<button class="btn cpick" data-cpick="1">' + U.esc(tt.constPick) + ' · ' + c.chosen.length + ' ' + U.esc(tt.of) + ' ' + c.ids.length + (constOpen ? ' ▴' : ' ▾') + '</button>';
+    if (constOpen) h += '<div class="cchips"><button class="call" data-call="1">' + U.esc(tt.constAll) + '</button><button class="call" data-call="0">' + U.esc(tt.constNone) + '</button>' +
+      c.ids.map(function (k, i) {
+        return '<button data-cst="' + k + '"' + (c.chosen.indexOf(k) >= 0 ? ' class="on"' : '') + '>' + U.esc(c.names[i]) + '</button>';
+      }).join('') + '</div>';
     return h;
   }
   function everyText(m) { return m < 60 ? m + ' min' : (m / 60) + ' h'; }
@@ -234,7 +235,7 @@
         body.scrollTop = 0;
         return;
       }
-      var tp = e.target.closest('[data-tour], [data-osc], [data-savprev], [data-comets], [data-smot], [data-mway], [data-clines], [data-aur], [data-iss], [data-isst], [data-issl], [data-isstr], [data-issnx], [data-fx], [data-flyf], [data-hsts], [data-hstl], [data-hsttr], [data-hstnx], [data-cmode], [data-cst], [data-cpick]');
+      var tp = e.target.closest('[data-tour], [data-osc], [data-savprev], [data-comets], [data-smot], [data-mway], [data-clines], [data-aur], [data-iss], [data-isst], [data-issl], [data-isstr], [data-issnx], [data-fx], [data-flyf], [data-hsts], [data-hstl], [data-hsttr], [data-hstnx], [data-cmode], [data-cst], [data-cpick], [data-call]');
       if (tp && SM.map) {
         // La feuille est redessinée à la même hauteur de défilement.
         var top = body.scrollTop;
@@ -244,6 +245,7 @@
         else if (tp.hasAttribute('data-cmode')) SM.map.setConstMode(tp.getAttribute('data-cmode'));
         else if (tp.hasAttribute('data-cst')) SM.map.toggleConst(tp.getAttribute('data-cst'));
         else if (tp.hasAttribute('data-cpick')) constOpen = !constOpen;
+        else if (tp.hasAttribute('data-call')) SM.map.setConstAll(tp.getAttribute('data-call') === '1');
         else if (tp.hasAttribute('data-hsts')) SM.map.setSkyValue('sm.hstStyle', tp.getAttribute('data-hsts'));
         else if (tp.hasAttribute('data-hstl')) SM.map.setSkyValue('sm.hstLabel', tp.getAttribute('data-hstl') === '1' ? '1' : '0');
         else if (tp.hasAttribute('data-hsttr')) SM.map.setSkyValue('sm.hstTrail', tp.getAttribute('data-hsttr') === '1' ? '1' : '0');
