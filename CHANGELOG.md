@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.61.3 · 02/12/2026 · Carte injoignable : repli provisoire
+
+- Si le code de la carte et du globe ne se charge pas (réseau pas encore prêt au réveil ou au démarrage de l'économiseur), la vue d'un lieu n'est plus qu'un repli provisoire : elle n'est plus enregistrée comme choix, la carte est retentée toutes les 20 s et revient d'elle-même. Avant, l'app restait pour de bon sur une ville (économiseur sur Dublin au lieu du globe du modèle).
+
 ## 1.61.2 · 01/12/2026 · Noms des constellations : vraiment au passage
 
 - Au passage, un nom déjà montré ne revient qu'une minute après (sauf pour une constellation qui vient d'apparaître). Avec une seule constellation tracée, son nom revenait toutes les quelques secondes et semblait affiché en permanence.

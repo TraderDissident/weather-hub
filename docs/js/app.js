@@ -146,7 +146,7 @@
   }
 
   /* La carte du monde (contours, frontières, globe : 155 Ko de code) ne se charge qu'à sa première ouverture. */
-  var mapLoading = null;
+  var mapLoading = null, mapRetry = false;   // mapRetry : repli sur un lieu en attendant que la carte se charge
   function loadMapCode() {
     if (SM.map) return Promise.resolve();
     if (mapLoading) return mapLoading;
@@ -179,7 +179,18 @@
       [].slice.call(el.pages.children).forEach(release);
       el.pages.innerHTML = '';
       loadMapCode().then(function () { if (A.mode === 'map') { renderMap(); loadAll(); } }, function () {
-        if (A.mode === 'map') { A.mode = 'place'; SM.store.saveMode('place'); render(0); scene(true); A.toast(I.t().offline); }
+        /* Code de la carte injoignable (réseau pas encore prêt : réveil, économiseur qui démarre). Avant, l'app passait
+           pour de bon sur la vue d'un lieu et l'enregistrait : l'économiseur restait sur une ville (Matt, 02/12, Dublin
+           au lieu du globe de son modèle). Désormais la ville n'est qu'un repli, jamais enregistré, et la carte est
+           retentée toutes les 20 s ; elle revient d'elle-même si personne n'a changé de vue entre-temps. */
+        if (A.mode !== 'map') return;
+        A.mode = 'place'; mapRetry = true; render(0); scene(true); A.toast(I.t().offline);
+        setTimeout(function retry() {
+          if (!mapRetry || A.mode !== 'place') { mapRetry = false; return; }
+          mapLoading = null;
+          loadMapCode().then(function () { if (mapRetry && A.mode === 'place') { mapRetry = false; A.showView('map'); } },
+            function () { setTimeout(retry, 20000); });
+        }, 20000);
       });
     } else {
       var before = [].slice.call(el.pages.children);
@@ -631,6 +642,7 @@
      plusieurs secondes à s'afficher ; le journal montrait 17 lieux périmés rechargés d'un coup au moment même où
      elle devait se peindre. */
   function setMode(m) {
+    mapRetry = false;   // tout changement de vue (bouton, ou retour sur la carte) met fin au repli
     A.mode = m;
     SM.store.saveMode(A.mode);
     var t0 = Date.now(), stale = A.places.filter(function (p) { var w = A.data[p.id]; return !w || Date.now() - w.fetchedAt >= SM.REFRESH_MS; }).length;
