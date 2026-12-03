@@ -44,18 +44,30 @@
   border-radius: calc(var(--inst-rayon) + 4px);
   background: var(--inst-carte);
   color: var(--inst-texte);
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.18), 0 8px 10px -6px rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 20px 25px -5px rgba(0, 0, 0, 0.18),
+    0 8px 10px -6px rgba(0, 0, 0, 0.12);
   -webkit-backdrop-filter: blur(12px);
   animation: inst-entree 220ms ease-out;
 }
 /* L'écart entre l'icône, les textes et les boutons (un `gap` que Safari 12 ne connaît pas en flex). */
-.inst-carte > * + * { margin-left: 0.75rem; }
+.inst-carte > * + * {
+  margin-left: 0.75rem;
+}
 @keyframes inst-entree {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .inst-carte { animation: none; }
+  .inst-carte {
+    animation: none;
+  }
 }
 .inst-icone {
   width: 2.75rem;
@@ -63,10 +75,28 @@
   flex-shrink: 0;
   border-radius: 0.75rem;
 }
-.inst-textes { min-width: 0; flex: 1; }
-.inst-titre { margin: 0; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
-.inst-corps { margin: 0.125rem 0 0; font-size: 0.75rem; line-height: 1.35; color: var(--inst-doux); }
-.inst-corps svg { display: inline; width: 0.875rem; height: 0.875rem; vertical-align: -0.15em; }
+.inst-textes {
+  min-width: 0;
+  flex: 1;
+}
+.inst-titre {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+.inst-corps {
+  margin: 0.125rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--inst-doux);
+}
+.inst-corps svg {
+  display: inline;
+  width: 0.875rem;
+  height: 0.875rem;
+  vertical-align: -0.15em;
+}
 .inst-installer {
   flex-shrink: 0;
   height: 2rem;
@@ -80,7 +110,9 @@
   font-weight: 600;
   cursor: pointer;
 }
-.inst-installer:hover { filter: brightness(1.06); }
+.inst-installer:hover {
+  filter: brightness(1.06);
+}
 .inst-fermer {
   display: grid;
   place-items: center;
@@ -93,4 +125,7 @@
   color: var(--inst-doux);
   cursor: pointer;
 }
-.inst-fermer:hover { background: var(--inst-survol); color: var(--inst-texte); }
+.inst-fermer:hover {
+  background: var(--inst-survol);
+  color: var(--inst-texte);
+}

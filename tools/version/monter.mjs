@@ -40,7 +40,8 @@ const arreter = (message) => {
 const git = (...a) => execFileSync("git", a, { cwd: RACINE, encoding: "utf8" }).trim();
 
 const NUMERO = "(\\d+\\.\\d+\\.\\d+)";
-const enMotif = (motif) => new RegExp(motif.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace("\\{v\\}", NUMERO), "g");
+const enMotif = (motif) =>
+  new RegExp(motif.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace("\\{v\\}", NUMERO), "g");
 const suivante = (actuelle, genre) => {
   let [a, b, c] = actuelle.split(".").map(Number);
   if (genre === "--correctif") c += 1;
@@ -59,7 +60,12 @@ const aujourdhui = () => {
 const ajouterAuJournal = (entree) => {
   const journal = readFileSync(JOURNAL, "utf8");
   const premiere = journal.search(/^## /m);
-  writeFileSync(JOURNAL, premiere < 0 ? `${journal.trimEnd()}\n\n${entree}` : journal.slice(0, premiere) + entree + journal.slice(premiere));
+  writeFileSync(
+    JOURNAL,
+    premiere < 0
+      ? `${journal.trimEnd()}\n\n${entree}`
+      : journal.slice(0, premiere) + entree + journal.slice(premiere),
+  );
 };
 
 // ── Site sans construction : tout est décrit par version.config.json ──────────────────────────
@@ -77,10 +83,12 @@ if (existsSync(CONFIG)) {
       for (const motif of motifs) {
         const vus = [...lire(fichier).matchAll(enMotif(motif))].map((m) => m[1]);
         if (!vus.length) ecarts.push(`${fichier} : aucun « ${motif} »`);
-        else if (vus.some((v) => v !== actuelle)) ecarts.push(`${fichier} : « ${motif} » à une autre version que ${actuelle}`);
+        else if (vus.some((v) => v !== actuelle))
+          ecarts.push(`${fichier} : « ${motif} » à une autre version que ${actuelle}`);
       }
     const tete = /^## (\d+\.\d+\.\d+)/m.exec(readFileSync(JOURNAL, "utf8"))?.[1];
-    if (tete !== actuelle) ecarts.push(`CHANGELOG.md : l'entrée de tête est ${tete}, pas ${actuelle}`);
+    if (tete !== actuelle)
+      ecarts.push(`CHANGELOG.md : l'entrée de tête est ${tete}, pas ${actuelle}`);
     if (config.publique) {
       let publique = null;
       try {
@@ -91,7 +99,9 @@ if (existsSync(CONFIG)) {
       if (publique !== actuelle) ecarts.push(`${config.publique} : ${publique}, pas ${actuelle}`);
     }
     if (ecarts.length) {
-      console.log(`VERSION · ERREUR · ${ecarts.join(" ; ")}. La version se monte par monter.mjs, jamais à la main.`);
+      console.log(
+        `VERSION · ERREUR · ${ecarts.join(" ; ")}. La version se monte par monter.mjs, jamais à la main.`,
+      );
       process.exit(1);
     }
     console.log(`VERSION · À JOUR · v${actuelle} partout`);
@@ -106,13 +116,19 @@ if (existsSync(CONFIG)) {
   const { iso, fr } = aujourdhui();
   for (const { fichier, motifs } of copies) {
     let texte = lire(fichier);
-    for (const motif of motifs) texte = texte.split(motif.replace("{v}", actuelle)).join(motif.replace("{v}", version));
+    for (const motif of motifs)
+      texte = texte.split(motif.replace("{v}", actuelle)).join(motif.replace("{v}", version));
     writeFileSync(join(RACINE, fichier), texte);
   }
   const titreEntree = valeurs("--titre")[0];
-  ajouterAuJournal(`## ${version} · ${fr}${titreEntree ? ` · ${titreEntree}` : ""}\n\n${puces.map((l) => `- ${l}`).join("\n")}\n\n`);
-  if (config.publique) writeFileSync(join(RACINE, config.publique), JSON.stringify({ version, released: iso }) + "\n");
-  console.log(`✓ version ${version} écrite partout (était ${actuelle}).${config.ensuite ? ` Ensuite : ${config.ensuite}` : ""}`);
+  ajouterAuJournal(
+    `## ${version} · ${fr}${titreEntree ? ` · ${titreEntree}` : ""}\n\n${puces.map((l) => `- ${l}`).join("\n")}\n\n`,
+  );
+  if (config.publique)
+    writeFileSync(join(RACINE, config.publique), JSON.stringify({ version, released: iso }) + "\n");
+  console.log(
+    `✓ version ${version} écrite partout (était ${actuelle}).${config.ensuite ? ` Ensuite : ${config.ensuite}` : ""}`,
+  );
   process.exit(0);
 }
 
@@ -140,25 +156,49 @@ const iso = `${jour.getFullYear()}-${deux(jour.getMonth() + 1)}-${deux(jour.getD
 const fr = `${deux(jour.getDate())}/${deux(jour.getMonth() + 1)}/${jour.getFullYear()}`;
 
 let neuf = source.replace(/VERSION = "[^"]+"/, `VERSION = "${version}"`);
-if (/RELEASED = "[^"]+"/.test(neuf)) neuf = neuf.replace(/RELEASED = "[^"]+"/, `RELEASED = "${iso}"`);
+if (/RELEASED = "[^"]+"/.test(neuf))
+  neuf = neuf.replace(/RELEASED = "[^"]+"/, `RELEASED = "${iso}"`);
 writeFileSync(VERSION_TS, neuf);
 
 const journal = readFileSync(JOURNAL, "utf8");
 const entree = `## ${version} · ${fr} · ${titre}\n\n${lignes.map((l) => `- ${l}`).join("\n")}\n\n`;
 const premiere = journal.search(/^## /m);
-writeFileSync(JOURNAL, premiere < 0 ? `${journal.trimEnd()}\n\n${entree}` : journal.slice(0, premiere) + entree + journal.slice(premiere));
+writeFileSync(
+  JOURNAL,
+  premiere < 0
+    ? `${journal.trimEnd()}\n\n${entree}`
+    : journal.slice(0, premiere) + entree + journal.slice(premiere),
+);
 
-execFileSync(process.execPath, [join(RACINE, "scripts/changelog/generer.mjs")], { stdio: "inherit" });
-execFileSync(process.execPath, [join(RACINE, "scripts/changelog/generer.mjs"), "--verifier"], { stdio: "inherit" });
+execFileSync(process.execPath, [join(RACINE, "scripts/changelog/generer.mjs")], {
+  stdio: "inherit",
+});
+execFileSync(process.execPath, [join(RACINE, "scripts/changelog/generer.mjs"), "--verifier"], {
+  stdio: "inherit",
+});
 
-const fichiers = ["src/lib/version.ts", "CHANGELOG.md", "src/lib/changelog.generated.json", "package.json", "public/version.json"]
-  .filter((f) => existsSync(join(RACINE, f)));
+const fichiers = [
+  "src/lib/version.ts",
+  "CHANGELOG.md",
+  "src/lib/changelog.generated.json",
+  "package.json",
+  "public/version.json",
+].filter((f) => existsSync(join(RACINE, f)));
 if (args.includes("--sans-commit")) {
   console.log(`✓ version ${version} écrite, sans commit. À commiter : ${fichiers.join(", ")}`);
   process.exit(0);
 }
 const coAuteur = valeurs("--co-auteur")[0];
 git("add", "--", ...fichiers);
-git("commit", "-q", "-m", `${version} · ${titre}${coAuteur ? `\n\nCo-Authored-By: ${coAuteur}` : ""}`, "--", ...fichiers);
+git(
+  "commit",
+  "-q",
+  "-m",
+  `${version} · ${titre}${coAuteur ? `\n\nCo-Authored-By: ${coAuteur}` : ""}`,
+  "--",
+  ...fichiers,
+);
 git("tag", `v${version}`);
-console.log(`✓ version ${version} · commit ${git("rev-parse", "--short", "HEAD")} · étiquette v${version}`);
+console.log(
+  `✓ version ${version} · commit ${git("rev-parse", "--short", "HEAD")} · étiquette v${version}`,
+);
