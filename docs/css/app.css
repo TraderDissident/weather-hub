@@ -399,6 +399,49 @@ svg.wx.big { width: 5.6rem; height: 5.6rem; }
 .vlabel { margin: 1rem 0 0; font-size: .85rem; color: rgba(255, 255, 255, .78); }
 /* Intitulé suivi de boutons (Noms des constellations) : même écart que sous un titre de réglage (Matt, 01/12 : « collé »). */
 .vlabel + .seg { margin-top: .5rem; }
+/* ----- Audit des Réglages (Matt, 03/12) -----
+   Curseur : son nom à gauche, sa valeur à droite, au-dessus de la piste. */
+.rhead { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: baseline; align-items: baseline;
+  margin-top: .9rem; font-size: .85rem; color: rgba(255, 255, 255, .78); }
+.field > label + .rhead { margin-top: .2rem; }
+.rhead .rval { color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rhead + .vrange { margin-top: .25rem; }
+/* Vitesse et taille côte à côte (téléphone : l'une sous l'autre). */
+.rpair { display: -webkit-flex; display: flex; }
+.rpair > div { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; }
+.rpair > div + div { margin-left: 1.6rem; }
+html.phone .rpair { display: block; }
+html.phone .rpair > div + div { margin-left: 0; }
+/* Dépend d'un réglage éteint : reste à sa place, grisé et inactif. */
+.subset.dim { opacity: .35; pointer-events: none; }
+.stabs ~ .subset > .field > label, .stabs ~ .subset > .twocol .field > label { margin-top: 3.35rem; }
+.ssub + .subset > .field > label { margin-top: .7rem; }
+/* Interrupteurs indépendants (case à cocher) : à distinguer des choix exclusifs, pleins en blanc. */
+.seg [data-dblink], .seg [data-dhalo], .seg [data-dpulse], .seg [data-issl], .seg [data-hstl], .seg [data-chover] { border-radius: .6rem; }
+.seg [data-dblink]::before, .seg [data-dhalo]::before, .seg [data-dpulse]::before, .seg [data-issl]::before, .seg [data-hstl]::before, .seg [data-chover]::before {
+  content: ""; display: inline-block; box-sizing: border-box; width: .95rem; height: .95rem; margin: 0 .5rem 0 0; vertical-align: -.12rem;
+  border: 1.5px solid rgba(255, 255, 255, .7); border-radius: .25rem; font-size: .7rem; line-height: .8rem; text-align: center; font-weight: 700; }
+.seg [data-dblink].on, .seg [data-dhalo].on, .seg [data-dpulse].on, .seg [data-issl].on, .seg [data-hstl].on, .seg [data-chover].on {
+  background: rgba(255, 255, 255, .16); color: #fff; -webkit-text-stroke: 0; border-color: rgba(255, 255, 255, .55); }
+.seg [data-dblink].on::before, .seg [data-dhalo].on::before, .seg [data-dpulse].on::before, .seg [data-issl].on::before, .seg [data-hstl].on::before, .seg [data-chover].on::before {
+  content: "✓"; color: #0b1226; background: #fff; border-color: #fff; }
+/* Vitesse et taille d'un objet, repliées sous une ligne qui donne leurs valeurs. */
+details.fxmore > summary { display: inline-block; margin-top: .7rem; padding: .3rem .1rem; list-style: none; cursor: pointer; font-size: .85rem; color: rgba(255, 255, 255, .78); font-variant-numeric: tabular-nums; }
+details.fxmore > summary::-webkit-details-marker { display: none; }
+details.fxmore > summary::after { content: " ▾"; color: var(--muted); }
+details.fxmore[open] > summary::after { content: " ▴"; }
+details.fxmore > summary:focus { outline: none; }
+details.fxmore + .about { margin-top: .5rem; }
+details.fxmore[open] + .about { margin-top: 1rem; }
+/* Réglage propre à l'appareil, hors sauvegarde. */
+.devtag { display: inline-block; margin: -.1rem 0 0 .55rem; padding: .08rem .45rem; vertical-align: middle; border-radius: .5rem; background: rgba(255, 255, 255, .1);
+  font-size: .68rem; font-weight: 600; letter-spacing: .02em; text-transform: none; color: rgba(255, 255, 255, .75); }
+/* Avertissement en tête d'onglet (animations arrêtées). */
+.about.warn { color: #ffd27a; }
+.tabs + .about.warn + .ssub { margin-top: 1rem; }
+/* Image de l'objet à côté du titre d'une rubrique (Station spatiale, Hubble). */
+.ssub .ficon { display: inline-block; vertical-align: middle; width: 2.6rem; height: 1.6rem; margin: -.3rem 0 0 .6rem; }
+.ssub .ficon svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .cchips { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: .5rem -.2rem 0; }
 .cchips button { margin: .2rem; padding: .35rem .7rem; border: 0; border-radius: 1rem; font: inherit; font-size: .82rem; color: rgba(255, 255, 255, .8); background: rgba(255, 255, 255, .08); }
 .cchips button.on { color: #0d1424; background: #fff; }

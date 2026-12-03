@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.62.0 · 03/12/2026 · Réglages réorganisés (audit)
+
+- Audit des Réglages, 18 points corrigés. Onglets : Général (avec Confort, Horloges, Nuit, et l'Économiseur seulement sur le Mac), Carte et globe (Carte : style et cartes du bas, Globe, Étiquettes, Points des villes), Ciel (ciel étoilé, Soleil et Lune, Station, Hubble), Passages (comètes et étoiles filantes, objets volants avec vitesse et taille repliées, démonstration), Application. Chaque curseur a un nom et montre sa valeur ; tailles de 0,5× à 3× partout ; rotation aux paliers de la pastille du globe (0,5× à 2×). Les interrupteurs indépendants ont une case à cocher ; ce qui dépend d'un réglage éteint reste visible et grisé ; fréquences Jamais, Rarement, Parfois, Souvent ; Au survol masqué sans souris ; mention « cet appareil » ; explications pour la Nuit et les Secondes ; avertissement quand les animations sont arrêtées ; accessibilité (noms des curseurs, état des boutons) ; un curseur sans réglage ne touche plus l'assombrissement de nuit.
+
 ## 1.61.3 · 02/12/2026 · Carte injoignable : repli provisoire
 
 - Si le code de la carte et du globe ne se charge pas (réseau pas encore prêt au réveil ou au démarrage de l'économiseur), la vue d'un lieu n'est plus qu'un repli provisoire : elle n'est plus enregistrée comme choix, la carte est retentée toutes les 20 s et revient d'elle-même. Avant, l'app restait pour de bon sur une ville (économiseur sur Dublin au lieu du globe du modèle).

@@ -972,7 +972,7 @@
      visible. Positions calculées comme les étoiles (SM.starsky.project). */
   var cn = { el: null, nodes: {}, shown: {}, last: {}, fresh: [], order: [], pos: 0, key: '', hover: '', t: 0 };
   function cnMode() { var v = spinPref('sm.constNames', 'off'); return /^(off|pass|always)$/.test(v) ? v : 'off'; }
-  function cnHover() { return spinPref('sm.constHover', '0') === '1'; }
+  function cnHover() { return spinPref('sm.constHover', '0') === '1' && !!(window.matchMedia && window.matchMedia('(hover: hover)').matches); }
   function cnIds() { return cst.key ? cst.key.split(',') : []; }
   function cnPlace(id) {
     var c = SM.starsky.CENTERS && SM.starsky.CENTERS[id];
@@ -1987,7 +1987,7 @@
   function laneFree() { return simNow() > lane.until + 1500; }
   function laneTake(ms) { lane.until = Math.max(lane.until, simNow() + ms); }
   function onPref(id, d) { return spinPref('sm.on.' + id, d ? '1' : '0') === '1'; }
-  function sizePref(id) { var v = parseFloat(spinPref('sm.size.' + id, '1')); return v >= 0.5 && v <= 2 ? v : 1; }
+  function sizePref(id) { var v = parseFloat(spinPref('sm.size.' + id, '1')); return v > 0 ? U.clamp(v, 0.5, 3) : 1; }
   function speedPref(id) { var v = parseFloat(spinPref('sm.speed.' + id, '1')); return v >= 0.25 && v <= 3 ? v : 1; }
   function skyReady() { return !!st.root && st.view === 'globe' && SM.globe.active() && !document.hidden && !SM.app.mapHidden && SM.app.settings.motion !== 'off'; }
   // Toujours derrière tous les astres, comme les comètes : inséré avant le soleil (voir cometPass).
@@ -2783,7 +2783,7 @@
      gauche du globe, et la vitesse (0,5× à 2×) qui se déplie au survol de la souris. Choix retenus d'une fois à l'autre. */
   function spinPref(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
   function spinOn() { return spinPref('sm.globeSpin', '1') === '1'; }
-  function spinSpeed() { return parseFloat(spinPref('sm.globeSpeed', '1')) || 1; }
+  function spinSpeed() { var v = parseFloat(spinPref('sm.globeSpeed', '1')) || 1; return U.clamp(Math.round(v * 2) / 2, 0.5, 2); }
   function applySpin() {
     var motion = SM.app.settings.motion, base = motion === 'off' ? 0 : (motion === 'reduced' ? 0.6 : 2);
     SM.globe.spin = spinOn() ? base * spinSpeed() : 0;
@@ -2821,11 +2821,13 @@
   function dotBlink() { return spinPref('sm.dotBlink', '1') === '1'; }
   // Halo : la lueur orangée autour des lieux où il fait nuit.
   function dotHalo() { return spinPref('sm.dotHalo', '1') === '1'; }
-  function dotsHTML() {
+  function dotsHTML(part) {
     var tt = I.t(), cur = dotColor(), on = dotBlink(), halo = dotHalo();
-    return '<div class="seg mdots"><button data-dblink="' + (on ? '0' : '1') + '"' + (on ? ' class="on"' : '') + '>' + tt.dotBlink + '</button>' +
+    var look = '<button data-dblink="' + (on ? '0' : '1') + '"' + (on ? ' class="on"' : '') + '>' + tt.dotBlink + '</button>' +
       '<button data-dhalo="' + (halo ? '0' : '1') + '"' + (halo ? ' class="on"' : '') + '>' + tt.dotHalo + '</button>' +
-      '<button data-dpulse="' + (pulseOn() ? '0' : '1') + '"' + (pulseOn() ? ' class="on"' : '') + '>' + tt.dotPulse + '</button>' +
+      '<button data-dpulse="' + (pulseOn() ? '0' : '1') + '"' + (pulseOn() ? ' class="on"' : '') + '>' + tt.dotPulse + '</button>';
+    if (part === 'look') return '<div class="seg mdots">' + look + '</div>';
+    return '<div class="seg mdots">' + (part === 'color' ? '' : look) +
       '<span class="dsw">' + DOT_COLORS.map(function (c) {
         // « border-box » : le dégradé couvre aussi la bordure. Sinon il se répète sous elle, et la pastille montre un carré dans un cercle.
         var bg = c === 'temp' ? 'linear-gradient(135deg,#4dd2ff,#5cf28c 35%,#ffd23f 65%,#ff4d6d) border-box' : c;
@@ -2839,7 +2841,7 @@
     if (b.hasAttribute('data-dpulse')) {
       var pl = b.getAttribute('data-dpulse') === '1';
       M.setPulse(pl);
-      U.$$('[data-dpulse]').forEach(function (x) { x.setAttribute('data-dpulse', pl ? '0' : '1'); x.className = pl ? 'on' : ''; });
+      U.$$('[data-dpulse]').forEach(function (x) { x.setAttribute('data-dpulse', pl ? '0' : '1'); x.className = pl ? 'on' : ''; x.setAttribute('aria-pressed', pl ? 'true' : 'false'); });
       e.stopPropagation();
       return;
     }
@@ -2854,6 +2856,7 @@
     U.$$('[data-dhalo]').forEach(function (x) { x.setAttribute('data-dhalo', halo ? '0' : '1'); x.className = halo ? 'on' : ''; });
     U.$$('[data-dblink]').forEach(function (x) { x.setAttribute('data-dblink', on ? '0' : '1'); x.className = on ? 'on' : ''; });
     U.$$('[data-dcolor]').forEach(function (x) { x.className = x.getAttribute('data-dcolor') === cur ? 'on' : ''; });
+    U.$$('[data-dhalo], [data-dblink], [data-dcolor]').forEach(function (x) { x.setAttribute('aria-pressed', x.className === 'on' ? 'true' : 'false'); });
     // Couleur des points : les marqueurs sont redessinés avec la nouvelle couleur.
     if (b.hasAttribute('data-dcolor') && st.root) M.refresh();
     refreshDotPreview();
@@ -2864,8 +2867,8 @@
      multipliés par le réglage « Taille des points » (Réglages, de ×0,4 à ×3). Ce réglage est propre à l'appareil :
      il est rangé à part (sm.dotScale) et ne part pas dans la sauvegarde. L'anneau qui clignote et le halo de nuit
      suivent le même facteur. */
-  var DOT_MIN = 0.4, DOT_MAX = 3;
-  function dotScale() { var v = parseFloat(spinPref('sm.dotScale', '1')); return v >= DOT_MIN && v <= DOT_MAX ? v : 1; }
+  var DOT_MIN = 0.5, DOT_MAX = 3;   // mêmes bornes que toutes les tailles des Réglages (audit du 03/12)
+  function dotScale() { var v = parseFloat(spinPref('sm.dotScale', '1')); return v > 0 ? U.clamp(v, DOT_MIN, DOT_MAX) : 1; }
   function dotSize() {
     if (!st.box || !st.w) return;
     var k = dotScale();
@@ -2879,10 +2882,10 @@
      (--lblkmap, CSS en em), le placement automatique est refait à la nouvelle taille. Globe : le facteur d'échelle
      des étiquettes (gkLab), qui s'ajoute à celui de l'économiseur (st.gk) ; les écarts réglés à la main suivent. Comme
      la taille des points, propre à l'appareil : hors de la sauvegarde, mais dans les modèles d'économiseur. */
-  var LBL_MIN = 0.6, LBL_MAX = 2;
+  var LBL_MIN = 0.5, LBL_MAX = 3;   // mêmes bornes que toutes les tailles des Réglages (audit du 03/12)
   function labelSize(v) {
     var x = parseFloat(spinPref(v === 'globe' ? 'sm.labelSizeGlobe' : 'sm.labelSizeMap', '1'));
-    return x >= LBL_MIN && x <= LBL_MAX ? x : 1;
+    return x > 0 ? U.clamp(x, LBL_MIN, LBL_MAX) : 1;
   }
   function gkLab() { return (st.gk || 1) * labelSize('globe'); }
   M.labelSize = labelSize;
@@ -2895,11 +2898,12 @@
   // Clignotement, halo et couleur des points : affichés dans les Réglages, à côté de la taille (demande de Matt, 26/11).
   M.dotsHTML = dotsHTML;
   M.dotScale = dotScale;
-  /* Vitesse de rotation du globe, réglable aussi dans les Réglages (curseur de 0,25× à 3×), comme la taille des
-     points. Même réglage que les boutons 0,5× à 2× de la pastille du globe (sm.globeSpeed). */
+  /* Vitesse de rotation du globe : une seule échelle, celle de la pastille du globe (×0,5, ×1, ×1,5, ×2), dans les
+     Réglages comme sur le globe (sm.globeSpeed ; audit du 03/12 : le curseur allait de ×0,25 à ×3 et la pastille ne
+     montrait alors aucun choix). Une ancienne valeur hors palier est ramenée au plus proche. */
   M.spinSpeed = function () { return spinSpeed(); };
   M.setSpinSpeed = function (v) {
-    v = Math.round(U.clamp(v, 0.25, 3) * 100) / 100;
+    v = U.clamp(Math.round(v * 2) / 2, 0.5, 2);
     try { localStorage.setItem('sm.globeSpeed', String(v)); } catch (e) { /* rien */ }
     if (SM.globe) applySpin();
     U.$$('[data-gspeed]').forEach(function (x) { x.className = parseFloat(x.getAttribute('data-gspeed')) === v ? 'on' : ''; });
