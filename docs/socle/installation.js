@@ -27,9 +27,9 @@
   var TEXTES = {
     fr: {
       titre: "Installer {nom}",
-      corps: "Ajoutez l'app à votre écran d'accueil pour un accès instantané.",
+      corps: "Ajoutez l’app à votre écran d’accueil pour un accès instantané.",
       installer: "Installer",
-      ios: "Appuyez sur {partager} puis « Sur l'écran d'accueil ».",
+      ios: "Appuyez sur {partager} puis « Sur l’écran d’accueil ».",
       macSafari: "Dans le menu Fichier, choisissez « Ajouter au Dock ».",
       partager: "Partager",
       fermer: "Fermer",

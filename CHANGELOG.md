@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.62.2 · 04/12/2026
+
+- Typographie : l’apostrophe typographique dans la bannière d’installation.
+
 ## 1.62.1 · 03/12/2026
 
 - Mise en forme du style de la bannière d'installation, sans changement visible.

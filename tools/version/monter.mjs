@@ -32,6 +32,8 @@ const RACINE = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const VERSION_TS = join(RACINE, "src", "lib", "version.ts");
 const JOURNAL = join(RACINE, "CHANGELOG.md");
 const args = process.argv.slice(2);
+/** Le journal se lit dans l'app : apostrophe typographique entre deux lettres. */
+const typo = (s) => s.replace(/(?<=\p{L})'(?=\p{L})/gu, "’");
 const valeurs = (nom) => args.flatMap((a, i) => (a === nom && args[i + 1] ? [args[i + 1]] : []));
 const arreter = (message) => {
   console.error(`✗ ${message}`);
@@ -110,7 +112,7 @@ if (existsSync(CONFIG)) {
 
   const genres = ["--correctif", "--nouveaute", "--refonte"].filter((g) => args.includes(g));
   if (genres.length !== 1) arreter("Dire une seule fois --correctif, --nouveaute ou --refonte.");
-  const puces = valeurs("-m");
+  const puces = valeurs("-m").map(typo);
   if (!puces.length) arreter('Il manque au moins un -m "Ce qui change".');
   const version = suivante(actuelle, genres[0]);
   const { iso, fr } = aujourdhui();
@@ -120,7 +122,7 @@ if (existsSync(CONFIG)) {
       texte = texte.split(motif.replace("{v}", actuelle)).join(motif.replace("{v}", version));
     writeFileSync(join(RACINE, fichier), texte);
   }
-  const titreEntree = valeurs("--titre")[0];
+  const titreEntree = typo(valeurs("--titre")[0] ?? "");
   ajouterAuJournal(
     `## ${version} · ${fr}${titreEntree ? ` · ${titreEntree}` : ""}\n\n${puces.map((l) => `- ${l}`).join("\n")}\n\n`,
   );
@@ -135,9 +137,9 @@ if (existsSync(CONFIG)) {
 // ── Site construit (src/lib/version.ts) ───────────────────────────────────────────────────────
 const genre = ["--correctif", "--nouveaute", "--refonte"].filter((g) => args.includes(g));
 if (genre.length !== 1) arreter("Dire une seule fois --correctif, --nouveaute ou --refonte.");
-const titre = valeurs("--titre")[0];
+const titre = typo(valeurs("--titre")[0] ?? "");
 if (!titre) arreter('Il manque --titre "Rubrique · Ce qui change".');
-const lignes = valeurs("-m");
+const lignes = valeurs("-m").map(typo);
 if (!lignes.length) arreter('Il manque au moins un -m "Ce qui change".');
 
 const source = readFileSync(VERSION_TS, "utf8");
