@@ -898,7 +898,8 @@
        iOS fige sa couleur au lancement, sauf si un élément fixe opaque est collé en haut ; la bande du haut sert
        alors aussi (barre grise de Marrakech restée sur Barcelone, iPhone de Matt, 14/12). Pas de bande du bas. */
     var app = navigator.standalone;
-    if (A.oldIOS || (app && A.underbar) || !A.phone || !/iPhone|iPod/.test(navigator.userAgent)) return;
+    // Mesuré ici et pas lu dans A.underbar : la première couleur est posée avant la première mise en page (14/12).
+    if (A.oldIOS || (app && safeTop() > 0) || !A.phone || !/iPhone|iPod/.test(navigator.userAgent)) return;
     if (!bands) {
       bands = (app ? ['top'] : ['top', 'bottom']).map(function (side) {
         var b = document.createElement('div');
@@ -910,6 +911,8 @@
         return b;
       });
     }
+    // Feuilles (Réglages, Lieux…) : leur contenu descend sous la bande, qui prend leur couleur (app.css, barband ; 14/12).
+    if (app) document.body.classList.add('barband');
     bands[0].style.backgroundColor = hex;
     if (bands[1]) bands[1].style.backgroundColor = low;
   }

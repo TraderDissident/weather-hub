@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.63.3 · 14/12/2026 · Haut des Réglages entier
+
+- App installée à barre opaque : le haut des feuilles (Réglages, Lieux) n’est plus coupé, et la barre prend leur couleur. Barre translucide : plus de bande opaque posée au premier lancement.
+
 ## 1.63.2 · 14/12/2026 · Mise à jour qui tient, barre qui suit le ciel
 
 - App rouverte depuis l’écran d’accueil : elle ne revient plus à la version précédente après une mise à jour (la page n’est plus reprise du cache de GitHub). Icône ajoutée avant la 1.62.6 (barre d’état opaque) : la barre suit maintenant le ciel de chaque ville au lieu de garder la couleur du lancement.

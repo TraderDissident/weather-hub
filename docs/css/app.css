@@ -1308,6 +1308,9 @@ html.phone .port .hero { padding-top: 22px; }
 /* Feuilles (Lieux, Réglages, Diagnostic, Calibration) : plein écran, titre et fermeture en haut, sous la barre d'état. */
 html.phone .sheet-in { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0;
   padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
+/* App installée à barre opaque : bande fixe de 20 px en haut (app.js, safariBands) ; le bouton de fermeture déborde
+   de l'en-tête, d'où 28 px pour qu'il passe entier sous la bande. */
+body.barband .sheet-in { padding-top: 28px; }
 html.phone .sheet-in > header { padding: 8px 12px 8px 16px; }
 html.phone .sheet-in h2 { font-size: 22px; }
 html.phone .sheet-body { padding: 4px 16px 24px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
