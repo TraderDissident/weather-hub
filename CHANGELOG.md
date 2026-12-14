@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.64.1 · 14/12/2026 · Nuages fondus sous la barre d’état
+
+- Téléphone : les nuages et la brume s’effacent en fondu sur les 48 px du haut au lieu d’être coupés net par la barre d’état.
+
 ## 1.64.0 · 14/12/2026 · Points des lieux touchables, bouton de fermeture entier
 
 - Téléphone : toucher la bande des points (44 px de haut) mène au lieu dont le point est le plus proche du doigt. Réglages et Lieux : le bouton de fermeture n’est plus coupé en haut.

@@ -75,6 +75,10 @@ svg.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 /* La transparence de la brume est sur chacune des deux nappes, pas sur #fog (voir layer() dans sky.js). */
 #fog { top: 0; left: 0; right: 0; bottom: 0; }
+/* Téléphone (barre d'état opaque) : nuages et brume s'effacent sur les 48 px du haut au lieu d'être coupés net
+   par le bord de l'écran (Matt, 14/12). */
+html.phone #cloudBox, html.phone #fog {
+  -webkit-mask-image: -webkit-linear-gradient(top, transparent 0, #000 48px); }
 #fog div { position: absolute; left: -30%; width: 40%; height: 15%; -webkit-transform-origin: 0 0; transform-origin: 0 0;
   opacity: 0; -webkit-transition: opacity 3s; transition: opacity 3s; }
 .fog1 { top: 35%; -webkit-animation: fogA 60s ease-in-out infinite alternate; animation: fogA 60s ease-in-out infinite alternate; }
