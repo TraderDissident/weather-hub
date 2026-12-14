@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.62.5 · 14/12/2026 · À propos : version, puis sources à part
+
+- Réglages › Application › À propos ne montre plus que la version, si c’est la dernière, et ses boutons (Forcer la mise à jour, Diagnostic). Les sources et licences ont leur propre rubrique, en dessous.
+
 ## 1.62.4 · 14/12/2026 · Réglages sur iPhone : plus de glissement de côté
 
 - Sur téléphone, la barre d’onglets des Réglages débordait de la feuille avec les marges de l’iPad : 4,8 points de trop de chaque côté, et toute la feuille devenait plus large que l’écran et glissait de côté. Elle suit maintenant les marges du téléphone ; toutes les feuilles ont été mesurées à la largeur de l’écran.

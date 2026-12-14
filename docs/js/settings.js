@@ -288,11 +288,13 @@
     if (stab === 'app') html +=
       field(tt.backup, '<p class="about">' + U.esc(tt.backupHint) + '</p>' +
         '<div class="btnrow"><button class="btn" data-bk="export">' + tt.exportData + '</button><button class="btn" data-bk="import">' + tt.importData + '</button></div>') +
-      field(tt.about, '<p class="about">' + tt.version + ' ' + SM.VERSION + '<br>' + U.esc(tt.source) + '<br>' + U.esc(tt.mapCredit) + '<br>' + U.esc(tt.skyCredit) + '<br>' + U.esc(tt.liveCredit) + '</p>' +
+      // À propos : la version, si elle est la dernière, et ses boutons ; les sources à part (Matt, 14/12).
+      field(tt.about, '<p class="about">' + tt.version + ' ' + SM.VERSION + '</p>' +
         '<p class="about" id="latestVer">' + U.esc(tt.checking) + '</p>' +
         // Actif seulement si une autre version est en ligne (showLatest) : grisé pendant la vérification, hors ligne, à jour.
         '<div class="btnrow"><button class="btn" data-update="1" disabled>' + tt.forceUpdate + '</button>' +
-        '<button class="btn" data-open="diag">' + tt.diagnostic + '</button></div>');
+        '<button class="btn" data-open="diag">' + tt.diagnostic + '</button></div>') +
+      field(tt.credits, '<p class="about">' + U.esc(tt.source) + '<br>' + U.esc(tt.mapCredit) + '<br>' + U.esc(tt.skyCredit) + '<br>' + U.esc(tt.liveCredit) + '</p>');
     return html;
   }
 
