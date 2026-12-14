@@ -119,7 +119,7 @@
     // Bouton plein écran de l'en-tête : flèches vers l'extérieur pour y entrer, vers l'intérieur pour en sortir.
     var fb = U.$('header [data-act=mapfull]'), want = A.mapFull ? 'shrink' : 'expand';
     if (fb && fb.getAttribute('data-icon') !== want) { fb.innerHTML = IC.ui(want); fb.setAttribute('data-icon', want); }
-    var hc = (A.mode === 'map' ? 'mapmode' : (A.mode === 'list' ? 'listmode' : '')) + (A.phone ? (A.mode === 'place' ? '' : ' ') + 'phone' : '');
+    var hc = (A.mode === 'map' ? 'mapmode' : (A.mode === 'list' ? 'listmode' : '')) + (A.phone ? (A.mode === 'place' ? '' : ' ') + 'phone' : '') + (A.underbar ? ' underbar' : '');
     if (document.documentElement.className !== hc) document.documentElement.className = hc;
     A.barColor();
   }
@@ -156,6 +156,7 @@
        donne encore une hauteur de page amputée de la barre, d'où une bande noire en bas (mesuré au simulateur
        iPhone iOS 26.5, 14/12). Hauteur de l'écran dans ce cas aussi. Une icône ajoutée avant la 1.62.6 garde la
        barre opaque (réglage figé par iOS à l'ajout) : marge du haut nulle, hauteur de la page, comme avant. */
+    A.underbar = !!(navigator.standalone && !A.oldIOS && safeTop() > 0);
     if (navigator.standalone && screen.width && screen.height && (A.oldIOS || safeTop() > 0)) {
       var a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
       w = isLand() ? b : a; h = isLand() ? a : b;

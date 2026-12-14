@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.63.1 · 14/12/2026 · Boutons du haut hors du flou
+
+- App installée sur iPhone récent : l’en-tête descend de 20 px pour sortir de la bande qu’iOS 27 floute sous la barre d’état.
+
 ## 1.63.0 · 14/12/2026 · Défilement en direct et nuages lisses
 
 - Téléphone, Mac et iPad récent : en défilement rapide, chaque ville traversée montre aussitôt son propre ciel (jour, nuit, météo), et toutes les villes sont chargées dès l’ouverture puis toutes les 15 minutes. L’iPad mini (iOS 12) garde son fonctionnement actuel. Nuages : une seule forme lisse au lieu de disques superposés, plus de cercles visibles. App installée : la page remplit l’écran sous la barre translucide. Safari sur iPhone : barres du haut et du bas à la couleur du ciel, en direct.
