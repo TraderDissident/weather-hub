@@ -1004,9 +1004,9 @@
     // Téléphone : le zoom à deux doigts reste possible (sur l'iPad, borne fixe, il reste bloqué).
     var vp = document.querySelector('meta[name=viewport]');
     if (A.phone && vp && vp.content.indexOf('user-scalable=no') >= 0) vp.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
-    /* Barre d'état, réglage lu par iOS quand on ajoute l'icône : opaque et colorée sur téléphone (A.barColor),
-       translucide sur l'iPad comme à l'origine (iOS 12 ne sait pas colorer une barre opaque). */
-    var sb = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]'), want = A.oldIOS ? 'black-translucent' : 'default';
+    /* Barre d'état translucide partout (14/12) : la page passe dessous et la barre montre le vrai ciel, en direct.
+       Mesuré au simulateur iPhone : en mode opaque, iOS fige la couleur au lancement (bande noire ou décalée). */
+    var sb = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]'), want = 'black-translucent';
     if (sb && sb.getAttribute('content') !== want) sb.setAttribute('content', want);
     document.documentElement.style.fontSize = base.toFixed(2) + 'px';
     var hs = h + 'px';

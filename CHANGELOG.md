@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.62.6 · 14/12/2026 · Barre d’état : le vrai ciel, en direct
+
+- Téléphone : la barre d’état (heure, réseau, batterie) restait noire ou figée sur la couleur du lancement. iOS fige la couleur d’une barre opaque au démarrage de l’app. La barre est désormais translucide : la page passe dessous et la barre montre le ciel réel, en direct, à chaque lieu et à chaque heure.
+
 ## 1.62.5 · 14/12/2026 · À propos : version, puis sources à part
 
 - Réglages › Application › À propos ne montre plus que la version, si c’est la dernière, et ses boutons (Forcer la mise à jour, Diagnostic). Les sources et licences ont leur propre rubrique, en dessous.
