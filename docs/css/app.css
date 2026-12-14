@@ -6,10 +6,6 @@
 * { box-sizing: border-box; }
 #moonEl::before, .hi.midnight::before, .mapbox::after, .msun::after, .mmoon::before, .mk.night::before,
 .status::after, .mcards::before, .mcards::after, .pslot::before, .pslot::after, .hstrip.vprecip::after, .zones span.me::before { box-sizing: border-box; }
-/* Marge du haut. App installée sur iOS récent (barre translucide, classe underbar posée par app.js) : 20 px de plus,
-   iOS 27 floute une bande sous la barre (Matt, 14/12). */
-:root { --top-safe: max(20px, env(safe-area-inset-top)); }
-html.underbar { --top-safe: calc(env(safe-area-inset-top) + 20px); }
 html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
 /* Le fond est porté par html seul. body est en position fixe : s'il peignait quoi que ce soit lui-même (un fond, le
    dessin partagé des icônes), l'iPad lui donnait une couche plein écran de 11 Mo en double de la racine (mesuré). */
@@ -109,7 +105,7 @@ svg.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 #ui {
   position: absolute; top: 0; left: 0; right: 0; bottom: 0;
   display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
-  padding-top: 20px; padding-top: var(--top-safe);
+  padding-top: 20px; padding-top: max(20px, env(safe-area-inset-top));
   padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
 }
 header.top {
@@ -1042,7 +1038,7 @@ header.top { position: relative; }
 /* Ville et mosaïque : seuls les boutons disparaissent, le nom du lieu ou le titre restent. Carte : tout l'en-tête. */
 .nochrome .hside, .nochrome.mapmode header.top, .nochrome .gctl, .nochrome .mapcredit, .nochrome #hbar { visibility: hidden; }
 /* Paysage : l'en-tête masqué sort de la mise en page, la carte reprend sa hauteur (voir M.resize). */
-.land.mapmode.nochrome header.top, .mapfull.nochrome header.top { position: absolute; left: 0; right: 0; top: 20px; top: var(--top-safe); }
+.land.mapmode.nochrome header.top, .mapfull.nochrome header.top { position: absolute; left: 0; right: 0; top: 20px; top: max(20px, env(safe-area-inset-top)); }
 /* Sans barre d'état iOS par-dessus la page (navigateur, ordinateur), la bande de 20 points réservée en haut disparaît
    aussi : la marge du haut part du bord de la fenêtre, comme celles des côtés. Sur l'iPad (écran d'accueil), elle part
    de sous la barre d'état. */
@@ -1082,7 +1078,7 @@ header.top { position: relative; }
 /* Journal en plein écran */
 #logview, #bkview { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 200; background: #0a101f; color: #dfe6f5;
   display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
-  padding-top: 20px; padding-top: var(--top-safe); }
+  padding-top: 20px; padding-top: max(20px, env(safe-area-inset-top)); }
 #logview header, #bkview header { -webkit-flex: none; flex: none; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
 #logview h2, #bkview h2 { margin: 0 .8rem 0 0; font-size: 1.15rem; }
 #logview .lgn, #bkview .lgn { -webkit-flex: 1; flex: 1; font-size: .8rem; color: rgba(255, 255, 255, .6); }
@@ -1308,9 +1304,6 @@ html.phone .port .hero { padding-top: 22px; }
 /* Feuilles (Lieux, Réglages, Diagnostic, Calibration) : plein écran, titre et fermeture en haut, sous la barre d'état. */
 html.phone .sheet-in { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0;
   padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
-/* App installée à barre opaque : bande fixe de 20 px en haut (app.js, safariBands) ; le bouton de fermeture déborde
-   de l'en-tête, d'où 28 px pour qu'il passe entier sous la bande. */
-body.barband .sheet-in { padding-top: 28px; }
 html.phone .sheet-in > header { padding: 8px 12px 8px 16px; }
 html.phone .sheet-in h2 { font-size: 22px; }
 html.phone .sheet-body { padding: 4px 16px 24px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }

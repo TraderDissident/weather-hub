@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.63.4 · 14/12/2026 · Barre d’état opaque à la couleur du ciel, rien de décalé
+
+- iPhone, app installée : la barre d’état redevient opaque et prend la couleur du ciel de chaque ville, en direct (bande fixe de 11 px). L’en-tête et les Réglages reviennent à leur place d’origine, sans décalage. La barre translucide des 1.62.6 à 1.63.3 est abandonnée : iOS 27 floute ce qui passe dessous.
+
 ## 1.63.3 · 14/12/2026 · Haut des Réglages entier
 
 - App installée à barre opaque : le haut des feuilles (Réglages, Lieux) n’est plus coupé, et la barre prend leur couleur. Barre translucide : plus de bande opaque posée au premier lancement.

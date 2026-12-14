@@ -119,7 +119,7 @@
     // Bouton plein écran de l'en-tête : flèches vers l'extérieur pour y entrer, vers l'intérieur pour en sortir.
     var fb = U.$('header [data-act=mapfull]'), want = A.mapFull ? 'shrink' : 'expand';
     if (fb && fb.getAttribute('data-icon') !== want) { fb.innerHTML = IC.ui(want); fb.setAttribute('data-icon', want); }
-    var hc = (A.mode === 'map' ? 'mapmode' : (A.mode === 'list' ? 'listmode' : '')) + (A.phone ? (A.mode === 'place' ? '' : ' ') + 'phone' : '') + (A.underbar ? ' underbar' : '');
+    var hc = (A.mode === 'map' ? 'mapmode' : (A.mode === 'list' ? 'listmode' : '')) + (A.phone ? (A.mode === 'place' ? '' : ' ') + 'phone' : '');
     if (document.documentElement.className !== hc) document.documentElement.className = hc;
     A.barColor();
   }
@@ -156,7 +156,6 @@
        donne encore une hauteur de page amputée de la barre, d'où une bande noire en bas (mesuré au simulateur
        iPhone iOS 26.5, 14/12). Hauteur de l'écran dans ce cas aussi. Une icône ajoutée avant la 1.62.6 garde la
        barre opaque (réglage figé par iOS à l'ajout) : marge du haut nulle, hauteur de la page, comme avant. */
-    A.underbar = !!(navigator.standalone && !A.oldIOS && safeTop() > 0);
     if (navigator.standalone && screen.width && screen.height && (A.oldIOS || safeTop() > 0)) {
       var a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
       w = isLand() ? b : a; h = isLand() ? a : b;
@@ -894,25 +893,23 @@
      les fait suivre en direct, chacune de son côté. Fond de page et theme-color sont ignorés après le chargement. */
   var bands = null;
   function safariBands(hex, low) {
-    /* App installée avec une barre opaque (icône ajoutée avant la 1.62.6 : iOS garde le réglage lu à l'ajout) :
-       iOS fige sa couleur au lancement, sauf si un élément fixe opaque est collé en haut ; la bande du haut sert
-       alors aussi (barre grise de Marrakech restée sur Barcelone, iPhone de Matt, 14/12). Pas de bande du bas. */
+    /* App installée (barre opaque) : iOS fige la couleur de la barre au lancement, sauf si un élément fixe opaque
+       est collé en haut de la page ; rendre #app fixe avec un fond ne suffit pas (essayé le 14/12, barre restée
+       bleue de Barcelone à Dublin). Bande du haut seule, de 11 px : WebKit exige plus de 10 px, et le bouton de
+       fermeture des feuilles commence à 10 px du haut. Rien d'autre ne bouge dans la page. */
     var app = navigator.standalone;
-    // Mesuré ici et pas lu dans A.underbar : la première couleur est posée avant la première mise en page (14/12).
-    if (A.oldIOS || (app && safeTop() > 0) || !A.phone || !/iPhone|iPod/.test(navigator.userAgent)) return;
+    if (A.oldIOS || !A.phone || !/iPhone|iPod/.test(navigator.userAgent)) return;
     if (!bands) {
       bands = (app ? ['top'] : ['top', 'bottom']).map(function (side) {
         var b = document.createElement('div');
         /* Au premier plan : une bande recouverte (essayé sous les nuages) n'est plus prise en compte par Safari.
            Dans Safari la page s'arrête sous ses barres : la bande du haut prolonge la barre de 20 px de la couleur
            du haut du ciel, celle du bas a la couleur de la colline du premier plan. */
-        b.style.cssText = 'position:fixed;left:0;right:0;' + side + ':0;height:20px;z-index:9999;pointer-events:none';
+        b.style.cssText = 'position:fixed;left:0;right:0;' + side + ':0;height:' + (app ? 11 : 20) + 'px;z-index:9999;pointer-events:none';
         document.body.appendChild(b);
         return b;
       });
     }
-    // Feuilles (Réglages, Lieux…) : leur contenu descend sous la bande, qui prend leur couleur (app.css, barband ; 14/12).
-    if (app) document.body.classList.add('barband');
     bands[0].style.backgroundColor = hex;
     if (bands[1]) bands[1].style.backgroundColor = low;
   }
@@ -1082,9 +1079,10 @@
     // Téléphone : le zoom à deux doigts reste possible (sur l'iPad, borne fixe, il reste bloqué).
     var vp = document.querySelector('meta[name=viewport]');
     if (A.phone && vp && vp.content.indexOf('user-scalable=no') >= 0) vp.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
-    /* Barre d'état translucide partout (14/12) : la page passe dessous et la barre montre le vrai ciel, en direct.
-       Mesuré au simulateur iPhone : en mode opaque, iOS fige la couleur au lancement (bande noire ou décalée). */
-    var sb = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]'), want = 'black-translucent';
+    /* Barre d'état, réglage lu par iOS quand on ajoute l'icône : opaque et colorée sur téléphone (A.barColor),
+       translucide sur l'iPad (iOS 12 ne sait pas colorer une barre opaque). La barre translucide sur téléphone
+       (1.62.6 à 1.63.3) est abandonnée : iOS 27 floute tout ce qui passe dessous, sans réglage pour l'éviter. */
+    var sb = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]'), want = A.oldIOS ? 'black-translucent' : 'default';
     if (sb && sb.getAttribute('content') !== want) sb.setAttribute('content', want);
     document.documentElement.style.fontSize = base.toFixed(2) + 'px';
     var hs = h + 'px';
