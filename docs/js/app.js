@@ -894,9 +894,13 @@
      les fait suivre en direct, chacune de son côté. Fond de page et theme-color sont ignorés après le chargement. */
   var bands = null;
   function safariBands(hex, low) {
-    if (navigator.standalone || !A.phone || !/iPhone|iPod/.test(navigator.userAgent)) return;
+    /* App installée avec une barre opaque (icône ajoutée avant la 1.62.6 : iOS garde le réglage lu à l'ajout) :
+       iOS fige sa couleur au lancement, sauf si un élément fixe opaque est collé en haut ; la bande du haut sert
+       alors aussi (barre grise de Marrakech restée sur Barcelone, iPhone de Matt, 14/12). Pas de bande du bas. */
+    var app = navigator.standalone;
+    if (A.oldIOS || (app && A.underbar) || !A.phone || !/iPhone|iPod/.test(navigator.userAgent)) return;
     if (!bands) {
-      bands = ['top', 'bottom'].map(function (side) {
+      bands = (app ? ['top'] : ['top', 'bottom']).map(function (side) {
         var b = document.createElement('div');
         /* Au premier plan : une bande recouverte (essayé sous les nuages) n'est plus prise en compte par Safari.
            Dans Safari la page s'arrête sous ses barres : la bande du haut prolonge la barre de 20 px de la couleur
@@ -907,7 +911,7 @@
       });
     }
     bands[0].style.backgroundColor = hex;
-    bands[1].style.backgroundColor = low;
+    if (bands[1]) bands[1].style.backgroundColor = low;
   }
   var veilKey = '', veilTimer = 0;
   // Un seul réveil programmé pour la fin du délai d'inactivité, au lieu d'une vérification toutes les 2 s.
