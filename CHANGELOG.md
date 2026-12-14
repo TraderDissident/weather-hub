@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.62.4 · 14/12/2026 · Réglages sur iPhone : plus de glissement de côté
+
+- Sur téléphone, la barre d’onglets des Réglages débordait de la feuille avec les marges de l’iPad : 4,8 points de trop de chaque côté, et toute la feuille devenait plus large que l’écran et glissait de côté. Elle suit maintenant les marges du téléphone ; toutes les feuilles ont été mesurées à la largeur de l’écran.
+
 ## 1.62.3 · 14/12/2026 · Barre colorée dès le premier lancement
 
 - Une icône tout juste ajoutée à l’écran d’accueil démarre avec une mémoire vide : la barre d’état (heure, réseau, batterie) prenait le bleu nuit par défaut, presque noir. Elle prend désormais au premier lancement la couleur du haut d’un ciel clair à cette heure, avec un soleil calculé à la place de la ville du fuseau horaire de l’appareil ; la vraie couleur du ciel est mémorisée ensuite comme avant.
