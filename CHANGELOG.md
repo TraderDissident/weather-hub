@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.64.0 · 14/12/2026 · Points des lieux touchables, bouton de fermeture entier
+
+- Téléphone : toucher la bande des points (44 px de haut) mène au lieu dont le point est le plus proche du doigt. Réglages et Lieux : le bouton de fermeture n’est plus coupé en haut.
+
 ## 1.63.4 · 14/12/2026 · Barre d’état opaque à la couleur du ciel, rien de décalé
 
 - iPhone, app installée : la barre d’état redevient opaque et prend la couleur du ciel de chaque ville, en direct (bande fixe de 11 px). L’en-tête et les Réglages reviennent à leur place d’origine, sans décalage. La barre translucide des 1.62.6 à 1.63.3 est abandonnée : iOS 27 floute ce qui passe dessous.

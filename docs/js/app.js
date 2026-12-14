@@ -1194,7 +1194,14 @@
       if (e.target.closest('.retry')) { var p = A.places[A.idx]; A.retryAt[p.id] = 0; load(p, true); return; }
       // Toucher « Mis à jour à … » : nouvelle requête pour le lieu affiché (une toutes les 10 s au plus).
       if (e.target.closest('.status')) { refreshNow(); return; }
-      if (e.target.closest('#dots i')) { var dots = U.$$('#dots i'); show(dots.indexOf(e.target.closest('#dots i')), 1); return; }
+      /* Points des lieux : toute la bande compte, le point le plus proche du doigt est choisi (Matt, 14/12 :
+         des points de 7 px ne se touchent pas avec un doigt). */
+      if (e.target.closest('#dots')) {
+        var dots = U.$$('#dots i'), best = -1, bd = 1e9;
+        dots.forEach(function (d, i) { var r = d.getBoundingClientRect(), dx = Math.abs(r.left + r.width / 2 - e.clientX); if (dx < bd) { bd = dx; best = i; } });
+        if (best >= 0 && best !== A.idx) show(best, best > A.idx ? 1 : -1);
+        return;
+      }
       var row = e.target.closest('.drow');
       if (row) {
         var di = +row.getAttribute('data-day'), box = U.$('.dexp[data-for="' + di + '"]', el.pages);

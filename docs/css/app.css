@@ -1267,7 +1267,10 @@ html.phone .hside .iconbtn + .iconbtn, html.phone .hside.r .iconbtn { margin-lef
 html.phone.mapmode .iconbtn { width: 40px; height: 40px; }
 html.phone.mapmode .hside .iconbtn + .iconbtn, html.phone.mapmode .hside.r .iconbtn { margin-left: 6px; }
 html.phone #pname { font-size: 22px; }
-html.phone #dots { height: 12px; margin-top: 6px; pointer-events: none; }
+/* Bande des points touchable sur 44 px de haut (la marge négative garde la mise en page) : app.js choisit le point
+   le plus proche du doigt. */
+html.phone header.top { position: relative; z-index: 3; }
+html.phone #dots { box-sizing: content-box; cursor: pointer; position: relative; z-index: 2; height: 12px; margin-top: -10px; padding: 16px 0; margin-bottom: -16px; }
 
 /* Zones tactiles : 44 px de haut au moins pour tout ce qui se touche. */
 html.phone .seg button, html.phone .btn, html.phone .tpbtn { min-height: 44px; min-width: 44px; }
@@ -1304,7 +1307,9 @@ html.phone .port .hero { padding-top: 22px; }
 /* Feuilles (Lieux, Réglages, Diagnostic, Calibration) : plein écran, titre et fermeture en haut, sous la barre d'état. */
 html.phone .sheet-in { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0;
   padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
-html.phone .sheet-in > header { padding: 8px 12px 8px 16px; }
+/* 14 px en haut (8 auparavant) : le cercle du bouton de fermeture dépasse de l'en-tête et le haut de la feuille,
+   collé sous la barre d'état, le coupait (Matt, 14/12). */
+html.phone .sheet-in > header { padding: 14px 12px 8px 16px; }
 html.phone .sheet-in h2 { font-size: 22px; }
 html.phone .sheet-body { padding: 4px 16px 24px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
 /* Barre d'onglets des Réglages sur téléphone (Matt, 14/12 : la feuille glissait de côté) : elle déborde de la feuille
