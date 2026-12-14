@@ -33,6 +33,9 @@
       macSafari: "Dans le menu Fichier, choisissez « Ajouter au Dock ».",
       partager: "Partager",
       fermer: "Fermer",
+      perimeeTitre: "Le haut de l’app est flou : réinstallez son icône",
+      perimeeCorps:
+        "Cette icône a gardé un ancien réglage d’iPhone. Supprimez-la de l’écran d’accueil, ouvrez {nom} dans Safari, puis {partager} et « Sur l’écran d’accueil ».",
     },
     en: {
       titre: "Install {nom}",
@@ -42,6 +45,9 @@
       macSafari: "In the File menu, choose “Add to Dock”.",
       partager: "Share",
       fermer: "Close",
+      perimeeTitre: "The top of the app is blurred: reinstall its icon",
+      perimeeCorps:
+        "This icon kept an old iPhone setting. Remove it from the home screen, open {nom} in Safari, then tap {partager} and “Add to Home Screen”.",
     },
   };
 

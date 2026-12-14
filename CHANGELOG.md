@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.62.3 · 14/12/2026 · Barre colorée dès le premier lancement
+
+- Une icône tout juste ajoutée à l’écran d’accueil démarre avec une mémoire vide : la barre d’état (heure, réseau, batterie) prenait le bleu nuit par défaut, presque noir. Elle prend désormais au premier lancement la couleur du haut d’un ciel clair à cette heure, avec un soleil calculé à la place de la ville du fuseau horaire de l’appareil ; la vraie couleur du ciel est mémorisée ensuite comme avant.
+
 ## 1.62.2 · 04/12/2026
 
 - Typographie : l’apostrophe typographique dans la bannière d’installation.
