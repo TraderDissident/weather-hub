@@ -227,40 +227,44 @@
     u32(o, p, 0); p += 4; tag('IEND'); u32(o, p, crc32(o, p - 4, p));
     return URL.createObjectURL(new Blob([o], { type: 'image/png' }));
   }
+  /* Un nuage = une seule forme lisse (Matt, 14/12 : des cercles se voyaient dans les nuages). Avant, chaque disque
+     était peint par-dessus les autres avec son propre dégradé (cassure nette à 55 % du rayon) et sa propre couleur :
+     le bord de chaque disque restait visible. Maintenant chaque disque donne une densité sans bord ni cassure
+     (s = (1 - t²)^1,5, pente nulle au bord), les densités se réunissent (d = 1 - Π(1 - s)) et la couleur suit la
+     hauteur du point dans le nuage (clair en haut, ombre en bas), la même pour tous les disques. */
   function paintCloud(c, light, shadeC, alpha) {
     if (!cloudPng) pngInit();
-    var acc = cloudAcc, raw = cloudRaw, n4 = CW * CH * 4, i, k, x, y;
-    for (k = 0; k < n4; k++) acc[k] = 0;
-    var a0 = +(0.9 * alpha).toFixed(3), a1 = +(0.6 * alpha).toFixed(3);
+    var acc = cloudAcc, raw = cloudRaw, n = CW * CH, i, k, x, y;
+    for (k = 0; k < n; k++) acc[k] = 1;   // part non couverte de chaque point
     for (i = 0; i < c.puffs.length; i++) {
       var p = c.puffs[i], cx = p[0], cy = p[1], r = p[2];
-      var col = U.mix(light, shadeC, U.clamp((cy - 50) / 90, 0, 1));
-      var cr = Math.round(col[0]), cg = Math.round(col[1]), cb = Math.round(col[2]);
-      // Dégradé du cercle (cx, cy - 0,2 r, 0,15 r) au cercle (cx, cy, r), limité au disque (cx, cy, r).
+      // Même géométrie qu'avant : dégradé du cercle (cx, cy - 0,2 r, 0,15 r) au cercle (cx, cy, r).
       var y0 = cy - r * 0.2, r0 = r * 0.15, cdy = r * 0.2, dr = r * 0.85, qa = dr * dr - cdy * cdy, rr = r * r;
       var xa = Math.max(0, Math.floor(cx - r)), xb = Math.min(CW - 1, Math.ceil(cx + r));
       var ya = Math.max(0, Math.floor(cy - r)), yb = Math.min(CH - 1, Math.ceil(cy + r));
       for (y = ya; y <= yb; y++) {
-        var dy = y + 0.5 - y0, dyc = y + 0.5 - cy, qb = dy * cdy + r0 * dr, row = y * CW * 4;
+        var dy = y + 0.5 - y0, dyc = y + 0.5 - cy, qb = dy * cdy + r0 * dr, row = y * CW;
         for (x = xa; x <= xb; x++) {
           var dx = x + 0.5 - cx, d2 = dx * dx;
           if (d2 + dyc * dyc >= rr) continue;
           var qc = d2 + dy * dy - r0 * r0, t = qc <= 0 ? 0 : (Math.sqrt(qb * qb + qa * qc) - qb) / qa;
           if (t >= 1) continue;
-          if (t < 0) t = 0;
-          var sa = t <= 0.55 ? a0 + (a1 - a0) * t / 0.55 : a1 * (1 - t) / 0.45, inv = 1 - sa;
-          k = row + x * 4;
-          acc[k] = cr * sa + acc[k] * inv; acc[k + 1] = cg * sa + acc[k + 1] * inv; acc[k + 2] = cb * sa + acc[k + 2] * inv; acc[k + 3] = sa + acc[k + 3] * inv;
+          var u = 1 - t * t, sd = u * Math.sqrt(u);
+          acc[row + x] *= 1 - sd;
         }
       }
     }
-    // Points en RGBA non prémultiplié, un octet de filtre (0) en tête de chaque ligne.
-    var q = 0;
+    // Points en RGBA non prémultiplié, un octet de filtre (0) en tête de chaque ligne ; couleur par ligne.
+    var top = 0.9 * alpha, q = 0;
     for (y = 0, k = 0; y < CH; y++) {
       raw[q++] = 0;
-      for (x = 0; x < CW; x++, k += 4, q += 4) {
-        var a = acc[k + 3];
-        if (a > 0) { raw[q] = acc[k] / a + 0.5; raw[q + 1] = acc[k + 1] / a + 0.5; raw[q + 2] = acc[k + 2] / a + 0.5; raw[q + 3] = a * 255 + 0.5; }
+      var m = U.clamp((y + 0.5 - 40) / 110, 0, 1);
+      // Bornée à 255 : q4() arrondit le blanc à 256, qu'un octet écrit comme 0 (haut des nuages noir, vu le 14/12).
+      var cr = Math.min(255, light[0] + (shadeC[0] - light[0]) * m + 0.5), cg = Math.min(255, light[1] + (shadeC[1] - light[1]) * m + 0.5),
+        cb = Math.min(255, light[2] + (shadeC[2] - light[2]) * m + 0.5);
+      for (x = 0; x < CW; x++, k++, q += 4) {
+        var a = (1 - acc[k]) * top;
+        if (a > 0.002) { raw[q] = cr; raw[q + 1] = cg; raw[q + 2] = cb; raw[q + 3] = a * 255 + 0.5; }
         else { raw[q] = 0; raw[q + 1] = 0; raw[q + 2] = 0; raw[q + 3] = 0; }
       }
     }
@@ -408,6 +412,10 @@
     var mid = U.mix(low, base, sc.snowGround ? 0.55 : 0.6);
     var near = U.mix(low, base, sc.snowGround ? 0.75 : 0.88);
     if (sc.snowGround) { mid = shade(mid, 0.95); near = shade(near, 0.92); }
+    /* Couleur de la barre d'adresse de Safari (app.js, safariBands). Dans Safari, le bas de la page passe sous sa
+       barre : juste au-dessus, on voit la colline du milieu (mesuré au simulateur iOS 27), pas celle du premier plan. */
+    S.ground = mid;
+    if (SM.app && SM.app.barColor) SM.app.barColor();
     hillsEl.innerHTML =
       '<svg viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">' +
       '<path d="' + hillPath(rnd, 150, 60, 1) + '" fill="' + U.rgb(far) + '"/>' +
@@ -688,7 +696,9 @@
     SM.diag.done(l);
     if (list.length) stageT = setTimeout(function () { stages(list, seq); }, 120);
   }
-  S.apply = function (sc, instant, staged) {
+  /* nav (profil rapide, changement de ville) : fondus de 0,6 s au lieu de 3 s et teinte des nuages peinte tout de
+     suite, pour que chaque ville traversée en défilement rapide montre son propre ciel. */
+  S.apply = function (sc, instant, staged, nav) {
     clearTimeout(stageT);
     var seq = ++stageSeq, lsky = SM.diag.step('sky');
     S.scene = sc;
@@ -720,7 +730,7 @@
       S.bgKey = bg;
       SM.diag.note(instant ? 'background' : 'background fade 3 s');
       var showLayer = S.layerFlip ? skyA : skyB, hideLayer = S.layerFlip ? skyB : skyA;
-      var dur = instant ? '0s' : '3s';
+      var dur = instant ? '0s' : nav ? '.6s' : '3s';
       showLayer.style.webkitTransitionDuration = showLayer.style.transitionDuration = dur;
       hideLayer.style.webkitTransitionDuration = hideLayer.style.transitionDuration = dur;
       showLayer.style.backgroundImage = bg;
@@ -790,7 +800,7 @@
     for (var i = 0; i < (S.cloudCount || 0) && i < clouds.length; i++) {
       var cl = clouds[i];
       if (cl.paintKey === paintKey) continue;
-      if (instant || !cl.paintKey) { cl.paintKey = paintKey; paintCloud(cl, light, shd, ca); painted++; } else pending.push(cl);
+      if (instant || nav || !cl.paintKey) { cl.paintKey = paintKey; paintCloud(cl, light, shd, ca); painted++; } else pending.push(cl);
     }
     if (painted || pending.length) SM.diag.note('cloud paint ' + painted + ' now ' + pending.length + ' later');
     clearTimeout(S.paintT);
@@ -841,7 +851,7 @@
     if (staged && !instant) stages([partA, partB, partC], seq);
     else { partA(); partB(); partC(); }
 
-    root.className = S.motion === 'off' ? 'still' : '';
+    root.className = (S.motion === 'off' ? 'still' : '') + (nav ? ' nav' : '');
     SM.diag.done(lsky);
     return { sunAlt: alt, rising: rising, brightness: S.brightness, daylight: daylight, cols: cols };
   };

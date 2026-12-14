@@ -66,6 +66,8 @@ svg.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 #deck { top: 0; left: 0; width: 25.2%; height: 16.25%; -webkit-transition: opacity 3s; transition: opacity 3s;
   -webkit-transform: scale3d(4, 4, 1); transform: scale3d(4, 4, 1); -webkit-transform-origin: 0 0; transform-origin: 0 0; }
+/* Changement de ville en profil rapide (sky.js, nav) : soleil, lune et voile nuageux suivent en 0,6 s. */
+#sky.nav #sun, #sky.nav #moonEl, #sky.nav #deck { -webkit-transition-duration: .6s; transition-duration: .6s; }
 #cloudBox { top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; }
 .cloud { position: absolute; will-change: transform; -webkit-transform-origin: 0 0; transform-origin: 0 0; }
 .cloud img { display: block; width: 100%; height: 100%; }

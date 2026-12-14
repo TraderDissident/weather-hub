@@ -1,11 +1,11 @@
 /* Garde la coquille de l'app pour démarrer sans réseau. Les données météo ne passent jamais par ici. */
-var VERSION = 'sm-1.62.6';
+var VERSION = 'sm-1.63.0';
 var SHELL = [
-  './', 'index.html', 'css/app.css?v=1.62.6',
-  'js/config.js?v=1.62.6', 'js/diag.js?v=1.62.6', 'js/compat.js?v=1.62.6', 'js/store.js?v=1.62.6', 'js/i18n.js?v=1.62.6',
-  'js/api.js?v=1.62.6', 'js/astro.js?v=1.62.6', 'js/codes.js?v=1.62.6', 'js/comfort.js?v=1.62.6', 'js/icons.js?v=1.62.6', 'js/sky.js?v=1.62.6',
-  'js/ui.js?v=1.62.6', 'js/places.js?v=1.62.6', 'js/settings.js?v=1.62.6', 'js/calib.js?v=1.62.6', 'js/world.js?v=1.62.6', 'js/borders.js?v=1.62.6', 'js/globe.js?v=1.62.6', 'js/skydata.js?v=1.62.6', 'js/starsky.js?v=1.62.6', 'js/map.js?v=1.62.6', 'js/edit.js?v=1.62.6', 'js/list.js?v=1.62.6', 'js/update.js?v=1.62.6', 'js/app.js?v=1.62.6',
-  'socle/installation.css?v=1.62.6', 'socle/installation.js?v=1.62.6',
+  './', 'index.html', 'css/app.css?v=1.63.0',
+  'js/config.js?v=1.63.0', 'js/diag.js?v=1.63.0', 'js/compat.js?v=1.63.0', 'js/store.js?v=1.63.0', 'js/i18n.js?v=1.63.0',
+  'js/api.js?v=1.63.0', 'js/astro.js?v=1.63.0', 'js/codes.js?v=1.63.0', 'js/comfort.js?v=1.63.0', 'js/icons.js?v=1.63.0', 'js/sky.js?v=1.63.0',
+  'js/ui.js?v=1.63.0', 'js/places.js?v=1.63.0', 'js/settings.js?v=1.63.0', 'js/calib.js?v=1.63.0', 'js/world.js?v=1.63.0', 'js/borders.js?v=1.63.0', 'js/globe.js?v=1.63.0', 'js/skydata.js?v=1.63.0', 'js/starsky.js?v=1.63.0', 'js/map.js?v=1.63.0', 'js/edit.js?v=1.63.0', 'js/list.js?v=1.63.0', 'js/update.js?v=1.63.0', 'js/app.js?v=1.63.0',
+  'socle/installation.css?v=1.63.0', 'socle/installation.js?v=1.63.0',
   'img/icon-180.png', 'img/earth-day.jpg', 'img/earth-night.jpg'
 ];
 

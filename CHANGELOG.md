@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.63.0 · 14/12/2026 · Défilement en direct et nuages lisses
+
+- Téléphone, Mac et iPad récent : en défilement rapide, chaque ville traversée montre aussitôt son propre ciel (jour, nuit, météo), et toutes les villes sont chargées dès l’ouverture puis toutes les 15 minutes. L’iPad mini (iOS 12) garde son fonctionnement actuel. Nuages : une seule forme lisse au lieu de disques superposés, plus de cercles visibles. App installée : la page remplit l’écran sous la barre translucide. Safari sur iPhone : barres du haut et du bas à la couleur du ciel, en direct.
+
 ## 1.62.6 · 14/12/2026 · Barre d’état : le vrai ciel, en direct
 
 - Téléphone : la barre d’état (heure, réseau, batterie) restait noire ou figée sur la couleur du lancement. iOS fige la couleur d’une barre opaque au démarrage de l’app. La barre est désormais translucide : la page passe dessous et la barre montre le ciel réel, en direct, à chaque lieu et à chaque heure.

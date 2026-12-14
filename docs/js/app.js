@@ -73,11 +73,11 @@
     if (dw) { sc.code = dw.code; sc.cover = dw.cover; sc.rate = dw.rate || 0; sc.cold = dw.code >= 71 && dw.code <= 86; }
     return sc;
   }
-  function scene(instant, staged) {
+  function scene(instant, staged, nav) {
     var p = A.places[A.idx];
     if (!p || A.mode !== 'place') return;
     var l = SM.diag.step('scene');
-    var r = SM.sky.apply(sceneOf(p), instant, staged);
+    var r = SM.sky.apply(sceneOf(p), instant, staged, nav);
     setPanel(r.brightness);
     A.sunAlt = r.sunAlt;
     SM.diag.done(l);
@@ -101,6 +101,7 @@
       old.style.setProperty('--panel', cs.getPropertyValue('--panel'));
       old.style.setProperty('--dial', cs.getPropertyValue('--dial'));
     }
+    if (!p) return;
     var sc = sceneOf(p);
     setPanel(SM.sky.colorsFor(sc.lat, sc.lon, sc.ms, sc.code, sc.cover).brightness);
   }
@@ -133,12 +134,29 @@
   /* iOS 12 et avant (l'iPad mini de la station) : barre d'état translucide, hauteur de l'écran, pas de couleur de
      barre. Tout iOS récent, iPhone comme iPad (iPadOS 13+ se présente comme un Mac) : barre opaque colorée par l'app. */
   A.oldIOS = (function () { var m = /OS (\d+)_\d+.* like Mac OS X/.exec(navigator.userAgent); return !!m && +m[1] < 13; })();
+  /* Deux profils (Matt, 14/12). Lent : iOS 12 et avant (l'iPad mini de la station), le comportement réglé pour lui
+     (ciel changé après l'entrée de l'écran, seules les villes voisines chargées). Rapide : tout le reste (iPhone,
+     Mac, iPad récent), ciel de chaque ville traversée en direct et toutes les villes chargées à l'avance. */
+  A.fast = !A.oldIOS;
+  var safeProbe = null;
+  function safeTop() {
+    if (!safeProbe) {
+      safeProbe = document.createElement('div');
+      safeProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
+      document.body.appendChild(safeProbe);
+    }
+    return safeProbe.offsetHeight;
+  }
   function screenSize() {
     var w = innerWidth, h = innerHeight;
     /* Téléphone : barre d'état opaque (1.31), la page commence sous la barre ; la hauteur de l'écran la dépasserait
        d'autant et couperait le bas (boutons des feuilles, fin des listes). Seul l'iPad (iOS 12, barre translucide)
        a besoin de la hauteur de l'écran. */
-    if (navigator.standalone && screen.width && screen.height && A.oldIOS) {
+    /* Barre translucide (1.62.6) sur un iOS récent : la page passe sous la barre (marge du haut non nulle), mais iOS
+       donne encore une hauteur de page amputée de la barre, d'où une bande noire en bas (mesuré au simulateur
+       iPhone iOS 26.5, 14/12). Hauteur de l'écran dans ce cas aussi. Une icône ajoutée avant la 1.62.6 garde la
+       barre opaque (réglage figé par iOS à l'ajout) : marge du haut nulle, hauteur de la page, comme avant. */
+    if (navigator.standalone && screen.width && screen.height && (A.oldIOS || safeTop() > 0)) {
       var a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
       w = isLand() ? b : a; h = isLand() ? a : b;
     }
@@ -258,7 +276,7 @@
       scene(false, true);
     }, 460);
   }
-  SM.sky.busy = busy;
+  SM.sky.busy = function () { return !A.fast && busy(); };
 
   function render(dir, old, t0) {
     var p = A.places[A.idx];
@@ -317,7 +335,7 @@
           nv.className = nv.className.replace(' pre-' + side, ' enter-' + side);
           A.transitionUntil = Date.now() + 450;
           SM.sky.hold(0);
-          skyLater(p.id);
+          if (!A.fast) skyLater(p.id);
           fillLater(700);
           // L'animation d'entrée finie, sa classe s'en va : une animation restée attachée n'a rien à faire sur un écran au repos.
           setTimeout(function () { nv.className = nv.className.replace(' enter-' + side, ''); }, 460);
@@ -566,7 +584,9 @@
          800 à 900 ms de blocage à l'arrivée (Lisbonne la nuit vers New York le jour, à chaque fois). Le ciel change
          maintenant une fois l'entrée de l'écran jouée (voir skyLater). La teinte des cartes, elle, est posée tout de suite. */
       var ta = Date.now();
-      if (dir) panelFor(A.places[A.idx], old); else scene(false);
+      // Profil rapide : le ciel de la ville d'arrivée tout de suite, fondu court (voir SM.sky.apply, nav).
+      if (dir && A.fast) { panelFor(null, old); scene(false, false, true); }
+      else if (dir) panelFor(A.places[A.idx], old); else scene(false);
       var tb = Date.now();
       render(dir || 0, old, t0);
       var tc = Date.now();
@@ -836,10 +856,10 @@
     el.veil.className = on ? 'on' : '';
     A.barColor();
   }
-  /* Barre d'état du téléphone (réglage « default » d'iOS, opaque, sans le flou de la barre translucide) : elle
-     prend la couleur de ce qui est juste dessous, pour ne pas faire une bande noire. Haut du ciel en vue lieu, fond
-     de la liste ou de la carte, fond d'une feuille ouverte ; assombrie comme l'écran par le voile de nuit.
-     iOS 12 ne colore pas la barre : sur l'iPad, rien ne change (barre translucide, voir layout). */
+  /* Couleur de ce qui est juste sous la barre d'état : haut du ciel en vue lieu, fond de la liste ou de la carte,
+     fond d'une feuille ouverte ; assombrie comme l'écran par le voile de nuit. Sert au premier affichage (sm.bar),
+     au fond de la page et aux barres de Safari (safariBands). App de l'écran d'accueil : barre translucide, le ciel
+     passe dessous (layout). */
   var barKey = '';
   A.barColor = function () {
     if (A.oldIOS) return;
@@ -851,16 +871,43 @@
     else c = SM.sky.top || [11, 18, 38];
     var v = veilKey && veilKey !== '0' ? parseFloat(veilKey) : 0;
     if (v) c = U.mix(c, [0, 0, 0], v);
-    var hex = '#' + c.map(function (x) { var h = Math.round(U.clamp(x, 0, 255)).toString(16); return h.length < 2 ? '0' + h : h; }).join('');
-    if (hex === barKey) return;
-    barKey = hex;
+    var toHex = function (col) { return '#' + col.map(function (x) { var h = Math.round(U.clamp(x, 0, 255)).toString(16); return h.length < 2 ? '0' + h : h; }).join(''); };
+    var hex = toHex(c);
+    // Bas de l'écran (barre d'adresse de Safari) : la colline du premier plan en vue lieu, sinon le même fond.
+    var g = !A.sheet && A.mode === 'place' && SM.sky.ground ? SM.sky.ground : null;
+    if (g && v) g = U.mix(g, [0, 0, 0], v);
+    var low = g ? toHex(g) : hex;
+    if (hex + low === barKey) return;
+    barKey = hex + low;
     // iOS 26 et suivants teintent la barre avec le fond de la page (html), pas avec theme-color : les deux suivent.
     document.documentElement.style.backgroundColor = hex;
-    document.body.style.backgroundColor = hex;
+    document.body.style.backgroundColor = '';
     var m = document.querySelector('meta[name=theme-color]');
     if (m) m.setAttribute('content', hex);
     try { localStorage.setItem('sm.bar', hex); } catch (e) { /* rien */ }
+    safariBands(hex, low);
   };
+  /* Safari sur iPhone (hors app de l'écran d'accueil) : il colore ses barres (heure en haut, adresse en bas) au
+     chargement de la page, puis ignore les changements de fond de page et de theme-color. Mesuré au simulateur
+     iOS 27 (14/12) : seul un élément fixe opaque d'au moins 20 px collé en haut (et un autre en bas), au premier plan,
+     les fait suivre en direct, chacune de son côté. Fond de page et theme-color sont ignorés après le chargement. */
+  var bands = null;
+  function safariBands(hex, low) {
+    if (navigator.standalone || !A.phone || !/iPhone|iPod/.test(navigator.userAgent)) return;
+    if (!bands) {
+      bands = ['top', 'bottom'].map(function (side) {
+        var b = document.createElement('div');
+        /* Au premier plan : une bande recouverte (essayé sous les nuages) n'est plus prise en compte par Safari.
+           Dans Safari la page s'arrête sous ses barres : la bande du haut prolonge la barre de 20 px de la couleur
+           du haut du ciel, celle du bas a la couleur de la colline du premier plan. */
+        b.style.cssText = 'position:fixed;left:0;right:0;' + side + ':0;height:20px;z-index:9999;pointer-events:none';
+        document.body.appendChild(b);
+        return b;
+      });
+    }
+    bands[0].style.backgroundColor = hex;
+    bands[1].style.backgroundColor = low;
+  }
   var veilKey = '', veilTimer = 0;
   // Un seul réveil programmé pour la fin du délai d'inactivité, au lieu d'une vérification toutes les 2 s.
   function veilLater() {
@@ -935,8 +982,30 @@
       if (n < 2 || A.mode !== 'place' || document.hidden) return;
       if (busy()) { loadNear(); return; }
       var a = A.places[(A.idx + 1) % n], b = A.places[(A.idx - 1 + n) % n];
+      if (A.fast) { loadByDistance(); return; }
       load(a).then(function () { if (b !== a) return load(b); });
-    }, 3500);
+    }, A.fast && !nearDone ? 1500 : 3500);
+  }
+  /* Profil rapide : toutes les villes, de la plus proche de celle affichée à la plus lointaine, une à la fois avec
+     350 ms de respiration après chaque vraie requête (comme loadAll). Repassé chaque minute (everyMinute) : chaque
+     ville est rechargée dès que sa météo a un quart d'heure, et un défilement tombe sur des données prêtes. */
+  var nearDone = false, allBusy = false;
+  function loadByDistance() {
+    nearDone = true;
+    if (allBusy) return;
+    var n = A.places.length, order = [];
+    for (var d = 1; d <= n / 2; d++) {
+      order.push(A.places[(A.idx + d) % n]);
+      if (d < n - d) order.push(A.places[(A.idx - d + n) % n]);
+    }
+    allBusy = true;
+    order.reduce(function (pr, p) {
+      return pr.then(function () {
+        if (document.hidden) return;
+        var w = A.data[p.id], due = !w || Date.now() - w.fetchedAt >= SM.REFRESH_MS;
+        return load(p).then(function () { if (due) return new Promise(function (r) { setTimeout(r, 350); }); });
+      });
+    }, Promise.resolve()).then(function () { allBusy = false; }, function () { allBusy = false; });
   }
 
   /* Au repos (ville ou liste affichée, personne n'a touché l'écran depuis 8 s, aucun geste ni transition) :
@@ -967,6 +1036,7 @@
     else if (A.mode === 'list') { loadAll(); if (!A.sheet) SM.list.update(el.pages, A.ordered('list'), nowMs()); }
     else if (p) {
       load(p);
+      if (A.fast) loadNear();
       var w = A.data[p.id];
       if (w && !A.sheet && hourKey(w) !== A.hourKey) render(0);
     }
@@ -1230,7 +1300,7 @@
     window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(function () { layout(); scene(true); }, 250); });
     document.addEventListener('visibilitychange', function () {
       SM.sky.pause(document.hidden || A.mode !== 'place');
-      if (!document.hidden) { SM.update.check(); if (A.mode !== 'place') loadAll(); else load(A.places[A.idx]); render(0); scene(true); veil(); }
+      if (!document.hidden) { SM.update.check(); if (A.mode !== 'place') loadAll(); else { load(A.places[A.idx]); if (A.fast) loadNear(); } render(0); scene(true); veil(); }
     });
     window.addEventListener('pageshow', function () { load(A.places[A.idx]); });
     window.addEventListener('online', function () { var p = A.places[A.idx]; A.retryAt[p.id] = 0; load(p, true); status(); });
