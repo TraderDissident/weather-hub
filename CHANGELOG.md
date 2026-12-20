@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.64.2 · 20/12/2026 · Météo gardée hors connexion même stockage plein
+
+- Quand le stockage du navigateur est plein, la nouvelle météo d’un lieu ne s’enregistrait plus : hors connexion, l’app montrait des données de plusieurs jours et des heures vides. Elle libère maintenant la place en retirant la météo la plus ancienne des autres lieux, puis enregistre la dernière.
+
 ## 1.64.1 · 14/12/2026 · Nuages fondus sous la barre d’état
 
 - Téléphone : les nuages et la brume s’effacent en fondu sur les 48 px du haut au lieu d’être coupés net par la barre d’état.

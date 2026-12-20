@@ -88,7 +88,28 @@
   S.saveStartPlace = function (id) { write('sm.start', id); };
 
   S.weather = function (id) { return read('sm.w.' + id, null); };
-  S.saveWeather = function (id, w) { var l = SM.diag.step('weather save'); write('sm.w.' + id, w); SM.diag.done(l); };
+  /* Météo d'un lieu, gardée pour l'affichage hors connexion. Stockage plein (Comet de Matt, 20/12 : plus rien
+     d'enregistré depuis le 08/12, d'où des « Données anciennes » de 12 jours et des heures vides hors connexion) :
+     on libère la place en retirant la météo la plus ancienne des autres lieux, puis on réessaie, jusqu'à réussir. */
+  S.saveWeather = function (id, w) {
+    var l = SM.diag.step('weather save'), key = 'sm.w.' + id, json = JSON.stringify(w);
+    for (var tries = 0; tries < 40; tries++) {
+      try { localStorage.setItem(key, json); break; } catch (e) {
+        var oldest = null, at = Infinity;
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!k || k.indexOf('sm.w.') !== 0 || k === key) continue;
+          var t = 0;
+          try { t = (JSON.parse(localStorage.getItem(k)) || {}).fetchedAt || 0; } catch (err) { t = 0; }
+          if (t < at) { at = t; oldest = k; }
+        }
+        if (!oldest) { SM.diag.warn('cannot store ' + key + ' (storage full)'); break; }
+        SM.diag.warn('storage full: dropped ' + oldest + ' to keep ' + key);
+        localStorage.removeItem(oldest);
+      }
+    }
+    SM.diag.done(l);
+  };
   S.dropWeather = function (id) { try { localStorage.removeItem('sm.w.' + id); } catch (e) { /* rien */ } };
 
   SM.store = S;
