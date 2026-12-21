@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.65.0 · 21/12/2026 · Soleil gagné ou perdu aujourd’hui
+
+- Tuile Soleil : à côté de la durée du jour, l’écart avec la veille, à la seconde (« aujourd’hui −18 s », « +3 min 37 s »). Calculé d’après la position du soleil, sans changer l’appel météo. L’écart avec demain reste affiché.
+
 ## 1.64.2 · 20/12/2026 · Météo gardée hors connexion même stockage plein
 
 - Quand le stockage du navigateur est plein, la nouvelle météo d’un lieu ne s’enregistrait plus : hors connexion, l’app montrait des données de plusieurs jours et des heures vides. Elle libère maintenant la place en retirant la météo la plus ancienne des autres lieux, puis enregistre la dernière.

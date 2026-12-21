@@ -399,6 +399,21 @@
   // Note affichée : une décimale, sans « ,0 » quand elle tombe juste.
   R.comfortNum = function (x) { return I.num(x, Math.round(x * 10) % 10 ? 1 : 0); };
 
+  /* Durée du jour calculée (position du soleil, réfraction comprise), pour l'écart avec la veille : Open-Meteo ne
+     donne pas la veille, et seule la différence entre deux jours sert, à la seconde près. null en nuit ou jour polaire. */
+  function dayLen(lat, t) {
+    var r = Math.PI / 180, n = t / 86400 + 2440587.5 - 2451545;
+    var g = (357.528 + 0.9856003 * n) * r, lam = (280.46 + 0.9856474 * n) * r + (1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * r;
+    var dec = Math.asin(Math.sin((23.439 - 4e-7 * n) * r) * Math.sin(lam)), f = lat * r;
+    var ch = (Math.sin(-0.833 * r) - Math.sin(f) * Math.sin(dec)) / (Math.cos(f) * Math.cos(dec));
+    return ch <= -1 || ch >= 1 ? null : Math.acos(ch) / Math.PI * 86400;
+  }
+  // « +2 min 14 s », « −38 s » : en décembre et en juin l'écart tombe sous la minute.
+  function gainText(sec) {
+    var a = Math.round(Math.abs(sec)), m = Math.floor(a / 60), s = a % 60;
+    return (sec >= 0 ? '+' : '−') + (m ? m + ' min' + (s ? ' ' + s + ' s' : '') : s + ' s');
+  }
+
   function details(place, w, now) {
     var tt = t(), c = w.current, hi = hourIndex(w, now), h = w.hourly[hi] || {}, di = dayIndex(w, now), d = w.daily[di] || {}, dn = w.daily[di + 1];
     var out = [];
@@ -426,9 +441,11 @@
     // Soleil.
     if (d.sunrise && d.sunset) {
       var diff = dn && dn.daylight && d.daylight ? Math.round((dn.daylight - d.daylight) / 60) : null;
+      var noon = (d.sunrise + d.sunset) / 2, l0 = dayLen(place.lat, noon), l1 = dayLen(place.lat, noon - 86400);
+      var gain = l0 !== null && l1 !== null ? l0 - l1 : null;
       out.push(tile('sun', 'sunrise', tt.sun, sunArc(w, now, d) +
         '<div class="sunrow"><span>' + IC.ui('sunrise') + I.hm(wall(w, d.sunrise)) + '</span><span>' + IC.ui('sunset') + I.hm(wall(w, d.sunset)) + '</span></div>' +
-        '<p class="sub">' + tt.daylight + ' ' + I.duration(d.daylight) + (diff !== null ? ' · ' + tt.tomorrowShort + ' ' + (diff >= 0 ? '+' : '−') + Math.abs(diff) + ' min' : '') + '</p>', 'wide'));
+        '<p class="sub">' + tt.daylight + ' ' + I.duration(d.daylight) + (gain !== null ? ' · ' + tt.today24 + ' ' + gainText(gain) : '') + (diff !== null ? ' · ' + tt.tomorrowShort + ' ' + (diff >= 0 ? '+' : '−') + Math.abs(diff) + ' min' : '') + '</p>', 'wide'));
     }
     // Lune.
     var ph = SM.astro.moonPhase(now * 1000);
