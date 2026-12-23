@@ -150,6 +150,12 @@ for (const c of WMO) {
 }
 if (codesOk) ok(WMO.length + ' codes avec libellé, icônes jour et nuit, scène');
 
+console.log('Favicon');
+// Le rayon officiel (tools/rayon-favicon.mjs, copie diffusée du socle) : jamais l'icône d'écran d'accueil, carrée.
+const lien = /<link rel="icon"[^>]*href="([^"?]+)/.exec(fs.readFileSync(path.join(DOCS, 'index.html'), 'utf8'));
+const fav = lien && require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'rayon-favicon.mjs'), path.join(DOCS, lien[1])], { encoding: 'utf8' });
+if (fav && fav.status === 0) ok(lien[1] + ' : rayon officiel'); else fail(fav ? (fav.stderr || 'contrôle en échec').trim() : 'aucune favicon dans index.html');
+
 console.log('Version');
 // Le contrôle est celui du socle (tools/version/monter.mjs, copie diffusée), piloté par
 // version.config.json : le même numéro dans config.js, tous les ?v=, le cache de sw.js, la tête du
