@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.65.1 · 23/12/2026
+
+- L’icône de l’onglet a maintenant les coins arrondis, au rayon commun à toutes les apps. L’icône de l’écran d’accueil ne change pas.
+
 ## 1.65.0 · 21/12/2026 · Soleil gagné ou perdu aujourd’hui
 
 - Tuile Soleil : à côté de la durée du jour, l’écart avec la veille, à la seconde (« aujourd’hui −18 s », « +3 min 37 s »). Calculé d’après la position du soleil, sans changer l’appel météo. L’écart avec demain reste affiché.
