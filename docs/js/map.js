@@ -2003,7 +2003,7 @@
   }
 
   /* Objets volants : fréquence commune, chacun activable avec sa vitesse. Mêmes trajectoires que les comètes (d'un
-     bord à l'autre, derrière la Terre), 2 à 5 fois plus lents ; l'étoile filante est plus vive qu'une comète, la
+     bord à l'autre, derrière la Terre), 2 à 5 fois plus lents ; l'étoile filante est plus brève qu'une comète, la
      boule de feu frôle le bord de la Terre, devant elle. */
   // Hubble n'en fait plus partie (Matt, 01/12) : il est montré à sa vraie position (Objets volants › Télescope Hubble).
   var FLY_IDS = ['ufo', 'sputnik', 'rocket', 'voyager'], METEOR_IDS = ['comet', 'meteor', 'fireball'];
@@ -2163,16 +2163,32 @@
     flyEnd(el, dur);
     return dur;
   }
-  // Étoile filante : un trait fin et bref, qui s'allume et s'éteint en chemin.
+  /* Étoile filante : un trait fin qui s'allume et s'éteint en chemin. Trajet choisi en plein ciel (Matt, 23/12 : « on
+     voit rien, même pas une demi-seconde ») : tiré au hasard, il partait souvent derrière la Terre, et ne durait que
+     0,65 à 0,95 s. On garde le premier tirage entièrement dégagé, sinon le plus dégagé. */
+  function meteorPath(W, H) {
+    var c = st.spC, R = SM.globe.radius() * 1.06, best = null, N = 12;
+    for (var n = 0; n < 80; n++) {
+      var dir = Math.random() < 0.5 ? 1 : -1, a = (20 + Math.random() * 30) * Math.PI / 180;
+      var p = { x: W * (0.03 + Math.random() * 0.94), y: H * (0.03 + Math.random() * 0.75), dx: dir * Math.cos(a), dy: Math.sin(a),
+        run: Math.min(W, H) * (0.35 + Math.random() * 0.15), free: 0 };
+      for (var i = 0; i <= N; i++) {
+        var x = p.x + p.dx * p.run * i / N, y = p.y + p.dy * p.run * i / N;
+        if (x > 0 && x < W && y > 0 && y < H && (!c || Math.sqrt((x - c[0]) * (x - c[0]) + (y - c[1]) * (y - c[1])) > R)) p.free++;
+      }
+      if (!best || p.free > best.free) best = p;
+      if (p.free > N) break;
+    }
+    return best;
+  }
   function meteorPass(W, H) {
-    var gk = st.gk || 1, dir = Math.random() < 0.5 ? 1 : -1, a = (20 + Math.random() * 30) * Math.PI / 180;
-    var x = W * (0.15 + Math.random() * 0.7), y = H * (0.05 + Math.random() * 0.45);
-    var len = Math.round((70 + Math.random() * 60) * gk), run = Math.round(Math.min(W, H) * (0.25 + Math.random() * 0.15));
-    var dur = Math.round((650 + Math.random() * 300) / speedPref('meteor'));
+    var gk = st.gk || 1, p = meteorPath(W, H), x = p.x, y = p.y, run = Math.round(p.run);
+    var len = Math.round((70 + Math.random() * 60) * gk);
+    var dur = Math.round((1500 + Math.random() * 500) / speedPref('meteor'));
     var el = document.createElement('div'), tr = document.createElement('i');
     el.className = 'meteor';
     el.style.left = x.toFixed(0) + 'px'; el.style.top = y.toFixed(0) + 'px';
-    setT(el, 'rotate(' + (Math.atan2(Math.sin(a), dir * Math.cos(a)) * 180 / Math.PI).toFixed(1) + 'deg)');
+    setT(el, 'rotate(' + (Math.atan2(p.dy, p.dx) * 180 / Math.PI).toFixed(1) + 'deg)');
     tr.style.width = len + 'px';
     el.appendChild(tr);
     skyBehind(el);

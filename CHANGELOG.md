@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.65.2 · 23/12/2026 · Étoiles filantes visibles
+
+- Globe : les étoiles filantes se voient. Elles passaient souvent derrière la Terre et duraient moins d’une seconde ; elles traversent maintenant une partie dégagée du ciel et restent bien visibles plus d’une seconde. Le réglage de vitesse s’applique toujours.
+
 ## 1.65.1 · 23/12/2026
 
 - L’icône de l’onglet a maintenant les coins arrondis, au rayon commun à toutes les apps. L’icône de l’écran d’accueil ne change pas.
