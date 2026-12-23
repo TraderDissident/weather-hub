@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.66.0 · 23/12/2026 · Une vraie comète
+
+- Globe : la comète est redessinée et ne ressemble plus à une étoile filante. Tête floue, large queue de poussière et filet de gaz bleuté, toujours à l’opposé du Soleil affiché. Elle traverse le ciel en 10 à 20 s au lieu de 1 à 3 s, au plus dégagé de la Terre. Le réglage de vitesse s’applique toujours.
+
 ## 1.65.2 · 23/12/2026 · Étoiles filantes visibles
 
 - Globe : les étoiles filantes se voient. Elles passaient souvent derrière la Terre et duraient moins d’une seconde ; elles traversent maintenant une partie dégagée du ciel et restent bien visibles plus d’une seconde. Le réglage de vitesse s’applique toujours.

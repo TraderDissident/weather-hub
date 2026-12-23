@@ -684,9 +684,13 @@ html.mapmode { background: radial-gradient(120% 90% at 50% 35%, #0d1a33 0%, #050
 .mkd { position: absolute; width: var(--dot, 12px); height: var(--dot, 12px); margin: calc(var(--dot, 12px) / -2) 0 0 calc(var(--dot, 12px) / -2); border-radius: 50%; box-shadow: 0 0 .5rem rgba(0, 0, 0, .5); }
 .noblink .mkp { display: none; }
 /* Villes qui pulsent (réglage) : le point grossit et revient, doucement. */
-/* Comète du globe (map.js, cometPass) : derrière le globe, devant les étoiles. La tête est au bout droit de la
-   traînée ; le conteneur est tourné dans le sens du trajet, la traînée glisse d'un bord du cadre à l'autre. */
-.mapbox .comet { position: absolute; z-index: 1; width: 0; height: 0; pointer-events: none; }
+/* Comète du globe (map.js, cometPass) : derrière le globe, devant les étoiles. Le conteneur glisse d'un bord à l'autre
+   (transition), b tourne la queue à l'opposé du Soleil et porte le fondu, le dessin est un canevas (cometDraw). */
+.mapbox .comet { position: absolute; left: 0; top: 0; z-index: 1; width: 0; height: 0; pointer-events: none;
+  -webkit-transition: -webkit-transform linear; transition: transform linear; }
+.mapbox .comet b { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; -webkit-transition: opacity 1.2s linear; transition: opacity 1.2s linear; }
+.mapbox .comet b.on { opacity: 1; }
+.mapbox .comet canvas { position: absolute; }
 /* Soleil et lune dans l'espace autour du globe (map.js, spaceBodies) : la lune sous le cache du globe (.gback), le
    soleil au-dessus (seul le disque de la Terre le cache), tous deux sous le globe. Le soleil : un cœur blanc et une lueur en dégradé, sans flou. */
 .mapbox .gsun, .mapbox .gmoon { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; }
@@ -726,11 +730,6 @@ html.mapmode { background: radial-gradient(120% 90% at 50% 35%, #0d1a33 0%, #050
 .mapbox:not(.globe) .cnames { display: none; }
 .cname { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: .68rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase;
   color: rgba(190, 208, 255, .8); text-shadow: 0 0 6px rgba(0, 0, 0, .9); -webkit-transition: opacity 1.2s; transition: opacity 1.2s; will-change: transform, opacity; }
-.mapbox .comet i { position: absolute; right: 0; top: -1px; height: 2px; border-radius: 1px;
-  background: linear-gradient(to right, rgba(150, 190, 255, 0), rgba(190, 215, 255, .45) 60%, rgba(255, 255, 255, .95));
-  -webkit-transition: -webkit-transform linear; transition: transform linear; }
-.mapbox .comet i::after { content: ""; position: absolute; right: -2px; top: -1px; width: 4px; height: 4px; border-radius: 2px;
-  background: #fff; box-shadow: 0 0 6px 2px rgba(200, 225, 255, .75); }
 /* Agréments du ciel (map.js, objectPass, meteorPass, fireballPass). Objets volants : derrière les astres, comme les
    comètes ; le conteneur glisse d'un bord à l'autre (transition), le dessin s'anime à l'intérieur. */
 .mapbox .fly { position: absolute; left: 0; top: 0; z-index: 1; width: 0; height: 0; pointer-events: none; opacity: .92;

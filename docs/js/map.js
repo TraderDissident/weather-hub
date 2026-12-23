@@ -705,7 +705,8 @@
     // Éclipse de démonstration : le Soleil dans le coin libre, quelle que soit sa vraie place.
     if (eclTest && eclTest.place) { a = { x: eclTest.place[0], y: eclTest.place[1] }; b = { x: a.x + 9999, y: a.y }; }
     var ms2 = eclipsePlace(a, b, R);
-    st.spC = [cx, cy];
+    st.spC = [cx, cy]; st.spS = [cx + a.x, cy + a.y];
+    cometAim();
     spacePut(st.gsun, cx + a.x, cy + a.y, st.spSun / 2, '');
     var sv = sunVisible(a, R), so = sv >= 0.999 ? '' : sv.toFixed(3);
     if (st.gsun.style.opacity !== so) st.gsun.style.opacity = so;
@@ -1901,12 +1902,14 @@
     }
   }
 
-  /* Comètes du globe (Matt, 30/11 : « de temps en temps, assez rarement, entre 40 s et 3 min, pas abusif ») : une
-     traînée fine entre par un bord du cadre et sort par un autre, d'un seul trait (Matt, 30/11 : « elles doivent
+  /* Comètes du globe (Matt, 30/11 : « de temps en temps, assez rarement, entre 40 s et 3 min, pas abusif ») : elle
+     entre par un bord du cadre et sort par un autre, d'un seul trait (Matt, 30/11 : « elles doivent
      systématiquement passer d'un bord à l'autre ») : si elle passe derrière le globe, elle ressort de l'autre côté
      et continue jusqu'au bord. Un seul élément à la fois, déplacé par une transition CSS (le
      compositeur fait tout, aucun calcul par image) et retiré aussitôt après. Jamais avec « Animations : désactivées »,
-     ni page cachée. */
+     ni page cachée.
+     Redessinée le 23/12 (Matt : « un peu pareil une comète et une étoile filante ») : tête floue, queues à l'opposé du
+     Soleil, 10 à 20 s de passage (son choix) au lieu de 1 à 3 s. */
   var comet = { t: 0, el: null };
   /* Fréquence (Réglages › Comètes, Matt 30/11) : intervalle tiré au hasard entre deux bornes, en secondes. « Normales »
      est le rythme d'origine, 40 s à 3 min. */
@@ -1939,6 +1942,7 @@
   }
   function cometPass(force) {
     if (!force) cometLater();
+    if (comet.el && comet.el.parentNode !== st.box) comet.el = null;   // globe refermé pendant le passage
     if (comet.el || !st.root || st.view !== 'globe' || !SM.globe.active() || document.hidden || SM.app.mapHidden) return;
     if (SM.app.settings.motion === 'off' || (!force && cometFreq() === 'off')) return;
     if (!force && (!laneFree() || fly.el)) { simCancel(comet.t); comet.t = simLater(cometPass, Math.max(lane.until - simNow(), 0) + 2500); return; }
@@ -1952,28 +1956,73 @@
       var mid = mids[Math.floor(Math.random() * mids.length)];
       if (mid !== 'comet') { if (fly.el) return; var mms = mid === 'meteor' ? meteorPass(W, H) : fireballPass(W, H); if (mms) laneTake(mms); return; }
     }
-    var p = cometPath(W, H);
+    // Le plus dégagé de quelques tirages : la comète passe derrière la Terre, autant qu'on la voie longtemps.
+    var p = null, pf = -1;
+    for (var n = 0; n < 10; n++) { var q = cometPath(W, H), qf = q ? cometFree(q) : -1; if (qf > pf) { p = q; pf = qf; } }
     if (!p) return;
-    // La tête part juste hors du cadre et va jusqu'à ce que toute la traînée en soit ressortie.
-    var len = Math.round((110 + Math.random() * 90) * gk), dist = p.t + len + 12;
-    var dur = Math.round(U.clamp(dist / Math.max(W, H) * 2000, 1200, 2600) / speedPref('comet'));
-    var el = document.createElement('div'), tr = document.createElement('i');
+    var m = 14 * gk, x0 = p.x - p.dx * m, y0 = p.y - p.dy * m, x1 = p.x + p.dx * (p.t + m), y1 = p.y + p.dy * (p.t + m);
+    var dur = Math.round(U.clamp((p.t + 2 * m) / Math.max(W, H) * 20000, 10000, 20000) / speedPref('comet'));
+    var el = document.createElement('div'), b = document.createElement('b');
     el.className = 'comet';
-    el.style.left = (p.x - p.dx * 6).toFixed(0) + 'px'; el.style.top = (p.y - p.dy * 6).toFixed(0) + 'px';
-    el.style.webkitTransform = el.style.transform = 'rotate(' + (Math.atan2(p.dy, p.dx) * 180 / Math.PI).toFixed(1) + 'deg)';
-    tr.style.width = len + 'px';
-    setDur(tr, dur);
-    el.appendChild(tr);
-    /* Toujours derrière TOUS les astres (Matt, 30/11) : la Terre, son halo (translucide, d'où le cache st.gback, voir
-       spaceBodies), le soleil et la lune. Soleil, lune, cache et globe sont au même niveau (z-index 1) et se
-       superposent dans l'ordre du document : la comète est donc insérée avant le premier d'entre eux, le soleil. */
-    var gcv = U.$('.gcv', st.box), devant = [st.gmoon, st.gback, st.gsun, gcv].filter(function (n) { return n && n.parentNode === st.box; })[0];
-    st.box.insertBefore(el, devant || null);
+    b.appendChild(cometDraw(Math.min((190 + Math.random() * 60) * gk, Math.max(W, H) * 0.3), gk));
+    el.appendChild(b);
+    setT(el, 'translate3d(' + x0.toFixed(0) + 'px,' + y0.toFixed(0) + 'px,0)');
+    skyBehind(el);
     comet.el = el;
+    comet.way = { x0: x0, y0: y0, x1: x1, y1: y1, t0: simNow(), dur: dur };
+    cometAim();
     laneTake(dur);
-    void tr.offsetWidth;   // pose de l'état de départ avant la transition
-    tr.style.webkitTransform = tr.style.transform = 'translate3d(' + dist.toFixed(0) + 'px,0,0)';
+    void el.offsetWidth;   // pose de l'état de départ avant la transition
+    setDur(el, dur);
+    setT(el, 'translate3d(' + x1.toFixed(0) + 'px,' + y1.toFixed(0) + 'px,0)');
+    // La queue peut être en avant ou en arrière de la tête : elle apparaît et s'efface en fondu aux deux bords.
+    b.className = 'on';
+    simLater(function () { b.className = ''; }, dur - 1200);
     simLater(function () { if (el.parentNode) el.parentNode.removeChild(el); if (comet.el === el) comet.el = null; }, dur + 100);
+    return dur;
+  }
+  // Longueur du trajet qui n'est pas derrière la Terre.
+  function cometFree(p) {
+    var c = st.spC, R = SM.globe.radius(), k = 0;
+    if (!c) return p.t;
+    for (var i = 0; i <= 20; i++) {
+      var x = p.x + p.dx * p.t * i / 20 - c[0], y = p.y + p.dy * p.t * i / 20 - c[1];
+      if (x * x + y * y > R * R) k++;
+    }
+    return p.t * k / 21;
+  }
+  // Queue à l'opposé du Soleil affiché, à chaque image du globe (spaceBodies) : une rotation, rien d'autre.
+  function cometAim() {
+    var w = comet.way, s = st.spS;
+    if (!comet.el || !w || !s) return;
+    var f = U.clamp((simNow() - w.t0) / w.dur, 0, 1), x = w.x0 + (w.x1 - w.x0) * f, y = w.y0 + (w.y1 - w.y0) * f;
+    setT(comet.el.firstChild, 'rotate(' + (Math.atan2(y - s[1], x - s[0]) * 180 / Math.PI).toFixed(1) + 'deg)');
+  }
+  /* Dessin de la comète, une seule fois par passage, dans un petit canevas : la tête à l'origine, la queue vers la
+     droite. Des taches fondues superposées, sans filtre de flou (iPad). Comme dans le ciel, deux queues : la poussière,
+     large, ivoire et un peu courbe ; le gaz, fin, droit et bleuté. */
+  function cometDraw(L, gk) {
+    var c = document.createElement('canvas'), q = Math.min(window.devicePixelRatio || 1, 2), pad = 26 * gk, w = L + 2 * pad, h = L * 0.62 + pad;
+    c.width = Math.round(w * q); c.height = Math.round(h * q);
+    c.style.width = w.toFixed(0) + 'px'; c.style.height = h.toFixed(0) + 'px';
+    c.style.left = (-pad).toFixed(0) + 'px'; c.style.top = (-h * 0.42).toFixed(0) + 'px';
+    var g = c.getContext('2d');
+    g.setTransform(q, 0, 0, q, pad * q, h * 0.42 * q);
+    g.globalCompositeOperation = 'lighter';
+    function spot(x, y, r, rgb, a) {
+      var k = g.createRadialGradient(x, y, 0, x, y, r);
+      k.addColorStop(0, 'rgba(' + rgb + ',' + a.toFixed(3) + ')'); k.addColorStop(0.3, 'rgba(' + rgb + ',' + (a * 0.6).toFixed(3) + ')'); k.addColorStop(0.62, 'rgba(' + rgb + ',' + (a * 0.17).toFixed(3) + ')'); k.addColorStop(1, 'rgba(' + rgb + ',0)');
+      g.fillStyle = k; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+    for (var i = 0; i <= 80; i++) {
+      var t = i / 80, u = 1 - t;
+      spot(t * L * 0.86, t * t * L * 0.2, (6 + t * 0.19 * L / gk) * gk, '255,238,212', 0.17 * Math.pow(u, 1.4));
+      spot(t * L, -t * L * 0.07, (3 + t * 0.035 * L / gk) * gk, '95,160,255', 0.24 * Math.pow(u, 1.3));
+    }
+    spot(0, 0, 24 * gk, '150,225,215', 0.4);
+    spot(0, 0, 11 * gk, '235,250,255', 0.9);
+    spot(0, 0, 4 * gk, '255,255,255', 1);
+    return c;
   }
   M.comet = function () { cometPass(true); };   // pour les essais
   pzSet(!spinOn());   // globe laissé en pause : le ciel l'est aussi dès l'ouverture
@@ -2003,7 +2052,7 @@
   }
 
   /* Objets volants : fréquence commune, chacun activable avec sa vitesse. Mêmes trajectoires que les comètes (d'un
-     bord à l'autre, derrière la Terre), 2 à 5 fois plus lents ; l'étoile filante est plus brève qu'une comète, la
+     bord à l'autre, derrière la Terre), en 3 à 13 s ; l'étoile filante est plus brève qu'une comète, la
      boule de feu frôle le bord de la Terre, devant elle. */
   // Hubble n'en fait plus partie (Matt, 01/12) : il est montré à sa vraie position (Objets volants › Télescope Hubble).
   var FLY_IDS = ['ufo', 'sputnik', 'rocket', 'voyager'], METEOR_IDS = ['comet', 'meteor', 'fireball'];
@@ -2598,7 +2647,7 @@
     // Ce qui passe déjà s'efface : l'élément part tout de suite.
     [comet.el, fly.el].forEach(function (el) { if (el && el.parentNode) el.parentNode.removeChild(el); });
     comet.el = null; fly.el = null;
-    if (kind === 'comet') { cometPass(true); return 3000; }
+    if (kind === 'comet') { return cometPass(true) || 0; }
     flyPass(kind);
     return { meteor: 1500, fireball: 4000, rocket: 6000, ufo: 9000, sputnik: 11000, voyager: 14000 }[kind] || 8000;
   }
