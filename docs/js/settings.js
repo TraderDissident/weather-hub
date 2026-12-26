@@ -187,10 +187,9 @@
         dim(s.veil === 'hours', '<div class="twocol">' + field(tt.from, timeField('veilFrom', s.veilFrom)) + field(tt.to, timeField('veilTo', s.veilTo)) + '</div>') +
         dim(s.veil !== 'off', field(tt.level, rng({ aria: tt.level, attr: 'data-key="veilLevel"', fmt: 'pct', min: 0.2, max: 0.85, step: 0.05, value: s.veilLevel, ends: [tt.lighter, tt.darker] })));
       if (macDesktop()) html += '<h3 class="ssub">' + U.esc(tt.grpSaver) + '</h3>' +
+        field(tt.mdlTitle, modelsHTML()) +
         field(tt.osClock, yesNo('data-osc', M.osClockOn ? M.osClockOn() : false) + '<p class="about">' + U.esc(tt.osClockHint) + '</p>') +
-        field(tt.saverPreview, yesNo('data-savprev', M.saverPreview ? M.saverPreview() : false) + '<p class="about">' + U.esc(tt.saverPreviewHint) + '</p>') +
-        field(tt.mdlMacTitle, '<div class="btnrow"><button class="btn" data-mdl="mac"' + (mdlEditing() ? ' disabled' : '') + '>' + U.esc(tt.mdlMac) + '</button></div><p class="about">' + U.esc(tt.mdlMacHint) + '</p>') +
-        field(tt.mdlTitle, modelsHTML());
+        field(tt.saverPreview, yesNo('data-savprev', M.saverPreview ? M.saverPreview() : false) + '<p class="about">' + U.esc(tt.saverPreviewHint) + '</p>');
     }
     // ----- Carte et globe : la carte (style, cartes du bas), le globe, les étiquettes, les points des villes.
     if (stab === 'globe') {
@@ -666,13 +665,13 @@
     };
   }
 
-  /* ---------- modèles d'économiseur (Matt, 01/12) ----------
-     « Utiliser comme économiseur d'écran » enregistre sous un nom TOUT l'affichage et tous les réglages du moment
-     (lieux, vue, ville, plein écran, étiquettes, tailles, couleurs, halos, animations, agréments…), dans
-     sm.saverModels = { active, list: [{ id, name, at, data }] }. L'économiseur (Web Saver) applique le modèle choisi
-     au démarrage (store.js) ; « Comme dans le navigateur » garde le comportement d'avant.
-     Modifier un modèle : les réglages du navigateur sont mis de côté (sm.saverEdit), le modèle est chargé, une barre en
-     bas de l'écran propose Enregistrer ou Annuler ; dans les deux cas, les réglages du navigateur reviennent. */
+  /* ---------- économiseurs d'écran du Mac (Matt, 01/12, refait le 26/12) ----------
+     Une seule rubrique : « Ajouter l'affichage actuel » enregistre sous un nom tout l'affichage et tous les réglages du
+     moment dans sm.saverModels = { list: [{ id, name, at, data }] }, puis l'envoie à l'app « Weather Hub Saver » (projet
+     Web Saver), qui crée un économiseur séparé dans Réglages Système. La liste garde chaque affichage pour le modifier ou
+     le renvoyer. Le choix d'un modèle « utilisé » (relais Comet) a disparu : on choisit dans Réglages Système.
+     Modifier : les réglages du navigateur sont mis de côté (sm.saverEdit), l'affichage est chargé, une barre en bas de
+     l'écran propose Enregistrer ou Annuler ; dans les deux cas, les réglages du navigateur reviennent. */
   var MDL_SKIP = /^sm\.(w\.|log|alive|mapSize|saverModels|saverEdit)/;
   function mdlSnapshot() {
     var d = {};
@@ -712,21 +711,17 @@
     return v + ' · ' + tt.mdlPlaces.replace('%1', n) + ' · ' + when;
   }
   function modelsHTML() {
-    var tt = t(), m = mdlAll(), ed = mdlEditing();
-    var row = function (id, name, sub, on, btns) {
-      return '<div class="mrow' + (on ? ' on' : '') + '"><div class="mtxt"><b>' + U.esc(name) + '</b><small>' + U.esc(sub) + '</small></div>' +
-        '<div class="mbtns"><button data-mdl="pick" data-id="' + id + '"' + (on ? ' class="on"' : '') + '>' + U.esc(on ? '✓ ' + tt.mdlPicked : tt.mdlPick) + '</button>' + (btns || '') + '</div></div>';
-    };
+    var tt = t(), m = mdlAll(), ed = mdlEditing(), off = ed ? ' disabled' : '';
     var h = '<p class="about">' + U.esc(tt.mdlHint) + '</p>' +
-      '<div class="btnrow"><button class="btn" data-mdl="new"' + (ed ? ' disabled' : '') + '>' + U.esc(tt.mdlUse) + '</button></div>' +
-      '<div class="mlist">' + row('', tt.mdlBrowser, tt.mdlBrowserHint, !m.active);
+      '<div class="btnrow"><button class="btn" data-mdl="new"' + off + '>' + U.esc(tt.mdlAdd) + '</button></div>';
+    if (!m.list.length) return h;
+    h += '<div class="mlist">';
     m.list.forEach(function (x) {
-      var mine = ed && ed.id === x.id, off = ed ? ' disabled' : '';
-      h += row(x.id, x.name + (mine ? ' · ' + tt.mdlEditingShort : ''), mdlSummary(x), m.active === x.id,
+      var mine = ed && ed.id === x.id;
+      h += '<div class="mrow"><div class="mtxt"><b>' + U.esc(x.name + (mine ? ' · ' + tt.mdlEditingShort : '')) + '</b><small>' + U.esc(mdlSummary(x)) + '</small></div>' +
+        '<div class="mbtns"><button data-mdl="mac" data-id="' + x.id + '"' + off + '>' + U.esc(tt.mdlMac) + '</button>' +
         '<button data-mdl="edit" data-id="' + x.id + '"' + off + '>' + U.esc(tt.mdlEdit) + '</button>' +
-        '<button data-mdl="replace" data-id="' + x.id + '"' + off + '>' + U.esc(tt.mdlReplace) + '</button>' +
-        '<button data-mdl="rename" data-id="' + x.id + '">' + U.esc(tt.mdlRename) + '</button>' +
-        '<button data-mdl="del" data-id="' + x.id + '"' + (mine ? ' disabled' : '') + '>' + U.esc(tt.mdlDelete) + '</button>');
+        '<button data-mdl="del" data-id="' + x.id + '"' + off + '>' + U.esc(tt.mdlDelete) + '</button></div></div>';
     });
     return h + '</div>';
   }
@@ -734,58 +729,41 @@
     var tt = t(), x = { at: Date.now(), data: mdlSnapshot() };
     return mdlSummary(x).split(' · ').slice(0, 2).join(' · ');
   }
-  /* « Ajouter à ce Mac » (Matt, 26/12) : une page ne peut pas écrire dans les économiseurs du Mac. L'affichage du moment
-     part vers l'app « Weather Hub Saver » (projet Web Saver) par son adresse à elle ; elle demande le nom et confirme.
-     Aucune page ne peut savoir si une app est installée : si la fenêtre garde la main, on dit quoi faire. */
-  function mdlToMac() {
-    var tt = t(), left = false, d = mdlSnapshot(), a = document.createElement('a');
+  /* Une page ne peut pas écrire dans les économiseurs du Mac : l'affichage part vers l'app « Weather Hub Saver » par son
+     adresse à elle, qui confirme. Aucune page ne peut savoir si une app est installée : si la fenêtre garde la main, on
+     dit quoi faire. */
+  function mdlToMac(x) {
+    var left = false, a = document.createElement('a');
     function away() { left = true; }
     window.addEventListener('blur', away);
     document.addEventListener('visibilitychange', away);
-    a.href = 'weatherhub-saver://add?name=' + encodeURIComponent('Weather Hub · ' + mdlSummary({ at: Date.now(), data: d }).split(' · ')[0]) +
-      '&data=' + encodeURIComponent(JSON.stringify(d));
+    a.href = 'weatherhub-saver://add?name=' + encodeURIComponent(x.name) + '&data=' + encodeURIComponent(JSON.stringify(x.data));
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function () {
       window.removeEventListener('blur', away);
       document.removeEventListener('visibilitychange', away);
-      if (!left && document.hasFocus()) dlg({ text: tt.mdlMacNone, cancel: false });
+      if (!left && document.hasFocus() && !document.getElementById('dlg')) dlg({ text: t().mdlMacNone, cancel: false });
     }, 3000);
   }
   function mdlAction(act, id) {
-    var tt = t(), m = mdlAll(), x = id ? mdlFind(m, id) : null, name;
-    if (act === 'mac') {
-      mdlToMac();
-      return;
-    } else if (act === 'new') {
-      dlg({ text: tt.mdlName, input: mdlDefaultName(), ok: tt.dlgSave }, function (name) {
-        var m2 = mdlAll(), nid = 'm' + Date.now().toString(36);
-        name = name.trim() || mdlDefaultName();
-        m2.list.push({ id: nid, name: name, at: Date.now(), data: mdlSnapshot() });
-        m2.active = nid;
-        if (mdlSave(m2)) SM.app.toast(tt.mdlSaved.replace('%1', name));
-        refresh();
+    var tt = t(), m = mdlAll(), x = id ? mdlFind(m, id) : null;
+    if (act === 'new') {
+      dlg({ text: tt.mdlName, input: mdlDefaultName(), ok: tt.mdlMac }, function (name) {
+        // Mêmes règles que l'app (Fabrique.nomPropre) : le nom devient un nom de fichier.
+        name = (name.replace(/[/:]/g, '-').replace(/^[ .]+/, '').slice(0, 60).trim()) || mdlDefaultName();
+        var m2 = mdlAll(), y = m2.list.filter(function (z) { return z.name === name; })[0];
+        var put = function () {
+          if (y) { y.data = mdlSnapshot(); y.at = Date.now(); } else m2.list.push(y = { id: 'm' + Date.now().toString(36), name: name, at: Date.now(), data: mdlSnapshot() });
+          if (!mdlSave(m2)) return;
+          refresh();
+          mdlToMac(y);
+        };
+        if (y) dlg({ text: tt.mdlReplaceQ.replace('%1', name), ok: tt.mdlReplace }, put); else put();
       });
-      return;
-    } else if (act === 'pick') {
-      m.active = x ? x.id : null;
-      mdlSave(m);
     } else if (!x) {
       return;
-    } else if (act === 'replace') {
-      dlg({ text: tt.mdlReplaceQ.replace('%1', x.name), ok: tt.mdlReplace }, function () {
-        x.data = mdlSnapshot(); x.at = Date.now();
-        if (mdlSave(m)) SM.app.toast(tt.mdlSaved.replace('%1', x.name));
-        refresh();
-      });
-      return;
-    } else if (act === 'rename') {
-      dlg({ text: tt.mdlName, input: x.name, ok: tt.mdlRename }, function (name) {
-        if (!name.trim()) return;
-        x.name = name.trim();
-        mdlSave(m);
-        refresh();
-      });
-      return;
+    } else if (act === 'mac') {
+      mdlToMac(x);
     } else if (act === 'del') {
       dlg({ text: tt.mdlDeleteQ.replace('%1', x.name), ok: tt.mdlDelete, danger: true }, function () {
         m.list = m.list.filter(function (y) { return y.id !== x.id; });
@@ -793,19 +771,21 @@
         mdlSave(m);
         refresh();
       });
-      return;
     } else if (act === 'edit') {
       if (mdlEditing()) return;
-      // Les réglages du navigateur sont mis de côté avant de charger le modèle ; ils reviennent à la fin.
+      // Les réglages du navigateur sont mis de côté avant de charger l'affichage ; ils reviennent à la fin.
       try { localStorage.setItem('sm.saverEdit', JSON.stringify({ id: x.id, backup: mdlSnapshot() })); } catch (e) { dlg({ text: tt.mdlFull, cancel: false }); return; }
       mdlRestore(x.data);
       location.reload();
-      return;
     }
-    refresh();
   }
   // Barre de modification d'un modèle, en bas de l'écran, sur toutes les vues (jamais dans l'économiseur).
   function mdlBar() {
+    // Après « Enregistrer » et le rechargement : l'économiseur du Mac garde l'ancien affichage tant qu'on ne le renvoie pas.
+    var done = null;
+    try { done = sessionStorage.getItem('mdlDone'); sessionStorage.removeItem('mdlDone'); } catch (e) { done = null; }
+    var dx = done && mdlFind(mdlAll(), done);
+    if (dx) dlg({ text: t().mdlUpdateQ.replace('%1', dx.name), ok: t().mdlUpdate, cancel: t().mdlLater }, function () { mdlToMac(dx); });
     var ed = mdlEditing(), old = document.getElementById('mdlbar');
     if (old) old.parentNode.removeChild(old);
     document.body.classList.toggle('mdledit', !!ed);
@@ -821,7 +801,7 @@
       var m = mdlAll(), y = mdlFind(m, ed.id);
       var back = function () { mdlRestore(ed.backup); localStorage.removeItem('sm.saverEdit'); location.reload(); };
       if (b.getAttribute('data-mb') === 'save') {
-        if (y) { y.data = mdlSnapshot(); y.at = Date.now(); if (!mdlSave(m)) return; }
+        if (y) { y.data = mdlSnapshot(); y.at = Date.now(); if (!mdlSave(m)) return; try { sessionStorage.setItem('mdlDone', y.id); } catch (e2) { /* rien */ } }
         back();
       } else dlg({ text: tt.mdlCancelQ.replace('%1', y ? y.name : '?'), ok: tt.dlgDiscard, cancel: tt.dlgKeep, danger: true }, back);
     };

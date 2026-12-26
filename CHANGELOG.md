@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.68.0 · 26/12/2026 · Une seule rubrique pour les économiseurs
+
+- Réglages › Général › Économiseur d’écran : une seule rubrique, « Mes économiseurs ». Un bouton ajoute l’affichage actuel aux économiseurs du Mac ; la liste permet de le renvoyer, de le modifier ou de le retirer. Le choix d’un modèle « utilisé » disparaît : l’économiseur se choisit dans Réglages Système.
+
 ## 1.67.0 · 26/12/2026 · Un économiseur par vue
 
 - Réglages › Général (sur Mac) : « Ajouter à ce Mac » crée un économiseur d’écran séparé avec l’affichage et les réglages du moment, sous le nom choisi ; on peut en ajouter plusieurs. Demande l’app Weather Hub Saver, installée une seule fois.
