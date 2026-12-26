@@ -189,6 +189,7 @@
       if (macDesktop()) html += '<h3 class="ssub">' + U.esc(tt.grpSaver) + '</h3>' +
         field(tt.osClock, yesNo('data-osc', M.osClockOn ? M.osClockOn() : false) + '<p class="about">' + U.esc(tt.osClockHint) + '</p>') +
         field(tt.saverPreview, yesNo('data-savprev', M.saverPreview ? M.saverPreview() : false) + '<p class="about">' + U.esc(tt.saverPreviewHint) + '</p>') +
+        field(tt.mdlMacTitle, '<div class="btnrow"><button class="btn" data-mdl="mac"' + (mdlEditing() ? ' disabled' : '') + '>' + U.esc(tt.mdlMac) + '</button></div><p class="about">' + U.esc(tt.mdlMacHint) + '</p>') +
         field(tt.mdlTitle, modelsHTML());
     }
     // ----- Carte et globe : la carte (style, cartes du bas), le globe, les étiquettes, les points des villes.
@@ -733,9 +734,29 @@
     var tt = t(), x = { at: Date.now(), data: mdlSnapshot() };
     return mdlSummary(x).split(' · ').slice(0, 2).join(' · ');
   }
+  /* « Ajouter à ce Mac » (Matt, 26/12) : une page ne peut pas écrire dans les économiseurs du Mac. L'affichage du moment
+     part vers l'app « Weather Hub Saver » (projet Web Saver) par son adresse à elle ; elle demande le nom et confirme.
+     Aucune page ne peut savoir si une app est installée : si la fenêtre garde la main, on dit quoi faire. */
+  function mdlToMac() {
+    var tt = t(), left = false, d = mdlSnapshot(), a = document.createElement('a');
+    function away() { left = true; }
+    window.addEventListener('blur', away);
+    document.addEventListener('visibilitychange', away);
+    a.href = 'weatherhub-saver://add?name=' + encodeURIComponent('Weather Hub · ' + mdlSummary({ at: Date.now(), data: d }).split(' · ')[0]) +
+      '&data=' + encodeURIComponent(JSON.stringify(d));
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () {
+      window.removeEventListener('blur', away);
+      document.removeEventListener('visibilitychange', away);
+      if (!left && document.hasFocus()) dlg({ text: tt.mdlMacNone, cancel: false });
+    }, 3000);
+  }
   function mdlAction(act, id) {
     var tt = t(), m = mdlAll(), x = id ? mdlFind(m, id) : null, name;
-    if (act === 'new') {
+    if (act === 'mac') {
+      mdlToMac();
+      return;
+    } else if (act === 'new') {
       dlg({ text: tt.mdlName, input: mdlDefaultName(), ok: tt.dlgSave }, function (name) {
         var m2 = mdlAll(), nid = 'm' + Date.now().toString(36);
         name = name.trim() || mdlDefaultName();

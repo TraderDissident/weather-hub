@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.67.0 · 26/12/2026 · Un économiseur par vue
+
+- Réglages › Général (sur Mac) : « Ajouter à ce Mac » crée un économiseur d’écran séparé avec l’affichage et les réglages du moment, sous le nom choisi ; on peut en ajouter plusieurs. Demande l’app Weather Hub Saver, installée une seule fois.
+
 ## 1.66.0 · 23/12/2026 · Une vraie comète
 
 - Globe : la comète est redessinée et ne ressemble plus à une étoile filante. Tête floue, large queue de poussière et filet de gaz bleuté, toujours à l’opposé du Soleil affiché. Elle traverse le ciel en 10 à 20 s au lieu de 1 à 3 s, au plus dégagé de la Terre. Le réglage de vitesse s’applique toujours.
