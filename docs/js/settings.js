@@ -172,6 +172,8 @@
     // ----- Général : réglages d'ensemble, horloges, nuit, puis l'économiseur (Mac seulement) en bas.
     if (stab === 'general') {
       html +=
+        // Chaque onglet commence par un titre de section (Matt, 26/12).
+        '<h3 class="ssub">' + U.esc(tt.grpDisplay) + '</h3>' +
         field(tt.language, seg('lang', [['en', 'English'], ['fr', 'Français'], ['auto', tt.auto]], s.lang)) +
         field(tt.motion, seg('motion', [['auto', tt.auto], ['reduced', tt.reduced], ['off', tt.motionOff]], s.motion)) +
         field(tt.carousel, seg('carousel', [[0, tt.no], [30, tt.every(30)], [60, tt.every(60)], [300, tt.every(300)]], s.carousel)) +
@@ -286,9 +288,11 @@
     }
     // ----- Application : l'entretien (sauvegarde, version, diagnostic).
     if (stab === 'app') html +=
+      '<h3 class="ssub">' + U.esc(tt.grpData) + '</h3>' +
       field(tt.backup, '<p class="about">' + U.esc(tt.backupHint) + '</p>' +
         '<div class="btnrow"><button class="btn" data-bk="export">' + tt.exportData + '</button><button class="btn" data-bk="import">' + tt.importData + '</button></div>') +
       // À propos : la version, si elle est la dernière, et ses boutons ; les sources à part (Matt, 14/12).
+      '<h3 class="ssub">' + U.esc(tt.grpInfo) + '</h3>' +
       field(tt.about, '<p class="about">' + tt.version + ' ' + SM.VERSION + '</p>' +
         '<p class="about" id="latestVer">' + U.esc(tt.checking) + '</p>' +
         // Actif seulement si une autre version est en ligne (showLatest) : grisé pendant la vérification, hors ligne, à jour.
