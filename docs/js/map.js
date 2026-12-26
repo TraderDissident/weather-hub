@@ -1486,8 +1486,9 @@
       '</div>' +
       '<div class="mbottom"><div class="mbar"><div class="seg mstyle">' + STYLE_ORDER.map(function (k) {
         return '<button data-style="' + k + '"' + (k === st.style ? ' class="on"' : '') + '>' + tt.mapStyles[k] + '</button>';
-      }).join('') + '</div>' + '<div class="seg mswitch"><button data-cards="clocks"' + (st.cards === 'clocks' ? ' class="on"' : '') + '>' + tt.clocks + '</button>' +
-        '<button data-cards="weather"' + (st.cards === 'weather' ? ' class="on"' : '') + '>' + tt.weatherCards + '</button></div></div>' +
+      }).join('') + '</div>' + '<div class="seg mswitch">' + [['clocks', tt.clocks], ['weather', tt.weatherCards], ['full', tt.mapFullOpt]].map(function (o) {
+        return '<button data-cards="' + o[0] + '"' + (SM.app.mapBottom() === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>';
+      }).join('') + '</div></div>' +
         '<div class="mcards"></div></div></div>';
     st.root = U.$('.mapview', container);
     if (!dotBlink()) st.root.className += ' noblink';
@@ -1576,7 +1577,6 @@
   M.setCards = function (mode) {
     st.cards = mode;
     try { localStorage.setItem('sm.mapCards', mode); } catch (e) { /* rien */ }
-    U.$$('.mswitch button').forEach(function (b) { b.className = b.getAttribute('data-cards') === mode ? 'on' : ''; });
     M.refresh();
     M.resize(true);
   };

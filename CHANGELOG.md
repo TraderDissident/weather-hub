@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.69.0 · 26/12/2026 · Plein écran dans les cartes du bas
+
+- Carte et globe : « Cartes du bas » propose Horloges, Météo ou Plein écran ; choisir Plein écran l’active, choisir des cartes en sort, et le bouton de l’en-tête suit le même réglage
+
 ## 1.68.4 · 26/12/2026 · Copier l’ordre, seulement si utile
 
 - Lieux : « Copier l’ordre » est grisé quand les deux vues sont déjà dans le même ordre, avec l’explication au survol, ou à l’appui sur un écran tactile

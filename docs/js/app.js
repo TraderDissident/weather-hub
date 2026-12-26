@@ -115,7 +115,9 @@
     // « nochrome » (contrôles masqués d'un appui sur un endroit vide, voir map.js) survit aux mises en page.
     var nochrome = el.app.className.indexOf(' nochrome') >= 0;
     // « nobar » : pas de barre d'état iOS par-dessus la page (navigateur, ordinateur) ; la marge réservée en haut est inutile.
-    el.app.className = (land ? 'land' : 'port') + (narrow ? ' narrow' : '') + (A.mode === 'map' ? ' mapmode' + (A.mapFull ? ' mapfull' : '') : '') + (A.mode === 'list' ? ' listmode' : '') + (nochrome ? ' nochrome' : '') + (navigator.standalone ? '' : ' nobar');
+    // iPhone tenu droit : la carte est masquée, le plein écran n'y vaut pas ; les cartes des lieux restent (26/12).
+    var upright = A.phone && !isLand();
+    el.app.className = (land ? 'land' : 'port') + (narrow ? ' narrow' : '') + (A.mode === 'map' ? ' mapmode' + (A.mapFull && !upright ? ' mapfull' : '') : '') + (A.mode === 'list' ? ' listmode' : '') + (nochrome ? ' nochrome' : '') + (navigator.standalone ? '' : ' nobar');
     // Bouton plein écran de l'en-tête : flèches vers l'extérieur pour y entrer, vers l'intérieur pour en sortir.
     var fb = U.$('header [data-act=mapfull]'), want = A.mapFull ? 'shrink' : 'expand';
     if (fb && fb.getAttribute('data-icon') !== want) { fb.innerHTML = IC.ui(want); fb.setAttribute('data-icon', want); }
@@ -826,6 +828,23 @@
     status();
   };
 
+  /* Cartes du bas : Horloges, Météo ou Plein écran, un seul réglage (Matt, 26/12). Choisir Plein écran l'active, choisir
+     des cartes en sort ; le bouton de l'en-tête fait la même chose et retrouve les dernières cartes choisies. */
+  A.mapCards = function () { try { return localStorage.getItem('sm.mapCards') === 'weather' ? 'weather' : 'clocks'; } catch (e) { return 'clocks'; } };
+  A.mapBottom = function () { return A.mapFull ? 'full' : A.mapCards(); };
+  A.setMapBottom = function (v) {
+    var shown = SM.map && SM.map.active && SM.map.active(), cards = v !== 'full' && v !== A.mapCards();
+    A.mapFull = v === 'full';
+    try {
+      localStorage.setItem('sm.mapFull', A.mapFull ? '1' : '');
+      if (cards) localStorage.setItem('sm.mapCards', v);
+    } catch (e) { /* rien */ }
+    appClass();
+    U.$$('.mswitch button').forEach(function (b) { b.className = b.getAttribute('data-cards') === v ? 'on' : ''; });
+    if (!shown) return;
+    if (cards) SM.map.setCards(v); else SM.map.resize(true);
+  };
+
   A.toast = function (msg) {
     el.toast.textContent = msg;
     el.toast.className = 'on';
@@ -1146,13 +1165,8 @@
       var open = el.hbar.className === 'open';
       // Plein écran de la carte : en-tête et cartes de villes masqués, il reste les fuseaux, la carte et un bouton de sortie.
       if (e.target.closest('[data-act=mapfull]')) {
-        A.mapFull = !A.mapFull;
-        try { localStorage.setItem('sm.mapFull', A.mapFull ? '1' : ''); } catch (err) { /* rien */ }
         el.hbar.className = '';
-        appClass();
-        if (SM.map) {
-          SM.map.resize(true);
-        }
+        A.setMapBottom(A.mapFull ? A.mapCards() : 'full');
         e.stopImmediatePropagation();
         return;
       }
@@ -1181,7 +1195,7 @@
       var ms = e.target.closest('.mstyle button');
       if (ms) { SM.map.setStyle(ms.getAttribute('data-style')); return; }
       var mc = e.target.closest('.mswitch button');
-      if (mc) { SM.map.setCards(mc.getAttribute('data-cards')); return; }
+      if (mc) { A.setMapBottom(mc.getAttribute('data-cards')); return; }
       if (SM.map && SM.map.labelDragging()) return;
       var city = e.target.closest('.mk, .mkg, .mcard, .lcard');
       if (city) { A.goTo(city.getAttribute('data-place')); return; }

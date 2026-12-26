@@ -195,13 +195,13 @@
     }
     // ----- Carte et globe : la carte (style, cartes du bas), le globe, les étiquettes, les points des villes.
     if (stab === 'globe') {
-      var vs = M.spinSpeed ? M.spinSpeed() : 1, dk = M.dotScale ? M.dotScale() : 1, mst = 'nature', mcd = 'clocks';
-      try { mst = localStorage.getItem('sm.mapStyle') || 'nature'; mcd = localStorage.getItem('sm.mapCards') || 'clocks'; } catch (e) { /* rien */ }
+      var vs = M.spinSpeed ? M.spinSpeed() : 1, dk = M.dotScale ? M.dotScale() : 1, mst = 'nature', mcd = SM.app.mapBottom();
+      try { mst = localStorage.getItem('sm.mapStyle') || 'nature'; } catch (e) { /* rien */ }
       html += '<h3 class="ssub">' + U.esc(tt.grpMap) + '</h3>' +
         field(tt.mapStyleLabel, '<div class="seg">' + ['nature', 'satellite', 'flat', 'atlas', 'neon'].map(function (k) {
           return '<button data-mapstyle="' + k + '"' + (k === mst ? ' class="on"' : '') + '>' + U.esc(tt.mapStyles[k]) + '</button>';
         }).join('') + '</div>') +
-        field(tt.mapCardsLabel, '<div class="seg">' + [['clocks', tt.clocks], ['weather', tt.weatherCards]].map(function (o) {
+        field(tt.mapCardsLabel, '<div class="seg">' + [['clocks', tt.clocks], ['weather', tt.weatherCards], ['full', tt.mapFullOpt]].map(function (o) {
           return '<button data-mapcards="' + o[0] + '"' + (o[0] === mcd ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
         }).join('') + '</div>') +
         '<h3 class="ssub">' + U.esc(tt.grpGlobe) + '</h3>' +
@@ -377,8 +377,11 @@
       var ms = e.target.closest('[data-mapstyle], [data-mapcards]');
       if (ms) {
         var isStyle = ms.hasAttribute('data-mapstyle'), mv = ms.getAttribute(isStyle ? 'data-mapstyle' : 'data-mapcards');
-        try { localStorage.setItem(isStyle ? 'sm.mapStyle' : 'sm.mapCards', mv); } catch (err) { /* rien */ }
-        if (SM.map && SM.map.active && SM.map.active()) { if (isStyle) SM.map.setStyle(mv); else SM.map.setCards(mv); }
+        if (!isStyle) SM.app.setMapBottom(mv);
+        else {
+          try { localStorage.setItem('sm.mapStyle', mv); } catch (err) { /* rien */ }
+          if (SM.map && SM.map.active && SM.map.active()) SM.map.setStyle(mv);
+        }
         var top1 = body.scrollTop; bindSettings(body); body.scrollTop = top1;
         return;
       }

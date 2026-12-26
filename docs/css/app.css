@@ -1372,7 +1372,7 @@ html.phone .dsw { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
 /* Carte du monde sur téléphone en portrait : trop petite pour servir (étiquettes les unes sur les autres). Seules les
    cartes des lieux (horloges ou météo) restent ; la carte revient en tournant le téléphone. */
 @media (orientation: portrait) {
-  html.phone .mapwrap, html.phone [data-act=mapfull] { display: none; }
+  html.phone .mapwrap, html.phone [data-act=mapfull], html.phone .mswitch [data-cards=full] { display: none; }
   html.phone .mrotate { display: block; margin: 4px 16px 6px; text-align: center; font-size: 15px; color: var(--muted); }
   /* Les cartes des lieux, une par ligne sur toute la largeur (leur alignement sur la carte ne vaut plus). */
   html.phone .mcards { -webkit-flex-direction: column; flex-direction: column; overflow-x: visible; padding: 8px 16px 24px !important; }
