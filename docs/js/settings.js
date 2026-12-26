@@ -353,6 +353,14 @@
         if (sb.getAttribute('data-stab') === stab) return;
         stab = sb.getAttribute('data-stab');
         bindSettings(body);
+        /* Dessin neuf de toute la feuille : chez Tatiana (Chrome, 26/12), le bas de « Passages » montrait encore un
+           morceau de « Ciel » (« Sun and Moon »), jamais redessiné. Retirée puis remise dans la même tâche, la feuille
+           perd ses anciennes images sans clignoter ; la barre d'onglets y perd sa position, on la remet. */
+        var keep = tabsScroll, sbar = U.$('.stabs', body);
+        body.style.display = 'none';
+        void body.offsetHeight;
+        body.style.display = '';
+        if (sbar) sbar.scrollLeft = keep;
         body.scrollTop = 0;
         return;
       }
@@ -411,8 +419,10 @@
       var b = e.target.closest('.seg button');
       if (b && b.parentNode.hasAttribute('data-key')) {
         var key = b.parentNode.getAttribute('data-key');
+        var top2 = body.scrollTop;
         SM.app.setSetting(key, parse(key, b.getAttribute('data-v')));
         bindSettings(body);
+        body.scrollTop = top2;
         return;
       }
       var op = e.target.closest('[data-open]');
@@ -441,7 +451,7 @@
         } else if (bm || now) {
           var d = new Date();
           SM.app.setSetting(key2, now ? U.pad(d.getHours()) + ':' + U.pad(d.getMinutes()) : cur.slice(0, 2) + ':' + bm.getAttribute('data-m'));
-          bindSettings(body);
+          var top3 = body.scrollTop; bindSettings(body); body.scrollTop = top3;
         }
         return;
       }

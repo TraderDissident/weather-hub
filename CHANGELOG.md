@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.68.2 · 26/12/2026 · Réglages immobiles
+
+- Réglages : cocher une case ne déplace plus la page (chaque clic décalait tout d’un pixel), et chaque choix garde la position de défilement ; changer d’onglet redessine toute la fenêtre, pour qu’aucun morceau de l’onglet précédent n’y reste affiché
+
 ## 1.68.1 · 26/12/2026 · Titres de section dans les Réglages
 
 - Réglages : chaque onglet commence par un titre de section. « Affichage et confort » dans Général ; « Données » et « Informations » dans Application.

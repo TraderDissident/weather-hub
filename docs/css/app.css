@@ -424,8 +424,10 @@ html.phone .rpair > div + div { margin-left: 0; }
 .ssub + .subset > .field > label { margin-top: .7rem; }
 /* Interrupteurs indépendants (case à cocher) : à distinguer des choix exclusifs, pleins en blanc. */
 .seg [data-dblink], .seg [data-dhalo], .seg [data-dpulse], .seg [data-issl], .seg [data-hstl], .seg [data-chover] { border-radius: .6rem; }
+/* La coche est toujours là, transparente quand la case est vide : une case sans texte n'a pas la même ligne de base, et
+   chaque clic décalait la page d'un pixel (Matt, 26/12). */
 .seg [data-dblink]::before, .seg [data-dhalo]::before, .seg [data-dpulse]::before, .seg [data-issl]::before, .seg [data-hstl]::before, .seg [data-chover]::before {
-  content: ""; display: inline-block; box-sizing: border-box; width: .95rem; height: .95rem; margin: 0 .5rem 0 0; vertical-align: -.12rem;
+  content: "✓"; color: transparent; display: inline-block; box-sizing: border-box; width: .95rem; height: .95rem; margin: 0 .5rem 0 0; vertical-align: -.12rem;
   border: 1.5px solid rgba(255, 255, 255, .7); border-radius: .25rem; font-size: .7rem; line-height: .8rem; text-align: center; font-weight: 700; }
 .seg [data-dblink].on, .seg [data-dhalo].on, .seg [data-dpulse].on, .seg [data-issl].on, .seg [data-hstl].on, .seg [data-chover].on {
   background: rgba(255, 255, 255, .16); color: #fff; -webkit-text-stroke: 0; border-color: rgba(255, 255, 255, .55); }
