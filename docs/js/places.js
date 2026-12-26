@@ -88,6 +88,13 @@
     }).join('');
   }
 
+  function viewName(v) { var tt = t(); return { place: tt.tabCity, list: tt.tabList, map: tt.tabMap }[v]; }
+  function sameOrder(v) {
+    var a = SM.app.ordered(tab), b = SM.app.ordered(v);
+    return a.length === b.length && a.every(function (p, k) { return p.id === b[k].id; });
+  }
+  function sameText(v) { return t().copySame.replace('%', viewName(v)); }
+
   // Trois onglets : l'ordre des lieux se règle vue par vue. Étoile, corbeille et ajout valent pour toutes les vues.
   function tabsHTML() {
     var tt = t();
@@ -101,7 +108,10 @@
         return '<button data-psort="' + o[0] + '"' + (SM.app.sortMode(tab) === o[0] ? ' class="on"' : '') + '>' + U.esc(o[1]) + '</button>';
       }).join('') + '</div>' +
       '<div class="seg pquick pcopy">' + ['place', 'list', 'map'].filter(function (v) { return v !== tab; }).map(function (v) {
-        return '<button data-pcopy="' + v + '">' + U.esc(tt.copyFrom.replace('%', { place: tt.tabCity, list: tt.tabList, map: tt.tabMap }[v])) + '</button>';
+        /* Même ordre dans les deux vues : rien à copier, le bouton est grisé et dit pourquoi au survol (Matt, 26/12).
+           aria-disabled et non disabled : sur l'iPad et l'iPhone, sans survol, un appui donne l'explication. */
+        var no = sameOrder(v);
+        return '<button data-pcopy="' + v + '"' + (no ? ' class="off" aria-disabled="true" title="' + U.esc(sameText(v)) + '"' : '') + '>' + U.esc(tt.copyFrom.replace('%', viewName(v))) + '</button>';
       }).join('') + '</div>';
   }
   function refreshTabs() { if (body) { var b = U.$('.ptabsbox', body); if (b) b.innerHTML = tabsHTML(); } }
@@ -162,7 +172,7 @@
 
   // Nombre de lieux à côté du titre : tenu à jour à chaque ajout ou retrait (avant : seulement à l'ouverture, Matt 30/11).
   function refreshCount() { var c = document.querySelector('#sheet h2 .hcount'); if (c) c.textContent = SM.app.places.length; }
-  function refreshList() { U.$('.plist', body).innerHTML = listHTML(); U.$('.results', body).innerHTML = resultsHTML(); refreshCount(); }
+  function refreshList() { U.$('.plist', body).innerHTML = listHTML(); U.$('.results', body).innerHTML = resultsHTML(); refreshCount(); refreshTabs(); }
 
   function onClick(e) {
     var add = e.target.closest('[data-add]');
@@ -181,7 +191,6 @@
     var tb = e.target.closest('[data-ptab]');
     if (tb) {
       tab = tb.getAttribute('data-ptab');
-      U.$('.ptabsbox', body).innerHTML = tabsHTML();
       refreshList();
       return;
     }
@@ -193,14 +202,15 @@
       var sorted = mode === 'tz' ? SM.app.tzSorted(SM.app.ordered(tab)) : null;
       SM.app.setSortMode(tab, mode);
       if (sorted) SM.app.setOrder(tab, sorted);
-      refreshTabs(); refreshList();
+      refreshList();
       if (sorted) SM.app.toast(t().sortedTz);
       return;
     }
     if (cp) {
+      if (sameOrder(cp.getAttribute('data-pcopy'))) { SM.app.toast(sameText(cp.getAttribute('data-pcopy'))); refreshTabs(); return; }
       SM.app.setSortMode(tab, 'manual');
       SM.app.setOrder(tab, SM.app.ordered(cp.getAttribute('data-pcopy')).slice());
-      refreshTabs(); refreshList();
+      refreshList();
       SM.app.toast(t().copied);
       return;
     }
