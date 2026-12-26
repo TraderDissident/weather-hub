@@ -782,7 +782,7 @@
     else if (which === 'calib') SM.calib.open(body);
     else SM.settings.openDiag(body);
     // Réglages en onglets : feuille de hauteur fixe, qui ne change pas de taille d'un onglet à l'autre.
-    U.$('.sheet-in', sh).className = 'sheet-in' + (which === 'settings' ? ' tall' : '');
+    U.$('.sheet-in', sh).className = 'sheet-in' + (which === 'settings' || which === 'places' ? ' tall' : '');
     sh.className = 'sheet open';
     A.barColor();
   };

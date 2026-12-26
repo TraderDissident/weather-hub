@@ -128,8 +128,8 @@
     var h2 = document.querySelector('#sheet h2');
     if (h2) h2.innerHTML = U.esc(tt.places) + ' <span class="hcount">' + SM.app.places.length + '</span>';
     body.innerHTML =
-      '<div class="searchbox">' + IC.ui('search') + '<input class="search" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="' + U.esc(tt.search) + '" value="' + U.esc(lastQuery) + '"></div>' +
-      '<div class="results">' + resultsHTML() + '</div>' +
+      '<div class="searchbox">' + IC.ui('search') + '<input class="search" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="' + U.esc(tt.search) + '" value="' + U.esc(lastQuery) + '">' +
+      '<div class="results">' + resultsHTML() + '</div></div>' +
       '<div class="ptabsbox">' + tabsHTML() + '</div><div class="plist">' + listHTML() + '</div>';
     var input = U.$('input', body);
     input.addEventListener('input', function () {
@@ -143,13 +143,19 @@
 
   function search(q) {
     var box = U.$('.results', body);
-    box.innerHTML = resultsHTML('busy');
+    /* Ce qui est affiché reste jusqu'à la réponse suivante : remplacé par « Recherche… » à chaque lettre, tout
+       clignotait (Matt, 26/12). */
+    if (!box.innerHTML) box.innerHTML = resultsHTML('busy');
     SM.api.search(q).then(function (r) {
       if (q !== lastQuery) return;
+      // Mêmes villes qu'à la lettre d'avant : rien à redessiner.
+      var same = results.length && JSON.stringify(r) === JSON.stringify(results);
       results = r;
-      box.innerHTML = resultsHTML();
+      if (!same) box.innerHTML = resultsHTML();
     }).catch(function (e) {
       SM.diag.warn('search: ' + e.message);
+      if (q !== lastQuery) return;
+      results = [];
       box.innerHTML = resultsHTML('error');
     });
   }

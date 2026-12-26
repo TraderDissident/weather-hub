@@ -545,7 +545,8 @@ select { font-size: 1rem; padding: .45rem 2.3rem .45rem .9rem; border-radius: .6
 .retry { margin-top: 1rem; }
 
 .searchbox { position: relative; margin-top: 1rem; }
-.searchbox .ic { position: absolute; left: .85rem; top: 50%; margin-top: -.6rem; color: var(--muted); }
+/* > : l'icône du champ seulement, pas celles des résultats. */
+.searchbox > .ic { position: absolute; left: .85rem; top: 50%; margin-top: -.6rem; color: var(--muted); }
 input.search {
   /* Même échelle que le reste de l'app (1rem = 16 points sur l'iPad, taille sous laquelle iOS zoome sur le champ).
      En points fixes, il paraissait énorme sur un écran plus petit, où tout le reste rétrécit. */
@@ -554,7 +555,12 @@ input.search {
   -webkit-user-select: text; user-select: text;
 }
 input.search::-webkit-input-placeholder { color: rgba(255, 255, 255, .5); }
-.results { margin-top: .4rem; }
+/* Résultats posés sous le champ, par-dessus la liste des lieux : rien ne bouge pendant la frappe (Matt, 26/12). */
+.results { position: absolute; top: 100%; left: 0; right: 0; z-index: 4; margin-top: .4rem; padding: 0 .5rem; border: 1px solid var(--line); border-radius: .9rem;
+  background: rgb(24, 34, 58); box-shadow: 0 .8rem 2rem rgba(0, 0, 0, .5); }
+.results:empty { display: none; }
+.results .prow:last-child { border-bottom: 0; }
+.results .hint { padding: 0 .6rem; }
 .hint { color: var(--muted); font-size: .88rem; margin: .6rem 0; }
 /* Onglets de la feuille Lieux : une vue, un ordre. */
 .ptabs { margin-top: 1rem; }

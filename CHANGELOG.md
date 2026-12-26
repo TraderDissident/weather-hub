@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.68.3 · 26/12/2026 · Recherche de ville sans clignotement
+
+- Lieux : la recherche d’une ville ne clignote plus à chaque lettre ; les résultats restent affichés jusqu’aux suivants, sous le champ, par-dessus la liste, et la fenêtre garde sa hauteur
+
 ## 1.68.2 · 26/12/2026 · Réglages immobiles
 
 - Réglages : cocher une case ne déplace plus la page (chaque clic décalait tout d’un pixel), et chaque choix garde la position de défilement ; changer d’onglet redessine toute la fenêtre, pour qu’aucun morceau de l’onglet précédent n’y reste affiché
